@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 152 40" width="152" height="40" fill="none" role="img" aria-label="Arquitectura">
+  <defs>
+    <linearGradient id="btn-bg" x1="0" y1="0" x2="152" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#191c36" />
+      <stop offset="100%" stop-color="#121428" />
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="150" height="38" rx="10" fill="url(#btn-bg)" stroke="#7c67f6" stroke-opacity="0.55" stroke-width="1.2" />
+  <g transform="translate(16, 11)" stroke="#c4b5fd" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="9,1.5 17,5.5 9,9.5 1,5.5" fill="#7c67f6" fill-opacity="0.35" />
+    <polyline points="1,9.5 9,13.5 17,9.5" />
+    <polyline points="1,13.5 9,17.5 17,13.5" />
+  </g>
+  <text x="44" y="25" fill="#f5f3ff" font-family="'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="600">Arquitectura</text>
+</svg>

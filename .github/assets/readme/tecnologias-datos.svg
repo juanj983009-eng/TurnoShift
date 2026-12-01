@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 220" width="288" height="167" fill="none" role="img" aria-labelledby="t3-title t3-desc">
+  <title id="t3-title">Datos</title>
+  <desc id="t3-desc">Herramientas de Datos: SQL Server 2022, JDBC y Flyway.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="380" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171936" />
+      <stop offset="100%" stop-color="#0e1022" />
+    </linearGradient>
+    <style>
+      .card { animation: cardIn 0.45s ease-out 0.23s both; }
+      .icon { animation: iconGlow 0.55s ease-out 0.32s both; }
+      @keyframes cardIn { 0% { opacity: 0.8; transform: translateY(3px); } 100% { opacity: 1; transform: translateY(0); } }
+      @keyframes iconGlow { 0% { opacity: 0.72; transform: scale(0.95); } 100% { opacity: 1; transform: scale(1); } }
+      @media (prefers-reduced-motion: reduce) { .card, .icon { animation: none !important; } }
+    </style>
+  </defs>
+  <g class="card">
+    <rect x="1.5" y="1.5" width="377" height="217" rx="16" fill="url(#bg)" stroke="#c4b5fd" stroke-opacity="0.48" stroke-width="1.5" />
+    <rect x="22" y="1.5" width="72" height="3.5" rx="1.75" fill="#c4b5fd" />
+    <g transform="translate(22, 22)">
+      <g class="icon" style="transform-origin: 20px 20px;">
+        <rect x="0" y="0" width="40" height="40" rx="11" fill="#a78bfa" fill-opacity="0.2" stroke="#ddd6fe" stroke-opacity="0.5" stroke-width="1.2" />
+        <g transform="translate(10, 10)" stroke="#ede9fe" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="10" cy="4.5" rx="7.5" ry="3" />
+          <path d="M2.5 4.5v11c0 1.6 3.4 3 7.5 3s7.5-1.4 7.5-3v-11" />
+          <path d="M2.5 10c0 1.6 3.4 3 7.5 3s7.5-1.4 7.5-3" />
+        </g>
+      </g>
+      <text x="54" y="27" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="20" font-weight="700">Datos</text>
+    </g>
+    <line x1="22" y1="76" x2="358" y2="76" stroke="#c4b5fd" stroke-opacity="0.22" stroke-width="1" />
+    <g transform="translate(22, 94)" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14.5" font-weight="600">
+      <rect x="0" y="0" width="166" height="36" rx="9" fill="#1e1f42" stroke="#c4b5fd" stroke-opacity="0.45" stroke-width="1.1" />
+      <text x="83" y="23" fill="#f5f3ff" text-anchor="middle">SQL Server 2022</text>
+
+      <rect x="178" y="0" width="96" height="36" rx="9" fill="#1e1f42" stroke="#c4b5fd" stroke-opacity="0.45" stroke-width="1.1" />
+      <text x="226" y="23" fill="#f5f3ff" text-anchor="middle">JDBC</text>
+
+      <rect x="0" y="48" width="114" height="36" rx="9" fill="#1e1f42" stroke="#ddd6fe" stroke-opacity="0.42" stroke-width="1.1" />
+      <text x="57" y="71" fill="#f5f3ff" text-anchor="middle">Flyway</text>
+    </g>
+  </g>
+</svg>

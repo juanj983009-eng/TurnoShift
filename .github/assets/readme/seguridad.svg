@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 340" width="440" height="258" fill="none" role="img" aria-labelledby="sec-title sec-desc">
+  <title id="sec-title">Seguridad en TurnoShift</title>
+  <desc id="sec-desc">Controles de seguridad implementados: Spring Security, sesiones en SQL Server con Spring Session JDBC, protección CSRF, contraseñas con Argon2id y control de acceso por rol y alcance de organización o sede.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="580" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#161834" />
+      <stop offset="100%" stop-color="#0d1021" />
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(90 55) scale(240 130)">
+      <stop offset="0%" stop-color="#7c67f6" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#7c67f6" stop-opacity="0" />
+    </radialGradient>
+    <style>
+      .row1 { animation: itemIn 0.4s ease-out 0.06s both; }
+      .row2 { animation: itemIn 0.4s ease-out 0.14s both; }
+      .row3 { animation: itemIn 0.4s ease-out 0.22s both; }
+      .row4 { animation: itemIn 0.4s ease-out 0.30s both; }
+      .row5 { animation: itemIn 0.4s ease-out 0.38s both; }
+      @keyframes itemIn { 0% { opacity: 0.78; transform: translateY(3px); } 100% { opacity: 1; transform: translateY(0); } }
+      @media (prefers-reduced-motion: reduce) { .row1, .row2, .row3, .row4, .row5 { animation: none !important; } }
+    </style>
+  </defs>
+
+  <rect x="1.5" y="1.5" width="577" height="337" rx="18" fill="url(#bg)" stroke="#7c67f6" stroke-opacity="0.52" stroke-width="1.5" />
+  <rect x="1.5" y="1.5" width="577" height="337" rx="18" fill="url(#glow)" />
+  <rect x="26" y="1.5" width="96" height="3.5" rx="1.75" fill="#7c67f6" />
+
+  <!-- Header -->
+  <g transform="translate(26, 22)">
+    <rect x="0" y="0" width="46" height="46" rx="12" fill="#5d5fef" fill-opacity="0.24" stroke="#c4b5fd" stroke-opacity="0.55" stroke-width="1.2" />
+    <g transform="translate(12, 12)" stroke="#ede9fe" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M11 1L3 4.5v5.5c0 5 3.4 9.5 8 11 4.6-1.5 8-6 8-11V4.5L11 1z" fill="#7c67f6" fill-opacity="0.35" />
+      <polyline points="7.5,11 10,13.5 14.5,9" />
+    </g>
+    <text x="62" y="19" fill="#c4b5fd" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" letter-spacing="0.9">CONTROL DE ACCESO Y SESIONES</text>
+    <text x="62" y="42" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">Seguridad</text>
+  </g>
+
+  <line x1="26" y1="82" x2="554" y2="82" stroke="#7c67f6" stroke-opacity="0.24" stroke-width="1" />
+
+  <!-- 5 Scannable Rows -->
+  <g transform="translate(26, 98)" font-family="'Segoe UI', system-ui, -apple-system, sans-serif">
+    <g class="row1" transform="translate(0, 0)">
+      <rect x="0" y="0" width="528" height="38" rx="9" fill="#181b38" stroke="#818cf8" stroke-opacity="0.32" stroke-width="1" />
+      <circle cx="18" cy="19" r="4.5" fill="#7c67f6" />
+      <text x="34" y="24" fill="#ffffff" font-size="15.5" font-weight="700">Spring Security</text>
+      <text x="182" y="24" fill="#cbd5e1" font-size="14.5" font-weight="500">Cadena de filtros y revalidación de sesión</text>
+    </g>
+
+    <g class="row2" transform="translate(0, 46)">
+      <rect x="0" y="0" width="528" height="38" rx="9" fill="#181b38" stroke="#818cf8" stroke-opacity="0.32" stroke-width="1" />
+      <circle cx="18" cy="19" r="4.5" fill="#a5b4fc" />
+      <text x="34" y="24" fill="#ffffff" font-size="15.5" font-weight="700">Spring Session JDBC</text>
+      <text x="210" y="24" fill="#cbd5e1" font-size="14.5" font-weight="500">Sesiones HTTP persistidas en SQL Server</text>
+    </g>
+
+    <g class="row3" transform="translate(0, 92)">
+      <rect x="0" y="0" width="528" height="38" rx="9" fill="#181b38" stroke="#818cf8" stroke-opacity="0.32" stroke-width="1" />
+      <circle cx="18" cy="19" r="4.5" fill="#c4b5fd" />
+      <text x="34" y="24" fill="#ffffff" font-size="15.5" font-weight="700">Protección CSRF</text>
+      <text x="188" y="24" fill="#cbd5e1" font-size="14.5" font-weight="500">Token en sesión del servidor (sin cookie JS)</text>
+    </g>
+
+    <g class="row4" transform="translate(0, 138)">
+      <rect x="0" y="0" width="528" height="38" rx="9" fill="#181b38" stroke="#818cf8" stroke-opacity="0.32" stroke-width="1" />
+      <circle cx="18" cy="19" r="4.5" fill="#7c67f6" />
+      <text x="34" y="24" fill="#ffffff" font-size="15.5" font-weight="700">Argon2id</text>
+      <text x="132" y="24" fill="#cbd5e1" font-size="14.5" font-weight="500">Procesamiento seguro de contraseñas</text>
+    </g>
+
+    <g class="row5" transform="translate(0, 184)">
+      <rect x="0" y="0" width="528" height="38" rx="9" fill="#181b38" stroke="#5dbb9b" stroke-opacity="0.36" stroke-width="1" />
+      <circle cx="18" cy="19" r="4.5" fill="#5dbb9b" />
+      <text x="34" y="24" fill="#ffffff" font-size="15.5" font-weight="700">Roles y alcance</text>
+      <text x="176" y="24" fill="#cbd5e1" font-size="14.5" font-weight="500">Autorización por rol, organización y sede</text>
+    </g>
+  </g>
+</svg>

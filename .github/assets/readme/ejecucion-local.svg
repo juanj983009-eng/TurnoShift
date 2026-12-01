@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 250" width="1200" height="250" fill="none" role="img" aria-labelledby="exec-title exec-desc">
+  <title id="exec-title">Flujo de ejecución local de TurnoShift</title>
+  <desc id="exec-desc">Cuatro pasos para levantar TurnoShift en local: 1. SQL Server con Docker Compose, 2. Creación de la base de datos turnoshift_dev, 3. Inicio del backend Spring Boot en el puerto 8081 y 4. Inicio del frontend Vite en el puerto 3000.</desc>
+  <defs>
+    <linearGradient id="bg-base" x1="0" y1="0" x2="1200" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0d1021" />
+      <stop offset="50%" stop-color="#13162d" />
+      <stop offset="100%" stop-color="#0e1124" />
+    </linearGradient>
+    <linearGradient id="outer-border" x1="0" y1="0" x2="1200" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.35" />
+      <stop offset="50%" stop-color="#7c67f6" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#5dbb9b" stop-opacity="0.35" />
+    </linearGradient>
+    <linearGradient id="step-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#191d3a" />
+      <stop offset="100%" stop-color="#12152b" />
+    </linearGradient>
+    <style>
+      .s1 { animation: stepGlow 0.45s ease-out 0.05s both; }
+      .a1 { animation: arrowGlow 0.35s ease-out 0.18s both; }
+      .s2 { animation: stepGlow 0.45s ease-out 0.25s both; }
+      .a2 { animation: arrowGlow 0.35s ease-out 0.38s both; }
+      .s3 { animation: stepGlow 0.45s ease-out 0.45s both; }
+      .a3 { animation: arrowGlow 0.35s ease-out 0.58s both; }
+      .s4 { animation: stepGlow 0.45s ease-out 0.65s both; }
+
+      @keyframes stepGlow {
+        0% { opacity: 0.78; transform: translateY(3px); }
+        100% { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes arrowGlow {
+        0% { opacity: 0.55; }
+        100% { opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .s1, .a1, .s2, .a2, .s3, .a3, .s4 { animation: none !important; }
+      }
+    </style>
+  </defs>
+
+  <rect x="1" y="1" width="1198" height="248" rx="20" fill="url(#bg-base)" stroke="url(#outer-border)" stroke-width="1.5" />
+
+  <!-- Subtle Grid -->
+  <g stroke="#818cf8" stroke-opacity="0.05" stroke-width="1">
+    <line x1="0" y1="84" x2="1200" y2="84" />
+    <line x1="0" y1="168" x2="1200" y2="168" />
+    <line x1="300" y1="0" x2="300" y2="250" />
+    <line x1="600" y1="0" x2="600" y2="250" />
+    <line x1="900" y1="0" x2="900" y2="250" />
+  </g>
+
+  <text x="38" y="38" fill="#a5b4fc" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="1.1">SECUENCIA DE ARRANQUE LOCAL · WINDOWS POWERSHELL</text>
+
+  <!-- Step 1: SQL Server -->
+  <g class="s1" transform="translate(36, 58)">
+    <rect x="0" y="0" width="248" height="162" rx="16" fill="url(#step-bg)" stroke="#60a5fa" stroke-opacity="0.48" stroke-width="1.4" />
+    <rect x="20" y="0" width="64" height="3.5" rx="1.75" fill="#60a5fa" />
+    <rect x="20" y="20" width="42" height="42" rx="11" fill="#60a5fa" fill-opacity="0.18" stroke="#93c5fd" stroke-opacity="0.5" stroke-width="1.1" />
+    <!-- Container / Server Icon -->
+    <g transform="translate(31, 31)" stroke="#dbeafe" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="1" y="2" width="18" height="16" rx="2.5" />
+      <line x1="1" y1="8" x2="19" y2="8" />
+      <line x1="6" y1="12" x2="6" y2="14" />
+      <line x1="10" y1="12" x2="10" y2="14" />
+      <line x1="14" y1="12" x2="14" y2="14" />
+    </g>
+    <text x="74" y="37" fill="#93c5fd" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12" font-weight="700">PASO 1</text>
+    <text x="74" y="57" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="19" font-weight="700">SQL Server</text>
+    <text x="20" y="96" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="500">Contenedor Docker local</text>
+    <rect x="20" y="114" width="208" height="28" rx="8" fill="#60a5fa" fill-opacity="0.14" stroke="#93c5fd" stroke-opacity="0.35" stroke-width="1" />
+    <text x="124" y="132.5" fill="#e0f2fe" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle">Docker Compose · :11433</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <g class="a1">
+    <line x1="290" y1="139" x2="322" y2="139" stroke="#93c5fd" stroke-width="2.4" stroke-linecap="round" />
+    <polyline points="315,132 324,139 315,146" stroke="#93c5fd" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+
+  <!-- Step 2: Base de datos -->
+  <g class="s2" transform="translate(330, 58)">
+    <rect x="0" y="0" width="248" height="162" rx="16" fill="url(#step-bg)" stroke="#c4b5fd" stroke-opacity="0.48" stroke-width="1.4" />
+    <rect x="20" y="0" width="64" height="3.5" rx="1.75" fill="#c4b5fd" />
+    <rect x="20" y="20" width="42" height="42" rx="11" fill="#a78bfa" fill-opacity="0.2" stroke="#ddd6fe" stroke-opacity="0.5" stroke-width="1.1" />
+    <!-- Database Icon -->
+    <g transform="translate(31, 31)" stroke="#ede9fe" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="10" cy="4.5" rx="7.5" ry="3" />
+      <path d="M2.5 4.5v11c0 1.6 3.4 3 7.5 3s7.5-1.4 7.5-3v-11" />
+      <path d="M2.5 10c0 1.6 3.4 3 7.5 3s7.5-1.4 7.5-3" />
+    </g>
+    <text x="74" y="37" fill="#c4b5fd" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12" font-weight="700">PASO 2</text>
+    <text x="74" y="57" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="19" font-weight="700">Base de datos</text>
+    <text x="20" y="96" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="500">Crear esquema inicial</text>
+    <rect x="20" y="114" width="208" height="28" rx="8" fill="#a78bfa" fill-opacity="0.16" stroke="#c4b5fd" stroke-opacity="0.38" stroke-width="1" />
+    <text x="124" y="132.5" fill="#f5f3ff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle">turnoshift_dev · sqlcmd</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <g class="a2">
+    <line x1="584" y1="139" x2="616" y2="139" stroke="#c4b5fd" stroke-width="2.4" stroke-linecap="round" />
+    <polyline points="609,132 618,139 609,146" stroke="#c4b5fd" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+
+  <!-- Step 3: Backend -->
+  <g class="s3" transform="translate(624, 58)">
+    <rect x="0" y="0" width="248" height="162" rx="16" fill="url(#step-bg)" stroke="#7c67f6" stroke-opacity="0.55" stroke-width="1.4" />
+    <rect x="20" y="0" width="64" height="3.5" rx="1.75" fill="#7c67f6" />
+    <rect x="20" y="20" width="42" height="42" rx="11" fill="#5d5fef" fill-opacity="0.24" stroke="#c4b5fd" stroke-opacity="0.55" stroke-width="1.1" />
+    <!-- Terminal / Play Icon -->
+    <g transform="translate(31, 31)" stroke="#ede9fe" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="1" y="2" width="18" height="16" rx="3" />
+      <polyline points="5.5,7.5 8.5,10.5 5.5,13.5" />
+      <line x1="10.5" y1="13.5" x2="14.5" y2="13.5" />
+    </g>
+    <text x="74" y="37" fill="#a5b4fc" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12" font-weight="700">PASO 3</text>
+    <text x="74" y="57" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="19" font-weight="700">Backend</text>
+    <text x="20" y="96" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="500">API + migraciones Flyway</text>
+    <rect x="20" y="114" width="208" height="28" rx="8" fill="#5d5fef" fill-opacity="0.22" stroke="#818cf8" stroke-opacity="0.45" stroke-width="1" />
+    <text x="124" y="132.5" fill="#ede9fe" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle">Spring Boot · :8081</text>
+  </g>
+
+  <!-- Arrow 3 -> 4 -->
+  <g class="a3">
+    <line x1="878" y1="139" x2="910" y2="139" stroke="#86efac" stroke-width="2.4" stroke-linecap="round" />
+    <polyline points="903,132 912,139 903,146" stroke="#86efac" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+
+  <!-- Step 4: Frontend -->
+  <g class="s4" transform="translate(918, 58)">
+    <rect x="0" y="0" width="246" height="162" rx="16" fill="url(#step-bg)" stroke="#5dbb9b" stroke-opacity="0.5" stroke-width="1.4" />
+    <rect x="20" y="0" width="64" height="3.5" rx="1.75" fill="#5dbb9b" />
+    <rect x="20" y="20" width="42" height="42" rx="11" fill="#5dbb9b" fill-opacity="0.18" stroke="#86efac" stroke-opacity="0.45" stroke-width="1.1" />
+    <!-- Browser Window Icon -->
+    <g transform="translate(31, 31)" stroke="#d1fae5" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="1" y="2.5" width="18" height="15" rx="2.5" />
+      <line x1="1" y1="7" x2="19" y2="7" />
+      <polygon points="8.5,10 13,12.5 8.5,15" fill="#5dbb9b" stroke="none" />
+    </g>
+    <text x="74" y="37" fill="#86efac" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12" font-weight="700">PASO 4</text>
+    <text x="74" y="57" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="19" font-weight="700">Frontend</text>
+    <text x="20" y="96" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="500">Interfaz web React + Vite</text>
+    <rect x="20" y="114" width="206" height="28" rx="8" fill="#5dbb9b" fill-opacity="0.16" stroke="#5dbb9b" stroke-opacity="0.4" stroke-width="1" />
+    <text x="123" y="132.5" fill="#d1fae5" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle">Vite dev server · :3000</text>
+  </g>
+</svg>

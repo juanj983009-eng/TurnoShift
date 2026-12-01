@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 130" width="1200" height="130" fill="none" role="img" aria-labelledby="alc-title alc-desc">
+  <title id="alc-title">Alcance de TurnoShift</title>
+  <desc id="alc-desc">Cierre del README: TurnoShift es un proyecto de portafolio en evolución.</desc>
+  <defs>
+    <linearGradient id="bg-base" x1="0" y1="0" x2="1200" y2="130" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0d1021" />
+      <stop offset="50%" stop-color="#141731" />
+      <stop offset="100%" stop-color="#0e1124" />
+    </linearGradient>
+    <linearGradient id="brand-badge" x1="0" y1="0" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7c67f6" />
+      <stop offset="55%" stop-color="#5d5fef" />
+      <stop offset="100%" stop-color="#4b3ed6" />
+    </linearGradient>
+    <style>
+      .fade { animation: softIn 0.5s ease-out 0.08s both; }
+      @keyframes softIn { 0% { opacity: 0.8; } 100% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { .fade { animation: none !important; } }
+    </style>
+  </defs>
+
+  <g class="fade">
+    <rect x="1" y="1" width="1198" height="128" rx="18" fill="url(#bg-base)" stroke="#7c67f6" stroke-opacity="0.42" stroke-width="1.5" />
+
+    <!-- Four-dots Brand Mark -->
+    <g transform="translate(36, 43)">
+      <rect x="0" y="0" width="44" height="44" rx="12" fill="url(#brand-badge)" stroke="#c4b5fd" stroke-opacity="0.5" stroke-width="1.2" />
+      <circle cx="15" cy="15" r="4.5" fill="#ffffff" />
+      <circle cx="29" cy="15" r="4.5" fill="#ffffff" />
+      <circle cx="15" cy="29" r="4.5" fill="#ffffff" />
+      <circle cx="29" cy="29" r="4.5" fill="#ddd6fe" />
+    </g>
+
+    <text x="98" y="61" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">TurnoShift · Proyecto de portafolio en evolución</text>
+    <text x="98" y="88" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="15.5" font-weight="500">Revisa la configuración local y los datos de demostración antes de preparar un despliegue público.</text>
+
+    <rect x="1016" y="47" width="148" height="36" rx="10" fill="#5d5fef" fill-opacity="0.22" stroke="#a5b4fc" stroke-opacity="0.45" stroke-width="1.1" />
+    <text x="1090" y="70" fill="#ede9fe" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="600" text-anchor="middle">Uso local y demo</text>
+  </g>
+</svg>
