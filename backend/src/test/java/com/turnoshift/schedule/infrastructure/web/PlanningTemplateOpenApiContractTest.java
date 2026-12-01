@@ -20,9 +20,9 @@ class PlanningTemplateOpenApiContractTest {
     @SuppressWarnings("unchecked")
     void openApiContractContainsPlanningTemplates() throws Exception {
         Yaml yaml = new Yaml();
-        File file = new File("../docs/api/openapi.yaml");
+        File file = new File("src/test/resources/openapi.yaml");
         if (!file.exists()) {
-            file = new File("docs/api/openapi.yaml");
+            file = new File("backend/src/test/resources/openapi.yaml");
         }
         assertThat(file).exists();
 

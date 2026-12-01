@@ -434,9 +434,9 @@ class ShiftDropControllerTest {
     @DisplayName("OpenAPI: openapi.yaml es sintácticamente válido y contiene el catálogo de cesiones (Bloque 5 / V41)")
     void openApiContractIsValidForShiftDrops() throws Exception {
         org.yaml.snakeyaml.Yaml yaml = new org.yaml.snakeyaml.Yaml();
-        File file = new File("../docs/api/openapi.yaml");
+        File file = new File("src/test/resources/openapi.yaml");
         if (!file.exists()) {
-            file = new File("docs/api/openapi.yaml");
+            file = new File("backend/src/test/resources/openapi.yaml");
         }
         assertThat(file).exists();
 

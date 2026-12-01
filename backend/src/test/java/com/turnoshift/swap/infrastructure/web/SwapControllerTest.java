@@ -284,9 +284,9 @@ class SwapControllerTest {
     @DisplayName("OpenAPI: openapi.yaml es sintácticamente válido y contiene el contrato de intercambios I4")
     void openApiContractIsValid() throws Exception {
         org.yaml.snakeyaml.Yaml yaml = new org.yaml.snakeyaml.Yaml();
-        java.io.File file = new java.io.File("../docs/api/openapi.yaml");
+        java.io.File file = new java.io.File("src/test/resources/openapi.yaml");
         if (!file.exists()) {
-            file = new java.io.File("docs/api/openapi.yaml");
+            file = new java.io.File("backend/src/test/resources/openapi.yaml");
         }
         org.assertj.core.api.Assertions.assertThat(file).exists();
         try (java.io.InputStream is = new java.io.FileInputStream(file)) {

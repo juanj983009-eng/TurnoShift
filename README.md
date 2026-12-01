@@ -6,16 +6,6 @@ Sistema web de planificación de turnos de trabajo, horarios e intercambios entr
 
 Incremento `I0` completado (dentro de su alcance). Backend Spring Boot 4.0.0 + Java 21 con persistencia Flyway sobre SQL Server 2022 operativa. Frontend React 19 + Vite 6 + TypeScript construido limpiamente.
 
-## Navegación y Contexto
-
-Toda la documentación técnica se encuentra en:
-
- **[Índice de Navegación del Repositorio](docs/context/INDEX.md)**
-
-Para normas de desarrollo y restricciones: [DEVELOPMENT_RULES.md](docs/context/DEVELOPMENT_RULES.md)
-
----
-
 ## Ejecución Local — Backend (Windows PowerShell)
 
 ### Requisitos previos
@@ -147,6 +137,5 @@ npm run build    # compilación de producción (verificado: 0 errores, 1.10s)
 ```
 backend/    Spring Boot 4.0.0 — Java 21
 frontend/   React 19 + TypeScript + Vite 6
-docs/       Documentación técnica y planificación
 infra/      docker-compose.dev.yml + .env.dev.example
 ```
