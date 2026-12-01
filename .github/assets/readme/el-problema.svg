@@ -7,11 +7,11 @@
       <stop offset="50%" stop-color="#13162d" />
       <stop offset="100%" stop-color="#0e1124" />
     </linearGradient>
-    <radialGradient id="glow-center" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(520 190) scale(220 160)">
+    <radialGradient id="glow-center" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(502 195) scale(210 150)">
       <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.12" />
       <stop offset="100%" stop-color="#60a5fa" stop-opacity="0" />
     </radialGradient>
-    <radialGradient id="glow-right" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(940 190) scale(310 210)">
+    <radialGradient id="glow-right" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(930 190) scale(310 210)">
       <stop offset="0%" stop-color="#5d5fef" stop-opacity="0.28" />
       <stop offset="100%" stop-color="#5d5fef" stop-opacity="0" />
     </radialGradient>
@@ -20,11 +20,11 @@
       <stop offset="50%" stop-color="#60a5fa" stop-opacity="0.22" />
       <stop offset="100%" stop-color="#c4b5fd" stop-opacity="0.4" />
     </linearGradient>
-    <linearGradient id="ts-card-bg" x1="700" y1="36" x2="1156" y2="344" gradientUnits="userSpaceOnUse">
+    <linearGradient id="ts-card-bg" x1="696" y1="34" x2="1164" y2="348" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#1b1f3e" stop-opacity="0.96" />
       <stop offset="100%" stop-color="#13162e" stop-opacity="0.98" />
     </linearGradient>
-    <linearGradient id="ts-card-border" x1="700" y1="36" x2="1156" y2="344" gradientUnits="userSpaceOnUse">
+    <linearGradient id="ts-card-border" x1="696" y1="34" x2="1164" y2="348" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#a5b4fc" stop-opacity="0.65" />
       <stop offset="50%" stop-color="#7c67f6" stop-opacity="0.55" />
       <stop offset="100%" stop-color="#5d5fef" stop-opacity="0.65" />
@@ -43,29 +43,25 @@
       <stop offset="100%" stop-color="#60a5fa" />
     </linearGradient>
     <style>
-      .left-1 { animation: stepIn 0.45s ease-out 0.05s both; }
-      .left-2 { animation: stepIn 0.45s ease-out 0.16s both; }
-      .left-3 { animation: stepIn 0.45s ease-out 0.27s both; }
-      .conn-left { animation: connGlow 0.50s ease-out 0.38s both; }
-      .center-box { animation: stepIn 0.45s ease-out 0.50s both; }
-      .conn-right { animation: connGlow 0.50s ease-out 0.65s both; }
-      .right-panel { animation: panelReveal 0.55s ease-out 0.78s both; }
+      .zone-left-1 { animation: softFade 0.45s ease-out 0.05s both; }
+      .zone-left-2 { animation: softFade 0.45s ease-out 0.16s both; }
+      .zone-left-3 { animation: softFade 0.45s ease-out 0.27s both; }
+      .conn-left   { animation: connFade 0.45s ease-out 0.38s both; }
+      .zone-center { animation: softFade 0.45s ease-out 0.50s both; }
+      .conn-right  { animation: connFade 0.45s ease-out 0.64s both; }
+      .zone-right  { animation: softFade 0.50s ease-out 0.76s both; }
 
-      @keyframes stepIn {
-        0% { opacity: 0.76; transform: translateY(3px); }
-        100% { opacity: 1; transform: translateY(0); }
+      @keyframes softFade {
+        0% { opacity: 0.84; }
+        100% { opacity: 1; }
       }
-      @keyframes connGlow {
+      @keyframes connFade {
         0% { opacity: 0.55; }
         100% { opacity: 1; }
       }
-      @keyframes panelReveal {
-        0% { opacity: 0.78; transform: translateX(4px); }
-        100% { opacity: 1; transform: translateX(0); }
-      }
 
       @media (prefers-reduced-motion: reduce) {
-        .left-1, .left-2, .left-3, .conn-left, .center-box, .conn-right, .right-panel {
+        .zone-left-1, .zone-left-2, .zone-left-3, .conn-left, .zone-center, .conn-right, .zone-right {
           animation: none !important;
         }
       }
@@ -82,191 +78,190 @@
     <line x1="0" y1="95" x2="1200" y2="95" />
     <line x1="0" y1="190" x2="1200" y2="190" />
     <line x1="0" y1="285" x2="1200" y2="285" />
-    <line x1="340" y1="0" x2="340" y2="380" />
-    <line x1="680" y1="0" x2="680" y2="380" />
+    <line x1="336" y1="0" x2="336" y2="380" />
+    <line x1="668" y1="0" x2="668" y2="380" />
   </g>
 
-  <!-- Section Eyebrow Left -->
-  <text x="44" y="42" fill="#a5b4fc" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="1.2">INFORMACIÓN DISPERSA</text>
+  <!-- ZONE 1 (LEFT): Dispersed Information -->
+  <text x="36" y="42" fill="#a5b4fc" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="1.1">INFORMACIÓN DISPERSA</text>
 
-  <!-- LEFT: Three Separate Elements -->
   <!-- 1. Horarios -->
-  <g class="left-1" transform="translate(44, 62)">
-    <rect x="0" y="0" width="248" height="78" rx="14" fill="#161932" stroke="#60a5fa" stroke-opacity="0.38" stroke-width="1.3" />
-    <rect x="16" y="17" width="44" height="44" rx="11" fill="#60a5fa" fill-opacity="0.16" stroke="#93c5fd" stroke-opacity="0.45" stroke-width="1" />
-    <!-- Spreadsheet / Table Icon -->
-    <g transform="translate(27, 28)" stroke="#93c5fd" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="1" y="1" width="20" height="20" rx="3" />
-      <line x1="1" y1="8" x2="21" y2="8" />
-      <line x1="8" y1="8" x2="8" y2="21" />
-      <line x1="15" y1="8" x2="15" y2="21" />
+  <g transform="translate(36, 60)">
+    <g class="zone-left-1">
+      <rect x="0" y="0" width="268" height="82" rx="14" fill="#161932" stroke="#60a5fa" stroke-opacity="0.4" stroke-width="1.3" />
+      <rect x="16" y="19" width="44" height="44" rx="11" fill="#60a5fa" fill-opacity="0.16" stroke="#93c5fd" stroke-opacity="0.45" stroke-width="1" />
+      <g transform="translate(27, 30)" stroke="#93c5fd" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="1" y="1" width="20" height="20" rx="3" />
+        <line x1="1" y1="8" x2="21" y2="8" />
+        <line x1="8" y1="8" x2="8" y2="21" />
+        <line x1="15" y1="8" x2="15" y2="21" />
+      </g>
+      <text x="74" y="38" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="18.5" font-weight="700">Horarios</text>
+      <text x="74" y="60" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="500">Hojas de cálculo sueltas</text>
     </g>
-    <text x="74" y="36" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="18" font-weight="700">Horarios</text>
-    <text x="74" y="57" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="500">Hojas de cálculo sueltas</text>
   </g>
 
   <!-- 2. Mensajes -->
-  <g class="left-2" transform="translate(44, 156)">
-    <rect x="0" y="0" width="248" height="78" rx="14" fill="#161932" stroke="#818cf8" stroke-opacity="0.38" stroke-width="1.3" />
-    <rect x="16" y="17" width="44" height="44" rx="11" fill="#818cf8" fill-opacity="0.18" stroke="#c4b5fd" stroke-opacity="0.45" stroke-width="1" />
-    <!-- Chat Bubble Icon -->
-    <g transform="translate(27, 28)" stroke="#c4b5fd" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M2 4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-5 4V4z" />
-      <line x1="6.5" y1="7.5" x2="15.5" y2="7.5" />
-      <line x1="6.5" y1="11.5" x2="12" y2="11.5" />
+  <g transform="translate(36, 154)">
+    <g class="zone-left-2">
+      <rect x="0" y="0" width="268" height="82" rx="14" fill="#161932" stroke="#818cf8" stroke-opacity="0.4" stroke-width="1.3" />
+      <rect x="16" y="19" width="44" height="44" rx="11" fill="#818cf8" fill-opacity="0.18" stroke="#c4b5fd" stroke-opacity="0.45" stroke-width="1" />
+      <g transform="translate(27, 30)" stroke="#c4b5fd" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-5 4V4z" />
+        <line x1="6.5" y1="7.5" x2="15.5" y2="7.5" />
+        <line x1="6.5" y1="11.5" x2="12" y2="11.5" />
+      </g>
+      <text x="74" y="38" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="18.5" font-weight="700">Mensajes</text>
+      <text x="74" y="60" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="500">Avisos en chats dispersos</text>
     </g>
-    <text x="74" y="36" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="18" font-weight="700">Mensajes</text>
-    <text x="74" y="57" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="500">Avisos en chats dispersos</text>
   </g>
 
   <!-- 3. Cambios -->
-  <g class="left-3" transform="translate(44, 250)">
-    <rect x="0" y="0" width="248" height="78" rx="14" fill="#161932" stroke="#a5b4fc" stroke-opacity="0.38" stroke-width="1.3" />
-    <rect x="16" y="17" width="44" height="44" rx="11" fill="#7c67f6" fill-opacity="0.18" stroke="#ddd6fe" stroke-opacity="0.45" stroke-width="1" />
-    <!-- Swap / Changes Icon -->
-    <g transform="translate(27, 28)" stroke="#ddd6fe" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-      <polyline points="16,3 20,7 16,11" />
-      <line x1="3" y1="7" x2="20" y2="7" />
-      <polyline points="6,19 2,15 6,11" />
-      <line x1="2" y1="15" x2="19" y2="15" />
-    </g>
-    <text x="74" y="36" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="18" font-weight="700">Cambios</text>
-    <text x="74" y="57" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="500">Sin historial compartido</text>
-  </g>
-
-  <!-- Connectors Left -> Center (dashed/fragmented) -->
-  <g class="conn-left" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 5">
-    <path d="M294 101 C330 101, 336 162, 372 168" stroke="#93c5fd" stroke-opacity="0.7" />
-    <path d="M294 195 L372 195" stroke="#c4b5fd" stroke-opacity="0.8" />
-    <path d="M294 289 C330 289, 336 228, 372 222" stroke="#ddd6fe" stroke-opacity="0.7" />
-  </g>
-
-  <!-- CENTER: Friction / Problem Node -->
-  <text x="502" y="42" fill="#93c5fd" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="1.2" text-anchor="middle">IMPACTO OPERATIVO</text>
-
-  <g class="center-box" transform="translate(376, 98)">
-    <rect x="0" y="0" width="252" height="194" rx="16" fill="#151830" stroke="#818cf8" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="6 4" />
-
-    <!-- Conflict Pill -->
-    <g transform="translate(18, 22)">
-      <rect x="0" y="0" width="216" height="64" rx="12" fill="#1e1b38" stroke="#f59e0b" stroke-opacity="0.5" stroke-width="1.2" />
-      <circle cx="28" cy="32" r="15" fill="#f59e0b" fill-opacity="0.18" />
-      <path d="M28 23 L36 38 H20 Z" stroke="#fbbf24" stroke-width="1.7" stroke-linejoin="round" />
-      <line x1="28" y1="29" x2="28" y2="33" stroke="#fbbf24" stroke-width="1.7" stroke-linecap="round" />
-      <circle cx="28" cy="35.8" r="0.9" fill="#fbbf24" />
-      <text x="54" y="29" fill="#fef3c7" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="16" font-weight="700">Conflictos</text>
-      <text x="54" y="49" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13">Difíciles de detectar</text>
-    </g>
-
-    <!-- Coverage Gap Pill -->
-    <g transform="translate(18, 106)">
-      <rect x="0" y="0" width="216" height="64" rx="12" fill="#1e1b38" stroke="#f87171" stroke-opacity="0.48" stroke-width="1.2" />
-      <circle cx="28" cy="32" r="15" fill="#f87171" fill-opacity="0.18" />
-      <circle cx="28" cy="32" r="9.5" stroke="#fca5a5" stroke-width="1.7" stroke-dasharray="4 3" />
-      <line x1="28" y1="28" x2="28" y2="33" stroke="#fca5a5" stroke-width="1.7" stroke-linecap="round" />
-      <circle cx="28" cy="36" r="0.9" fill="#fca5a5" />
-      <text x="54" y="29" fill="#fee2e2" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="16" font-weight="700">Falta de cobertura</text>
-      <text x="54" y="49" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13">Turnos sin visibilidad</text>
+  <g transform="translate(36, 248)">
+    <g class="zone-left-3">
+      <rect x="0" y="0" width="268" height="82" rx="14" fill="#161932" stroke="#a5b4fc" stroke-opacity="0.4" stroke-width="1.3" />
+      <rect x="16" y="19" width="44" height="44" rx="11" fill="#7c67f6" fill-opacity="0.18" stroke="#ddd6fe" stroke-opacity="0.45" stroke-width="1" />
+      <g transform="translate(27, 30)" stroke="#ddd6fe" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="16,3 20,7 16,11" />
+        <line x1="3" y1="7" x2="20" y2="7" />
+        <polyline points="6,19 2,15 6,11" />
+        <line x1="2" y1="15" x2="19" y2="15" />
+      </g>
+      <text x="74" y="38" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="18.5" font-weight="700">Cambios</text>
+      <text x="74" y="60" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="500">Sin historial compartido</text>
     </g>
   </g>
 
-  <!-- Connector Center -> Right (clean unified arrow) -->
+  <!-- Connectors Left -> Center -->
+  <g class="conn-left" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="6 5">
+    <path d="M308 101 C336 101, 338 160, 362 164" stroke="#93c5fd" stroke-opacity="0.78" />
+    <path d="M308 195 L362 195" stroke="#c4b5fd" stroke-opacity="0.85" />
+    <path d="M308 289 C336 289, 338 230, 362 226" stroke="#ddd6fe" stroke-opacity="0.78" />
+  </g>
+
+  <!-- ZONE 2 (CENTER): Impact / Friction -->
+  <text x="502" y="42" fill="#93c5fd" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="1.1" text-anchor="middle">IMPACTO OPERATIVO</text>
+
+  <g transform="translate(368, 92)">
+    <g class="zone-center">
+      <rect x="0" y="0" width="268" height="206" rx="16" fill="#151830" stroke="#818cf8" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="6 4" />
+
+      <!-- Conflict Pill -->
+      <g transform="translate(18, 22)">
+        <rect x="0" y="0" width="232" height="72" rx="12" fill="#1e1b38" stroke="#f59e0b" stroke-opacity="0.52" stroke-width="1.2" />
+        <circle cx="28" cy="36" r="15" fill="#f59e0b" fill-opacity="0.18" />
+        <path d="M28 27 L36 42 H20 Z" stroke="#fbbf24" stroke-width="1.7" stroke-linejoin="round" />
+        <line x1="28" y1="33" x2="28" y2="37" stroke="#fbbf24" stroke-width="1.7" stroke-linecap="round" />
+        <circle cx="28" cy="39.8" r="0.9" fill="#fbbf24" />
+        <text x="54" y="33" fill="#fef3c7" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="17" font-weight="700">Conflictos</text>
+        <text x="54" y="54" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5">Difíciles de detectar</text>
+      </g>
+
+      <!-- Coverage Gap Pill -->
+      <g transform="translate(18, 112)">
+        <rect x="0" y="0" width="232" height="72" rx="12" fill="#1e1b38" stroke="#f87171" stroke-opacity="0.5" stroke-width="1.2" />
+        <circle cx="28" cy="36" r="15" fill="#f87171" fill-opacity="0.18" />
+        <circle cx="28" cy="36" r="9.5" stroke="#fca5a5" stroke-width="1.7" stroke-dasharray="4 3" />
+        <line x1="28" y1="32" x2="28" y2="37" stroke="#fca5a5" stroke-width="1.7" stroke-linecap="round" />
+        <circle cx="28" cy="40" r="0.9" fill="#fca5a5" />
+        <text x="54" y="33" fill="#fee2e2" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="17" font-weight="700">Falta de cobertura</text>
+        <text x="54" y="54" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5">Turnos sin visibilidad</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Connector Center -> Right -->
   <g class="conn-right">
-    <line x1="632" y1="195" x2="688" y2="195" stroke="#a5b4fc" stroke-width="2.5" stroke-linecap="round" />
-    <polyline points="680,187 690,195 680,203" stroke="#c4b5fd" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+    <line x1="640" y1="195" x2="688" y2="195" stroke="#a5b4fc" stroke-width="2.6" stroke-linecap="round" />
+    <polyline points="680,187 690,195 680,203" stroke="#c4b5fd" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
   </g>
 
-  <!-- RIGHT: TurnoShift Centralized Calendar (Prominent) -->
-  <g class="right-panel" transform="translate(700, 32)">
-    <rect x="0" y="0" width="456" height="316" rx="18" fill="url(#ts-card-bg)" stroke="url(#ts-card-border)" stroke-width="1.8" />
+  <!-- ZONE 3 (RIGHT): TurnoShift Centralized Calendar -->
+  <g transform="translate(696, 34)">
+    <g class="zone-right">
+      <rect x="0" y="0" width="468" height="314" rx="18" fill="url(#ts-card-bg)" stroke="url(#ts-card-border)" stroke-width="1.8" />
 
-    <!-- Header with TurnoShift 4-dot mark -->
-    <g transform="translate(22, 20)">
-      <rect x="0" y="0" width="36" height="36" rx="10" fill="url(#brand-badge)" stroke="#c4b5fd" stroke-opacity="0.55" stroke-width="1" />
-      <circle cx="12.5" cy="12.5" r="3.6" fill="#ffffff" />
-      <circle cx="23.5" cy="12.5" r="3.6" fill="#ffffff" />
-      <circle cx="12.5" cy="23.5" r="3.6" fill="#ffffff" />
-      <circle cx="23.5" cy="23.5" r="3.6" fill="#ddd6fe" />
+      <!-- Header with TurnoShift 4-dot mark -->
+      <g transform="translate(22, 20)">
+        <rect x="0" y="0" width="36" height="36" rx="10" fill="url(#brand-badge)" stroke="#c4b5fd" stroke-opacity="0.55" stroke-width="1" />
+        <circle cx="12.5" cy="12.5" r="3.6" fill="#ffffff" />
+        <circle cx="23.5" cy="12.5" r="3.6" fill="#ffffff" />
+        <circle cx="12.5" cy="23.5" r="3.6" fill="#ffffff" />
+        <circle cx="23.5" cy="23.5" r="3.6" fill="#ddd6fe" />
 
-      <text x="48" y="19" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="21" font-weight="700">TurnoShift</text>
-      <text x="48" y="36" fill="#c4b5fd" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="500">Calendario centralizado del equipo</text>
+        <text x="48" y="18" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="21" font-weight="700">TurnoShift</text>
+        <text x="48" y="35" fill="#c4b5fd" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="500">Calendario centralizado</text>
 
-      <!-- Status badge -->
-      <rect x="304" y="6" width="108" height="24" rx="12" fill="#5d5fef" fill-opacity="0.28" stroke="#a5b4fc" stroke-opacity="0.55" stroke-width="1" />
-      <circle cx="318" cy="18" r="4" fill="#5dbb9b" />
-      <text x="328" y="22.5" fill="#ede9fe" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12" font-weight="600">Sincronizado</text>
-    </g>
-
-    <line x1="22" y1="70" x2="434" y2="70" stroke="#818cf8" stroke-opacity="0.22" stroke-width="1" />
-
-    <!-- Calendar Grid -->
-    <g transform="translate(22, 84)">
-      <!-- Days header -->
-      <g transform="translate(38, 12)" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">
-        <text x="24" y="0" fill="#9ca3af">L</text>
-        <text x="78" y="0" fill="#9ca3af">M</text>
-        <rect x="118" y="-14" width="28" height="20" rx="6" fill="#5d5fef" fill-opacity="0.4" />
-        <text x="132" y="0" fill="#ffffff">X</text>
-        <text x="186" y="0" fill="#9ca3af">J</text>
-        <text x="240" y="0" fill="#9ca3af">V</text>
-        <text x="294" y="0" fill="#9ca3af">S</text>
-        <text x="348" y="0" fill="#9ca3af">D</text>
+        <!-- Status badge -->
+        <rect x="314" y="6" width="110" height="24" rx="12" fill="#5d5fef" fill-opacity="0.28" stroke="#a5b4fc" stroke-opacity="0.55" stroke-width="1" />
+        <circle cx="328" cy="18" r="4" fill="#5dbb9b" />
+        <text x="338" y="22.5" fill="#ede9fe" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12" font-weight="600">Sincronizado</text>
       </g>
 
-      <!-- Vertical column dividers -->
-      <g transform="translate(38, 22)" stroke="#818cf8" stroke-opacity="0.1" stroke-width="1">
-        <line x1="51" y1="0" x2="51" y2="122" />
-        <line x1="105" y1="0" x2="105" y2="122" />
-        <line x1="159" y1="0" x2="159" y2="122" />
-        <line x1="213" y1="0" x2="213" y2="122" />
-        <line x1="267" y1="0" x2="267" y2="122" />
-        <line x1="321" y1="0" x2="321" y2="122" />
+      <line x1="22" y1="70" x2="446" y2="70" stroke="#818cf8" stroke-opacity="0.22" stroke-width="1" />
+
+      <!-- Calendar Grid -->
+      <g transform="translate(22, 84)">
+        <g transform="translate(38, 12)" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">
+          <text x="24" y="0" fill="#9ca3af">L</text>
+          <text x="80" y="0" fill="#9ca3af">M</text>
+          <rect x="122" y="-14" width="28" height="20" rx="6" fill="#5d5fef" fill-opacity="0.4" />
+          <text x="136" y="0" fill="#ffffff">X</text>
+          <text x="192" y="0" fill="#9ca3af">J</text>
+          <text x="248" y="0" fill="#9ca3af">V</text>
+          <text x="304" y="0" fill="#9ca3af">S</text>
+          <text x="360" y="0" fill="#9ca3af">D</text>
+        </g>
+
+        <g transform="translate(38, 22)" stroke="#818cf8" stroke-opacity="0.1" stroke-width="1">
+          <line x1="52" y1="0" x2="52" y2="122" />
+          <line x1="108" y1="0" x2="108" y2="122" />
+          <line x1="164" y1="0" x2="164" y2="122" />
+          <line x1="220" y1="0" x2="220" y2="122" />
+          <line x1="276" y1="0" x2="276" y2="122" />
+          <line x1="332" y1="0" x2="332" y2="122" />
+        </g>
+
+        <g transform="translate(0, 30)" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" text-anchor="middle">
+          <circle cx="14" cy="11" r="11" fill="#5d5fef" fill-opacity="0.35" stroke="#a5b4fc" stroke-opacity="0.6" stroke-width="1" />
+          <text x="14" y="15" fill="#ede9fe">T1</text>
+
+          <circle cx="14" cy="49" r="11" fill="#7c67f6" fill-opacity="0.35" stroke="#c4b5fd" stroke-opacity="0.6" stroke-width="1" />
+          <text x="14" y="53" fill="#ede9fe">T2</text>
+
+          <circle cx="14" cy="87" r="11" fill="#60a5fa" fill-opacity="0.28" stroke="#93c5fd" stroke-opacity="0.6" stroke-width="1" />
+          <text x="14" y="91" fill="#e0f2fe">T3</text>
+        </g>
+
+        <g transform="translate(38, 30)">
+          <rect x="4" y="1" width="98" height="20" rx="6" fill="url(#shift-violet)" />
+          <rect x="116" y="1" width="154" height="20" rx="6" fill="url(#shift-blue)" fill-opacity="0.9" />
+          <rect x="284" y="1" width="98" height="20" rx="6" fill="#5dbb9b" fill-opacity="0.82" />
+
+          <rect x="60" y="39" width="98" height="20" rx="6" fill="#7c67f6" fill-opacity="0.88" />
+          <rect x="172" y="39" width="98" height="20" rx="6" fill="url(#shift-violet)" />
+          <rect x="284" y="39" width="44" height="20" rx="6" fill="#c4b5fd" fill-opacity="0.82" />
+
+          <rect x="4" y="77" width="154" height="20" rx="6" fill="url(#shift-blue)" fill-opacity="0.85" />
+          <rect x="228" y="77" width="98" height="20" rx="6" fill="url(#shift-violet)" />
+          <rect x="340" y="77" width="42" height="20" rx="6" fill="#5dbb9b" fill-opacity="0.82" />
+        </g>
       </g>
 
-      <!-- Row labels -->
-      <g transform="translate(0, 30)" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" text-anchor="middle">
-        <circle cx="14" cy="11" r="11" fill="#5d5fef" fill-opacity="0.35" stroke="#a5b4fc" stroke-opacity="0.6" stroke-width="1" />
-        <text x="14" y="15" fill="#ede9fe">T1</text>
+      <!-- Bottom Shared Roles Strip -->
+      <g transform="translate(22, 254)" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600">
+        <rect x="0" y="0" width="136" height="36" rx="10" fill="#5d5fef" fill-opacity="0.24" stroke="#818cf8" stroke-opacity="0.5" stroke-width="1" />
+        <circle cx="18" cy="18" r="4" fill="#c4b5fd" />
+        <text x="30" y="22.5" fill="#f5f3ff">Administradores</text>
 
-        <circle cx="14" cy="49" r="11" fill="#7c67f6" fill-opacity="0.35" stroke="#c4b5fd" stroke-opacity="0.6" stroke-width="1" />
-        <text x="14" y="53" fill="#ede9fe">T2</text>
+        <rect x="146" y="0" width="132" height="36" rx="10" fill="#5d5fef" fill-opacity="0.24" stroke="#818cf8" stroke-opacity="0.5" stroke-width="1" />
+        <circle cx="164" cy="18" r="4" fill="#93c5fd" />
+        <text x="176" y="22.5" fill="#f5f3ff">Supervisores</text>
 
-        <circle cx="14" cy="87" r="11" fill="#60a5fa" fill-opacity="0.28" stroke="#93c5fd" stroke-opacity="0.6" stroke-width="1" />
-        <text x="14" y="91" fill="#e0f2fe">T3</text>
+        <rect x="288" y="0" width="136" height="36" rx="10" fill="#5d5fef" fill-opacity="0.24" stroke="#818cf8" stroke-opacity="0.5" stroke-width="1" />
+        <circle cx="306" cy="18" r="4" fill="#5dbb9b" />
+        <text x="318" y="22.5" fill="#f5f3ff">Colaboradores</text>
       </g>
-
-      <!-- Unified Shift Blocks -->
-      <g transform="translate(38, 30)">
-        <!-- Row 1 -->
-        <rect x="4" y="1" width="96" height="20" rx="6" fill="url(#shift-violet)" />
-        <rect x="112" y="1" width="150" height="20" rx="6" fill="url(#shift-blue)" fill-opacity="0.9" />
-        <rect x="274" y="1" width="96" height="20" rx="6" fill="#5dbb9b" fill-opacity="0.82" />
-
-        <!-- Row 2 -->
-        <rect x="58" y="39" width="96" height="20" rx="6" fill="#7c67f6" fill-opacity="0.88" />
-        <rect x="166" y="39" width="96" height="20" rx="6" fill="url(#shift-violet)" />
-        <rect x="274" y="39" width="42" height="20" rx="6" fill="#c4b5fd" fill-opacity="0.82" />
-
-        <!-- Row 3 -->
-        <rect x="4" y="77" width="150" height="20" rx="6" fill="url(#shift-blue)" fill-opacity="0.85" />
-        <rect x="220" y="77" width="96" height="20" rx="6" fill="url(#shift-violet)" />
-        <rect x="328" y="77" width="42" height="20" rx="6" fill="#5dbb9b" fill-opacity="0.82" />
-      </g>
-    </g>
-
-    <!-- Bottom Shared Roles Strip -->
-    <g transform="translate(22, 254)" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600">
-      <rect x="0" y="0" width="132" height="36" rx="10" fill="#5d5fef" fill-opacity="0.24" stroke="#818cf8" stroke-opacity="0.5" stroke-width="1" />
-      <circle cx="18" cy="18" r="4" fill="#c4b5fd" />
-      <text x="30" y="22.5" fill="#f5f3ff">Administradores</text>
-
-      <rect x="142" y="0" width="128" height="36" rx="10" fill="#5d5fef" fill-opacity="0.24" stroke="#818cf8" stroke-opacity="0.5" stroke-width="1" />
-      <circle cx="160" cy="18" r="4" fill="#93c5fd" />
-      <text x="172" y="22.5" fill="#f5f3ff">Supervisores</text>
-
-      <rect x="280" y="0" width="132" height="36" rx="10" fill="#5d5fef" fill-opacity="0.24" stroke="#818cf8" stroke-opacity="0.5" stroke-width="1" />
-      <circle cx="298" cy="18" r="4" fill="#5dbb9b" />
-      <text x="310" y="22.5" fill="#f5f3ff">Colaboradores</text>
     </g>
   </g>
 </svg>
