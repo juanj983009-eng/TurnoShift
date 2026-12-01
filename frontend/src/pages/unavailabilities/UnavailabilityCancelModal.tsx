@@ -12,7 +12,8 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { EmployeeUnavailabilityResponse } from '../../types/unavailability';
 import type { EmployeeResponse } from '../../types/employee';
-import { IconClose, IconAlertTriangle } from '../../components/common/Icons';
+import { IconClose, IconAlertTriangle, IconCalendarOff } from '../../components/common/Icons';
+import { ModalBackdrop, ModalHeaderIcon } from '../../components/common/ModalBackdrop';
 
 interface UnavailabilityCancelModalProps {
   readonly isOpen: boolean;
@@ -84,7 +85,7 @@ export function UnavailabilityCancelModal({
   const code = employee?.code || unavailability.employeeId.slice(0, 8);
 
   return createPortal(
-    <div
+    <ModalBackdrop tone="coral"
       className="modal-backdrop"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isSubmitting) {
@@ -100,12 +101,17 @@ export function UnavailabilityCancelModal({
       >
         {/* Cabecera */}
         <div className="modal-header">
+        <div className="modal-header__heading">
+          <ModalHeaderIcon>
+            <IconCalendarOff size={18} />
+          </ModalHeaderIcon>
           <div className="modal-header__info">
             <span className="modal-header__eyebrow">CONFIRMACIÓN REQUERIDA</span>
             <h2 id="unavail-cancel-title" className="modal-title">
               Cancelar Indisponibilidad
             </h2>
           </div>
+        </div>
           <button
             type="button"
             className="modal-close-btn"
@@ -176,7 +182,7 @@ export function UnavailabilityCancelModal({
           </button>
         </div>
       </div>
-    </div>,
+    </ModalBackdrop>,
     document.body
   );
 }

@@ -13,6 +13,7 @@
  * 5. restrictedNote: confidencial (RN-014), máx 500 UTF-16, sin trim(), sin recortar y sin registrar en consola.
  */
 
+import { DatePicker } from '../../components/common/DatePicker';
 import { useState, useEffect, useRef, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type {
@@ -22,8 +23,48 @@ import type {
   UpdateUnavailabilityRequest
 } from '../../types/unavailability';
 import type { EmployeeResponse } from '../../types/employee';
-import { IconClose, IconAlertTriangle } from '../../components/common/Icons';
-import calendarArt from '../../assets/illustrations/absence-calendar.png';
+import { IconClose, IconAlertTriangle, IconLock, IconClock, IconCalendar } from '../../components/common/Icons';
+import calendarArt from '../../assets/illustrations/headers-3d/unavailability.png';
+import { ModalBackdrop } from '../../components/common/ModalBackdrop';
+
+function UtcDateTimePicker({ id, label, value, onChange, disabled, hasError }: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  disabled: boolean;
+  hasError: boolean;
+}) {
+  const [date = '', time = '00:00'] = value.split('T');
+  const [hour = '00', minute = '00'] = time.split(':');
+  const updateTime = (nextHour: string, nextMinute: string) => {
+    if (date) onChange(`${date}T${nextHour}:${nextMinute}`);
+  };
+  return (
+    <div className="unavail-datetime-picker">
+      <DatePicker id={id} timeZone="UTC" aria-label={`Fecha de ${label} en UTC`}
+        className={`unavail-form-input ${hasError ? 'unavail-input--error' : ''}`}
+        value={date} onSelectDate={(nextDate) => onChange(`${nextDate}T${hour}:${minute}`)} disabled={disabled} />
+      <div className="unavail-datetime-picker__time" role="group" aria-label={`Hora de ${label} en UTC`}>
+        <select aria-label={`Hora de ${label} en UTC`} value={hour} disabled={disabled || !date}
+          onChange={(event) => updateTime(event.target.value, minute)}>
+          {Array.from({ length: 24 }, (_, i) => {
+            const option = String(i).padStart(2, '0');
+            return <option key={option} value={option}>{option}</option>;
+          })}
+        </select>
+        <span aria-hidden="true">:</span>
+        <select aria-label={`Minutos de ${label} en UTC`} value={minute} disabled={disabled || !date}
+          onChange={(event) => updateTime(hour, event.target.value)}>
+          {Array.from({ length: 60 }, (_, i) => {
+            const option = String(i).padStart(2, '0');
+            return <option key={option} value={option}>{option}</option>;
+          })}
+        </select>
+      </div>
+    </div>
+  );
+}
 
 export interface UnavailabilityModalSubmitPayload {
   readonly employeeId: string;
@@ -57,9 +98,72 @@ export function parseDateTimeLocalToIsoUtc(value: string): string | null {
   const [y, m, d] = dateComponents;
   const [h, min] = timeComponents;
   if (isNaN(y) || isNaN(m) || isNaN(d) || isNaN(h) || isNaN(min)) return null;
+  return new Date(Date.UTC(y, m - 1, d, h, min, 0, 0)).toISOString();
+}
 
-  const timestamp = Date.UTC(y, m - 1, d, h, min, 0, 0);
-  return new Date(timestamp).toISOString();
+function getLocalDateParts(date: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat('es-PE', {
+    timeZone,
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).formatToParts(date);
+
+  const map: Record<string, string> = {};
+  for (const p of parts) {
+    if (p.type !== 'literal') map[p.type] = p.value;
+  }
+
+  const ymd = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(date);
+
+  const weekday = (map.weekday || '').replace(/\.$/, '').toLowerCase();
+  const month = (map.month || '').replace(/\.$/, '').toLowerCase();
+  const day = map.day || '';
+  const hour = map.hour === '24' ? '00' : (map.hour || '00');
+  const minute = map.minute || '00';
+
+  return {
+    ymd,
+    dateTimeLabel: `${weekday}. ${day} ${month}., ${hour}:${minute}`,
+    timeLabel: `${hour}:${minute}`
+  };
+}
+
+export function formatLocalIntervalEquivalence(
+  startUtcValue: string,
+  endUtcValue: string,
+  timeZone: string
+): string | null {
+  const startIso = parseDateTimeLocalToIsoUtc(startUtcValue);
+  const endIso = parseDateTimeLocalToIsoUtc(endUtcValue);
+  if (!startIso || !endIso) return null;
+
+  const startDateObj = new Date(startIso);
+  const endDateObj = new Date(endIso);
+  const startUtcYmd = startUtcValue.split('T')[0];
+  const endUtcYmd = endUtcValue.split('T')[0];
+
+  const startLocal = getLocalDateParts(startDateObj, timeZone);
+  const endLocal = getLocalDateParts(endDateObj, timeZone);
+
+  const showDates =
+    startLocal.ymd !== startUtcYmd ||
+    endLocal.ymd !== endUtcYmd ||
+    startLocal.ymd !== endLocal.ymd;
+
+  const startText = showDates ? startLocal.dateTimeLabel : startLocal.timeLabel;
+  const endText = showDates ? endLocal.dateTimeLabel : endLocal.timeLabel;
+
+  return `Hora local (${timeZone}) · ${startText} → ${endText}`;
 }
 
 /**
@@ -367,7 +471,7 @@ export function UnavailabilityModal({
   };
 
   return createPortal(
-    <div
+    <ModalBackdrop tone="violet"
       className="modal-backdrop absence-dialog-backdrop"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isSubmitting) {
@@ -451,8 +555,8 @@ export function UnavailabilityModal({
 
             {/* 2. Selector Mutuamente Excluyente de Modalidad Temporal */}
             <div className="unavail-form-group">
-              <span className="unavail-form-label">Modalidad del Periodo</span>
-              <div className="unavail-modal-tabs" role="tablist">
+              <span className="unavail-form-label">Modalidad del periodo</span>
+              <div className="unavail-modal-tabs" role="tablist" aria-label="Modalidad del periodo">
                 <button
                   type="button"
                   role="tab"
@@ -463,7 +567,7 @@ export function UnavailabilityModal({
                   onClick={() => setTemporalMode('partial')}
                   disabled={isSubmitting}
                 >
-                  Por horas (UTC)
+                  <IconClock size={15} /> Por horas (UTC)
                 </button>
                 <button
                   type="button"
@@ -475,45 +579,47 @@ export function UnavailabilityModal({
                   onClick={() => setTemporalMode('allDay')}
                   disabled={isSubmitting}
                 >
-                  Día completo (fechas locales)
+                  <IconCalendar size={15} /> Día completo (fechas locales)
                 </button>
               </div>
             </div>
 
             {/* 3A. Modo Parcial: Inicio y Fin en UTC */}
-            {temporalMode === 'partial' && (
-              <div className="unavail-form-row">
+            {temporalMode === 'partial' && (() => {
+              const localEquivalence = formatLocalIntervalEquivalence(startDateTimeUtc, endDateTimeUtc, timeZone);
+              return (
                 <div className="unavail-form-group">
-                  <label htmlFor="unavail-start-utc" className="unavail-form-label">
-                    Inicio (UTC) <span className="unavail-required-star">*</span>
-                  </label>
-                  <input
-                    id="unavail-start-utc"
-                    type="datetime-local"
-                    className={`unavail-form-input ${dateError ? 'unavail-input--error' : ''}`}
-                    value={startDateTimeUtc}
-                    onChange={(e) => setStartDateTimeUtc(e.target.value)}
-                    disabled={isSubmitting}
-                  />
-                  <span className="unavail-field-hint">Ingresar hora en referencia UTC absoluta</span>
-                </div>
+                  <div className="unavail-form-row">
+                    <div className="unavail-form-group">
+                      <label htmlFor="unavail-start-utc" className="unavail-form-label">
+                        Inicio <span className="unavail-required-star">*</span>
+                      </label>
+                      <UtcDateTimePicker
+                        id="unavail-start-utc" label="inicio"
+                        value={startDateTimeUtc}
+                        onChange={setStartDateTimeUtc} hasError={!!dateError}
+                        disabled={isSubmitting}
+                      />
+                    </div>
 
-                <div className="unavail-form-group">
-                  <label htmlFor="unavail-end-utc" className="unavail-form-label">
-                    Fin (UTC) <span className="unavail-required-star">*</span>
-                  </label>
-                  <input
-                    id="unavail-end-utc"
-                    type="datetime-local"
-                    className={`unavail-form-input ${dateError ? 'unavail-input--error' : ''}`}
-                    value={endDateTimeUtc}
-                    onChange={(e) => setEndDateTimeUtc(e.target.value)}
-                    disabled={isSubmitting}
-                  />
-                  <span className="unavail-field-hint">Ingresar hora en referencia UTC absoluta</span>
+                    <div className="unavail-form-group">
+                      <label htmlFor="unavail-end-utc" className="unavail-form-label">
+                        Fin <span className="unavail-required-star">*</span>
+                      </label>
+                      <UtcDateTimePicker
+                        id="unavail-end-utc" label="fin"
+                        value={endDateTimeUtc}
+                        onChange={setEndDateTimeUtc} hasError={!!dateError}
+                        disabled={isSubmitting}
+                      />
+                    </div>
+                  </div>
+                  <span className="unavail-field-hint">
+                    {localEquivalence ? `Hora en UTC · ${localEquivalence}` : 'Hora en UTC'}
+                  </span>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {/* 3B. Modo Día Completo: Fechas Locales con EndDate Exclusiva Transparente */}
             {temporalMode === 'allDay' && (
@@ -543,32 +649,30 @@ export function UnavailabilityModal({
                 <div className="unavail-form-row">
                   <div className="unavail-form-group">
                     <label htmlFor="unavail-start-date" className="unavail-form-label">
-                      Fecha de inicio (inclusiva) <span className="unavail-required-star">*</span>
+                      Fecha de inicio <span className="unavail-required-star">*</span>
                     </label>
-                    <input
+                    <DatePicker timeZone={timeZone}
                       id="unavail-start-date"
-                      type="date"
                       className={`unavail-form-input ${dateError ? 'unavail-input--error' : ''}`}
                       value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
+                      onSelectDate={(value) => setStartDate(value)}
                       disabled={isSubmitting}
                     />
                   </div>
 
                   <div className="unavail-form-group">
                     <label htmlFor="unavail-end-date" className="unavail-form-label">
-                      Fecha de fin (inclusive) <span className="unavail-required-star">*</span>
+                      Fecha de fin <span className="unavail-required-star">*</span>
                     </label>
-                    <input
+                    <DatePicker timeZone={timeZone}
                       id="unavail-end-date"
-                      type="date"
                       className={`unavail-form-input ${dateError ? 'unavail-input--error' : ''}`}
                       value={endInclusiveDate}
-                      onChange={(e) => setEndInclusiveDate(e.target.value)}
+                      onSelectDate={(value) => setEndInclusiveDate(value)}
                       disabled={isSubmitting}
                     />
                     <span className="unavail-field-hint">
-                      Último día de ausencia. El sistema enviará la fecha exclusiva requerida (+1 día).
+                      Zona local ({timeZone}) · El último día seleccionado también está incluido.
                     </span>
                   </div>
                 </div>
@@ -620,7 +724,7 @@ export function UnavailabilityModal({
 
               {/* Advertencia visual de privacidad */}
               <div className="unavail-confidential-note-notice">
-                <span className="unavail-confidential-lock" aria-hidden="true">🔒</span>
+                <IconLock size={15} className="unavail-confidential-lock" />
                 <span>
                   Visible solo para administradores y supervisores. No se comparte con el colaborador ni se publica en turnos.
                 </span>
@@ -652,7 +756,7 @@ export function UnavailabilityModal({
           </div>
         </form>
       </div>
-    </div>,
+    </ModalBackdrop>,
     document.body
   );
 }

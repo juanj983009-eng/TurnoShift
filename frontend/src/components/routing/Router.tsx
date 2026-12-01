@@ -14,6 +14,7 @@ import {
   type MouseEvent,
   type AnchorHTMLAttributes
 } from 'react';
+import { getDocumentTitle } from './routeTitles';
 
 export interface RouterContextValue {
   readonly currentPath: string;
@@ -27,11 +28,12 @@ export interface RouterProps {
 }
 
 export function Router({ children }: RouterProps) {
-  const [currentPath, setCurrentPath] = useState<string>(() => window.location.pathname || '/');
+  const getFullLocation = () => (window.location.pathname + window.location.search) || '/';
+  const [currentPath, setCurrentPath] = useState<string>(getFullLocation);
 
   useEffect(() => {
     const handlePopState = () => {
-      setCurrentPath(window.location.pathname || '/');
+      setCurrentPath(getFullLocation());
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -39,6 +41,10 @@ export function Router({ children }: RouterProps) {
       window.removeEventListener('popstate', handlePopState);
     };
   }, []);
+
+  useEffect(() => {
+    document.title = getDocumentTitle(currentPath);
+  }, [currentPath]);
 
   const navigate = useCallback((to: string, options?: { replace?: boolean }) => {
     if (options?.replace) {

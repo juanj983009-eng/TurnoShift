@@ -84,8 +84,8 @@ class OrganizationConfigurationControllerIT {
         String siteCode = "SITE-" + suffix;
         String siteName = "Sede Central " + suffix;
         jdbc.update("""
-                INSERT INTO sites (organization_id, id, code, name, is_active, lock_version)
-                VALUES (?, ?, ?, ?, 1, 0)
+                INSERT INTO sites (organization_id, id, code, name, is_active, is_primary, lock_version)
+                VALUES (?, ?, ?, ?, 1, 1, 0)
                 """, orgId, siteId, siteCode, siteName);
 
         UUID userId = UUID.randomUUID();

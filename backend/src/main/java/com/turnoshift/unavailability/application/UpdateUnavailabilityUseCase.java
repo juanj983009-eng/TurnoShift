@@ -1,5 +1,9 @@
 package com.turnoshift.unavailability.application;
 
+import com.turnoshift.schedule.domain.PublishedShiftRecord;
+import com.turnoshift.schedule.domain.ports.PlanningOperationalLockPort;
+import com.turnoshift.schedule.domain.ports.PublishedAssignmentCommitmentQueryPort;
+import com.turnoshift.schedule.domain.ports.PublishedAssignmentConflictException;
 import com.turnoshift.unavailability.domain.EmployeeUnavailability;
 import com.turnoshift.unavailability.domain.EmployeeUnavailabilityRepository;
 import com.turnoshift.unavailability.domain.RestrictedNote;
@@ -10,18 +14,31 @@ import com.turnoshift.unavailability.domain.exceptions.UnavailabilityAlreadyCanc
 import com.turnoshift.unavailability.domain.exceptions.UnavailabilityConcurrentModificationException;
 import com.turnoshift.unavailability.domain.exceptions.UnavailabilityNotFoundException;
 
+import org.springframework.transaction.annotation.Transactional;
+
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+@Transactional
 public class UpdateUnavailabilityUseCase {
 
     private final EmployeeUnavailabilityRepository repository;
+    private final PlanningOperationalLockPort planningOperationalLockPort;
+    private final PublishedAssignmentCommitmentQueryPort commitmentQueryPort;
     private final Clock clock;
 
-    public UpdateUnavailabilityUseCase(EmployeeUnavailabilityRepository repository, Clock clock) {
+    public UpdateUnavailabilityUseCase(
+            EmployeeUnavailabilityRepository repository,
+            PlanningOperationalLockPort planningOperationalLockPort,
+            PublishedAssignmentCommitmentQueryPort commitmentQueryPort,
+            Clock clock
+    ) {
         this.repository = Objects.requireNonNull(repository, "repository no puede ser nulo");
+        this.planningOperationalLockPort = Objects.requireNonNull(planningOperationalLockPort, "planningOperationalLockPort no puede ser nulo");
+        this.commitmentQueryPort = Objects.requireNonNull(commitmentQueryPort, "commitmentQueryPort no puede ser nulo");
         this.clock = Objects.requireNonNull(clock, "clock no puede ser nulo");
     }
 
@@ -54,6 +71,20 @@ public class UpdateUnavailabilityUseCase {
 
         if (!newStartsAt.isAfter(now)) {
             throw new PastIntervalModificationProhibitedException("El nuevo intervalo debe iniciar estrictamente en el futuro");
+        }
+
+        // 1. Candado operativo exclusivo de planificación (Lock L2)
+        planningOperationalLockPort.acquirePlanningLock(organizationId);
+
+        // 2. Comprobar solapamiento con turnos publicados vigentes
+        List<PublishedShiftRecord> overlapping = commitmentQueryPort.findFuturePublishedAssignmentsOverlapping(
+                organizationId, existing.employeeId(), newStartsAt, newEndsAt
+        );
+        if (!overlapping.isEmpty()) {
+            throw new PublishedAssignmentConflictException(
+                    "La indisponibilidad solicitada entra en conflicto con turnos ya publicados del colaborador. Debe modificarse primero la planificación oficial.",
+                    overlapping
+            );
         }
 
         TimeInterval newInterval = TimeInterval.of(newStartsAt, newEndsAt);

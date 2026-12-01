@@ -94,7 +94,7 @@ class JdbcPasswordResetTokenRepositoryTest {
     @Test
     @DisplayName("consumeToken traduce DataAccessException a TokenDataAccessException")
     void consumeToken_traduceDataAccessException() {
-        when(jdbcTemplate.update(anyString(), any(), any(), any(), any()))
+        when(jdbcTemplate.update(anyString(), any(), any(), any(), any(), any(), any()))
                 .thenThrow(new QueryTimeoutException("timeout"));
 
         assertThatThrownBy(() -> repository.consumeToken(hash, ResetTokenPurpose.INITIAL_SETUP, now))

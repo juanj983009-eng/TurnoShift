@@ -1,404 +1,730 @@
-import { useEffect, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Link } from '../../components/routing/Router';
+import { Link, useRouter } from '../../components/routing/Router';
 import {
-  IconCalendar,
-  IconArrowRight,
-  IconBriefcase,
-  IconUsers,
-  IconCheck
+  IconAlertTriangle, IconArrowRight, IconBriefcase,
+  IconCalendar, IconCheck, IconClock, IconRefresh, IconSettings, IconUsers
 } from '../../components/common/Icons';
-import { positionApi } from '../../api/positionApi';
+import { coverageApi } from '../../api/coverageApi';
 import { employeeApi } from '../../api/employeeApi';
+import { organizationApi } from '../../api/organizationApi';
+import { scheduleApi } from '../../api/scheduleApi';
+import { swapApi } from '../../api/swapApi';
 import { unavailabilityApi } from '../../api/unavailabilityApi';
-import type { UnavailabilityReason } from '../../types/unavailability';
-import organizationIllustration from '../../assets/illustrations/organization-illustration.png';
-import positionsIllustration from '../../assets/illustrations/positions-illustration.png';
-import teamIllustration from '../../assets/illustrations/team-illustration.png';
-import unavailabilityIllustration from '../../assets/illustrations/unavailability-illustration.png';
-import organizationContext from '../../assets/illustrations/organization-context.png';
-import timezoneContext from '../../assets/illustrations/timezone-context.png';
-import sessionContext from '../../assets/illustrations/session-context.png';
+import type { OperationalCoverageReportResponse } from '../../types/coverage';
+import type { AccessibleSiteDto } from '../../types/organization';
+import type { WeeklyScheduleStateResponse } from '../../types/schedule';
+import { addDays, formatWeekRangeReadable, getLocalDateString, getMonday, getWeekDays, localDateTimeToUtcIso } from '../../utils/dateUtils';
+import planningArt from '../../assets/illustrations/home-calendar-3d.png';
+import { ShiftActivityChart } from './ShiftActivityChart';
+import { ShiftsByPositionChart } from './ShiftsByPositionChart';
 import './HomePage.css';
 
-type OperationalSummary = {
-  readonly activePositions: number;
-  readonly activeEmployees: number;
-  readonly upcomingUnavailabilities: number;
-  readonly reasons: ReadonlyMap<UnavailabilityReason | 'SIN_MOTIVO', number>;
+const modules = [
+  { to: '/app/planificacion', title: 'Planificación', detail: 'Programar y publicar turnos', Icon: IconCalendar, primary: true, tone: 'planning' },
+  { to: '/app/intercambios', title: 'Intercambios', detail: 'Solicitudes de cambio', Icon: IconRefresh, tone: 'swaps' },
+  { to: '/app/indisponibilidades', title: 'Indisponibilidades', detail: 'Periodos de ausencia', Icon: IconAlertTriangle, tone: 'unavailability' },
+  { to: '/app/puestos', title: 'Puestos', detail: 'Catálogo operativo', Icon: IconBriefcase, tone: 'positions' },
+  { to: '/app/equipo', title: 'Equipo', detail: 'Directorio de personal', Icon: IconUsers, tone: 'team' },
+  { to: '/app/configuracion', title: 'Configuración', detail: 'Empresa y políticas', Icon: IconSettings, adminOnly: true, tone: 'settings' }
+];
+
+type Indicators = { people: number | null; swaps: number | null; unavailable: number | null };
+type WeekData = {
+  schedule: {
+    activeDraft: WeeklyScheduleStateResponse['activeDraft'];
+    currentPublication: Pick<NonNullable<WeeklyScheduleStateResponse['currentPublication']>, 'timezoneId'> | null;
+    publishedShifts: Pick<
+      WeeklyScheduleStateResponse['publishedShifts'][number],
+      'employeeId' | 'startsAt' | 'positionId' | 'positionNameSnapshot'
+    >[];
+  } | null;
+  coverage: {
+    status: OperationalCoverageReportResponse['status'];
+    summary: Pick<OperationalCoverageReportResponse['summary'], 'requirementsCount' | 'fullyCoveredCount' | 'deficitCount' | 'coveragePercentage'>;
+    items?: OperationalCoverageReportResponse['items'];
+  } | null;
 };
 
-const reasonLabels: Readonly<Record<UnavailabilityReason | 'SIN_MOTIVO', string>> = {
-  VACACIONES: 'Vacaciones',
-  PERMISO_PERSONAL: 'Permiso personal',
-  MEDICO: 'Motivo médico',
-  FORMACION: 'Formación',
-  OTRO: 'Otro motivo',
-  SIN_MOTIVO: 'Sin motivo indicado'
+type DeficitPreviewItem = {
+  id: string;
+  positionName: string;
+  dayLabel: string;
+  timeRange: string;
+  assignedLabel: string | null;
 };
 
-const getOperationalWindow = (): { readonly from: string; readonly to: string } => {
-  const from = new Date();
-  const to = new Date(from);
-  to.setDate(to.getDate() + 30);
-  return { from: from.toISOString(), to: to.toISOString() };
-};
+/**
+ * Selecciona hasta `limit` requisitos con déficit de la cobertura actual, ordenando primero el más próximo.
+ */
+function getTopCoverageDeficits(
+  items: OperationalCoverageReportResponse['items'] | undefined,
+  weekDays: ReturnType<typeof getWeekDays>,
+  timeZone: string,
+  nowMs: number,
+  limit = 2
+): DeficitPreviewItem[] {
+  if (!items || items.length === 0) return [];
+  const dayByDate = new Map(weekDays.map((day) => [day.date, day]));
+
+  const candidates = items
+    .filter((item) => item.status === 'DEFICIT' || (!item.fullyCovered && item.deficitSeconds > 0))
+    .map((item) => {
+      const { requirement, segments } = item;
+      const startShort = requirement.startTime.slice(0, 5);
+      const endShort = requirement.endTime.slice(0, 5);
+      const endDate = endShort <= startShort ? addDays(requirement.requirementDate, 1) : requirement.requirementDate;
+      const startMs = Date.parse(localDateTimeToUtcIso(requirement.requirementDate, startShort, timeZone));
+      const endMs = Date.parse(localDateTimeToUtcIso(endDate, endShort, timeZone));
+      const isUpcoming = Number.isFinite(endMs) ? endMs > nowMs : true;
+
+      const deficitSegments = segments.filter((seg) => seg.status === 'DEFICIT' || seg.deficit > 0);
+      const sourceSegments = deficitSegments.length > 0 ? deficitSegments : segments;
+      const assigned =
+        sourceSegments.length > 0 ? Math.min(...sourceSegments.map((seg) => seg.plannedCount)) : null;
+      const required = requirement.minEmployees;
+      const dayInfo = dayByDate.get(requirement.requirementDate);
+      const dayLabel = dayInfo ? `${dayInfo.dayShort} ${Number(dayInfo.dayNumber)}` : requirement.requirementDate;
+
+      return {
+        id: requirement.id,
+        positionName: requirement.positionName,
+        dayLabel,
+        timeRange: `${startShort}–${endShort}`,
+        assignedLabel: assigned !== null && Number.isFinite(required) ? `${assigned} / ${required}` : null,
+        isUpcoming,
+        startMs: Number.isFinite(startMs) ? startMs : Number.MAX_SAFE_INTEGER
+      };
+    });
+
+  candidates.sort((a, b) => {
+    if (a.isUpcoming !== b.isUpcoming) return a.isUpcoming ? -1 : 1;
+    if (a.startMs !== b.startMs) return a.startMs - b.startMs;
+    return a.positionName.localeCompare(b.positionName, 'es');
+  });
+
+  return candidates.slice(0, limit).map(({ id, positionName, dayLabel, timeRange, assignedLabel }) => ({
+    id,
+    positionName,
+    dayLabel,
+    timeRange,
+    assignedLabel
+  }));
+}
+
+const percentFormat = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 });
+
+function AnimatedMetricNumber({ value }: { value: number }) {
+  const [displayValue, setDisplayValue] = useState(() => {
+    if (
+      value <= 0 ||
+      (typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    ) {
+      return value;
+    }
+    return 0;
+  });
+  const animatedRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (reducedMotion || value <= 0) {
+      setDisplayValue(value);
+      animatedRef.current = value;
+      return;
+    }
+
+    if (animatedRef.current === value) {
+      setDisplayValue(value);
+      return;
+    }
+
+    const start = performance.now();
+    const duration = 460;
+    let rafId = 0;
+
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplayValue(Math.round(value * eased));
+      if (progress < 1) {
+        rafId = requestAnimationFrame(step);
+      } else {
+        animatedRef.current = value;
+      }
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [value]);
+
+  return <>{displayValue}</>;
+}
 
 export default function HomePage() {
   const { session } = useAuth();
-  const [operationalSummary, setOperationalSummary] = useState<OperationalSummary | null>(null);
-  const [isOperationalSummaryLoading, setIsOperationalSummaryLoading] = useState(false);
-  const [operationalSummaryError, setOperationalSummaryError] = useState<string | null>(null);
-  const canReadOperationalSummary = session?.user.role === 'ADMINISTRADOR' || session?.user.role === 'SUPERVISOR';
+  const { currentPath } = useRouter();
+  const preview = import.meta.env.DEV && new URLSearchParams(currentPath.split('?')[1]).get('vista') === 'ejemplo';
+  if (!session || (session.user.role !== 'ADMINISTRADOR' && session.user.role !== 'SUPERVISOR')) return null;
 
-  useEffect(() => {
-    if (!session || !canReadOperationalSummary) {
-      setOperationalSummary(null);
-      setOperationalSummaryError(null);
-      setIsOperationalSummaryLoading(false);
-      return undefined;
-    }
+  return <OperationsHome key={session.organization.id + ':' + session.user.id + ':' + session.user.role + ':' + preview}
+    preview={preview} timeZone={session.organization.timeZone} name={session.user.displayName}
+    isAdmin={session.user.role === 'ADMINISTRADOR'} hasPersonalSchedule={Boolean(session.user.employeeId)} />;
+}
 
-    let isCancelled = false;
-    setIsOperationalSummaryLoading(true);
-    setOperationalSummaryError(null);
+function OperationsHome({ timeZone, name, isAdmin, hasPersonalSchedule, preview }: {
+  timeZone: string; name: string; isAdmin: boolean; hasPersonalSchedule: boolean; preview: boolean;
+}) {
+  const now = new Date();
+  const today = getLocalDateString(now, timeZone);
+  const weekStart = getMonday(today, timeZone);
+  const weekRange = formatWeekRangeReadable(weekStart, addDays(weekStart, 6));
+  const hour = Number(new Intl.DateTimeFormat('es-PE', { timeZone, hour: 'numeric', hourCycle: 'h23' }).format(now));
+  const greeting = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches';
 
-    const { from, to } = getOperationalWindow();
-    void Promise.all([
-      positionApi.getPositions(true),
-      employeeApi.getEmployees(true),
-      unavailabilityApi.getOrganizationUnavailabilities(from, to, false)
-    ])
-      .then(([positions, employees, unavailabilities]) => {
-        if (isCancelled) return;
-
-        const reasons = new Map<UnavailabilityReason | 'SIN_MOTIVO', number>();
-        for (const unavailability of unavailabilities.items) {
-          const reason = unavailability.reasonCode ?? 'SIN_MOTIVO';
-          reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
-        }
-
-        setOperationalSummary({
-          activePositions: positions.length,
-          activeEmployees: employees.length,
-          upcomingUnavailabilities: unavailabilities.items.length,
-          reasons
+  const [indicators, setIndicators] = useState<Indicators | null>(preview ? { people: 40, swaps: 5, unavailable: 2 } : null);
+  const [sites, setSites] = useState<AccessibleSiteDto[] | null>(null);
+  const [sitesError, setSitesError] = useState(false);
+  const [selectedSiteId, setSelectedSiteId] = useState('');
+  const [week, setWeek] = useState<{ key: string; data: WeekData } | null>(null);
+  const siteId = selectedSiteId || sites?.find((site) => site.isPrimary)?.id || sites?.[0]?.id || '';
+  const weekKey = siteId + ':' + weekStart;
+  const weekData: WeekData | null = preview ? {
+    schedule: {
+      activeDraft: null,
+      currentPublication: { timezoneId: timeZone },
+      publishedShifts: getWeekDays(weekStart).flatMap((day, index) => {
+        const examplePositions = [
+          { id: 'pos-caf', name: 'Cafetero' },
+          { id: 'pos-mant', name: 'Mantenimiento' },
+          { id: 'pos-asist', name: 'Asistente Cafetero' },
+          { id: 'pos-sup', name: 'Supervisor' }
+        ];
+        return Array.from({ length: [5, 7, 6, 8, 7, 4, 3][index] }, (_, shift) => {
+          const pos = examplePositions[(index + shift) % examplePositions.length];
+          return {
+            employeeId: 'example-' + ((index + shift) % 12),
+            startsAt: localDateTimeToUtcIso(day.date, '09:00', timeZone),
+            positionId: pos.id,
+            positionNameSnapshot: pos.name
+          };
         });
       })
-      .catch(() => {
-        if (!isCancelled) {
-          setOperationalSummaryError('No se pudo actualizar el resumen operativo. Puedes consultar cada módulo para ver la información disponible.');
-        }
-      })
-      .finally(() => {
-        if (!isCancelled) {
-          setIsOperationalSummaryLoading(false);
+    },
+    coverage: {
+      status: 'CONFIGURADA',
+      summary: { requirementsCount: 12, fullyCoveredCount: 10, deficitCount: 2, coveragePercentage: 92 }
+    }
+  } : week?.key === weekKey ? week.data : null;
+
+  useEffect(() => {
+    if (preview) return;
+    let current = true;
+    organizationApi.listAccessibleSites().then(
+      (result) => { if (current) setSites(result); },
+      () => { if (current) setSitesError(true); }
+    );
+    return () => { current = false; };
+  }, [preview]);
+
+  useEffect(() => {
+    if (preview) return;
+    let current = true;
+    const from = new Date();
+    const to = new Date(from.getTime() + 7 * 24 * 60 * 60 * 1000);
+    void Promise.allSettled([
+      employeeApi.getEmployees(true),
+      swapApi.getAdminSwaps('PENDIENTE_SUPERVISOR'),
+      unavailabilityApi.getOrganizationUnavailabilities(from.toISOString(), to.toISOString(), false)
+    ]).then(([people, swaps, unavailable]) => {
+      if (current) setIndicators({
+        people: people.status === 'fulfilled' ? people.value.length : null,
+        swaps: swaps.status === 'fulfilled' ? swaps.value.length : null,
+        unavailable: unavailable.status === 'fulfilled' ? unavailable.value.items.length : null
+      });
+    });
+    return () => { current = false; };
+  }, [preview, today]);
+
+  useEffect(() => {
+    if (preview || !siteId) return;
+    let current = true;
+    void Promise.allSettled([
+      scheduleApi.getWeeklySchedule(weekStart, siteId),
+      coverageApi.getCoverage({ weekStart, siteId, source: 'PUBLISHED' })
+    ]).then(([schedule, coverage]) => {
+      if (current) setWeek({
+        key: siteId + ':' + weekStart,
+        data: {
+          schedule: schedule.status === 'fulfilled' ? schedule.value : null,
+          coverage: coverage.status === 'fulfilled' ? coverage.value : null
         }
       });
+    });
+    return () => { current = false; };
+  }, [preview, siteId, weekStart]);
 
-    return () => {
-      isCancelled = true;
-    };
-  }, [canReadOperationalSummary]);
+  const schedule = weekData?.schedule;
+  const published = Boolean(schedule?.currentPublication);
+  const coverage = published ? weekData?.coverage : null;
+  const percentage = coverage?.summary.coveragePercentage ?? null;
+  const missingRequirements = coverage?.status === 'NO_CONFIGURADA';
+  const deficitCount = coverage?.summary.deficitCount ?? 0;
+  const loadingWeek = !preview && ((!sites && !sitesError) || Boolean(siteId && !weekData));
+  const weekUnavailable = sitesError || Boolean(weekData && !schedule);
+  const shifts = published ? schedule?.publishedShifts ?? [] : [];
+  const shiftCounts = new Map<string, number>();
+  const publicationZone = schedule?.currentPublication?.timezoneId ?? timeZone;
+  const siteToday = getLocalDateString(now, publicationZone);
+  for (const shift of shifts) {
+    const shiftDate = getLocalDateString(new Date(shift.startsAt), publicationZone);
+    shiftCounts.set(shiftDate, (shiftCounts.get(shiftDate) ?? 0) + 1);
+  }
+  const weekDays = getWeekDays(weekStart);
+  const days = weekDays.map(day => ({ ...day, count: shiftCounts.get(day.date) ?? 0 }));
+  const topDeficits =
+    published && coverage && !missingRequirements && percentage !== null && deficitCount > 0
+      ? getTopCoverageDeficits(coverage.items, weekDays, publicationZone, now.getTime(), 2)
+      : [];
+  const remainingDeficits = topDeficits.length > 0 ? Math.max(0, deficitCount - topDeficits.length) : 0;
+  const clampedPercentage = percentage !== null ? Math.max(0, Math.min(100, percentage)) : 0;
+  const ringRadius = 40;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - clampedPercentage / 100);
+  const planningLink = '/app/planificacion' + (siteId ? '?' + new URLSearchParams({ siteId, weekStart }) : '');
+  const weekMessage = loadingWeek ? 'Cargando planificación…' : weekUnavailable
+    ? 'No se pudo consultar la planificación.' : !siteId ? 'No tienes sedes disponibles para planificar.'
+    : schedule?.activeDraft ? 'El borrador aún no está publicado.' : 'El horario de esta semana aún no se ha publicado.';
 
-  if (!session) return null;
+  const coverageState: 'loading' | 'error' | 'no_site' | 'unpublished' | 'no_requirements' | 'ready' =
+    loadingWeek ? 'loading'
+    : weekUnavailable ? 'error'
+    : !siteId && !preview ? 'no_site'
+    : !published ? 'unpublished'
+    : !coverage ? 'error'
+    : missingRequirements || percentage === null ? 'no_requirements'
+    : 'ready';
 
-  const { user, organization } = session;
-
-  const getGreeting = (): string => {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Buenos días';
-    if (hour < 19) return 'Buenas tardes';
-    return 'Buenas noches';
-  };
-
-  const getRoleLabel = (r: string): string => {
-    switch (r) {
-      case 'ADMINISTRADOR':
-        return 'Administrador';
-      case 'SUPERVISOR':
-        return 'Supervisor';
-      case 'COLABORADOR':
-        return 'Colaborador';
-      default:
-        return r;
-    }
-  };
+  const todayDetail = published ? sites?.find(site => site.id === siteId)?.name :
+    weekUnavailable ? 'Consulta no disponible' : !siteId ? 'Sin sede disponible' : 'Semana sin publicar';
+  const metrics = [
+    { label: 'Personal activo', value: indicators?.people, loading: !indicators, Icon: IconUsers, tone: 'team', detail: 'Colaboradores habilitados' },
+    { label: 'Turnos de hoy', value: published ? shiftCounts.get(siteToday) ?? 0 : null, loading: loadingWeek, Icon: IconCalendar, tone: 'schedule', detail: preview ? 'Sede de ejemplo' : sites?.find(site => site.id === siteId)?.name, unavailableDetail: todayDetail },
+    { label: 'Intercambios pendientes', value: indicators?.swaps, loading: !indicators, Icon: IconRefresh, tone: 'pending', detail: 'Ir a solicitudes', to: '/app/intercambios' },
+    { label: 'Indisponibilidades', value: indicators?.unavailable, loading: !indicators, Icon: IconAlertTriangle, tone: 'availability', detail: 'Próximos 7 días' }
+  ];
 
   return (
-    <div className="home-page">
-      {/* Saludo y Cabecera de Inicio */}
-      <section className="home-hero">
-        <div className="home-hero__header">
-          <span className="home-hero__role-badge">
-            {getRoleLabel(user.role)}
-          </span>
-          <h1 className="home-hero__title">
-            {getGreeting()}, {user.displayName}
-          </h1>
-          <p className="home-hero__subtitle">
-            Panel de control operativo de <strong>{organization.displayName}</strong>.
-          </p>
+    <div className="ops-home">
+      <header className="ops-home__hero">
+        <div className="ops-home__hero-copy">
+          <span className="ops-home__hero-role">{preview ? "Datos de ejemplo" : isAdmin ? "Administrador" : "Supervisor"}</span>
+          <h1>{greeting},<br /> {name}</h1>
+          <p>Así va tu operación esta semana.</p>
         </div>
-
-        {/* Resumen de Sesión Activa Real */}
-        <div className="home-session-strip">
-          <article className="home-session-card">
-            <div className="home-session-card__art" aria-hidden="true">
-              <img src={organizationContext} alt="" width="112" height="112" />
-            </div>
-            <div className="home-session-label">Organización</div>
-            <div className="home-session-value">{organization.displayName}</div>
-          </article>
-
-          <article className="home-session-card">
-            <div className="home-session-card__art" aria-hidden="true">
-              <img src={timezoneContext} alt="" width="112" height="112" />
-            </div>
-            <div className="home-session-label">Zona horaria oficial</div>
-            <div className="home-session-value">{organization.timeZone}</div>
-          </article>
-
-          <article className="home-session-card home-session-card--lifted">
-            <div className="home-session-card__art" aria-hidden="true">
-              <img src={sessionContext} alt="" width="112" height="112" />
-            </div>
-            <div className="home-session-label">Estado de conexión</div>
-            <div className="home-session-value">Sesión activa y segura</div>
-          </article>
+        <div className="ops-home__hero-scene" aria-hidden="true">
+          <svg viewBox="0 0 760 150" preserveAspectRatio="none" focusable="false">
+            <path fill="#c7b7f4" fillOpacity=".46" d="M0 150C85 113 135 128 220 76S362 47 437 102 578 137 656 112 725 123 760 150Z" />
+            <path fill="#ac91ee" fillOpacity=".65" d="M150 150C257 150 298 87 374 65S485 99 562 122 679 105 760 150Z" />
+            <path fill="#d0b9f8" fillOpacity=".58" d="M280 150C367 150 420 123 478 119S560 139 629 133 721 135 760 150Z" />
+            <path fill="none" stroke="#fff" strokeOpacity=".66" strokeWidth="1.5" vectorEffect="non-scaling-stroke" d="M218 51C290 35 333 19 362 0M350 137C443 144 515 143 585 131" />
+            <circle cx="218" cy="51" r="4.5" fill="#9276e3" />
+          </svg>
+          <img className="ops-home__hero-art" src={planningArt} width="1296" height="1200" alt="" />
         </div>
-      </section>
+        <div className="ops-home__date">
+          <span className="ops-home__icon"><IconCalendar size={22} /></span>
+          <div>
+            <time dateTime={today}>{new Intl.DateTimeFormat('es-PE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone }).format(now)}</time>
+            <p>{preview ? <Link to="/app/inicio" className="ops-home__preview-exit">Volver a datos reales</Link> : weekRange.split(' · ')[0]}</p>
+          </div>
+        </div>
+      </header>
 
-      <div className="home-dashboard-grid">
-        {/* Módulos Operativos Accesibles según Rol */}
-        <section className="home-modules">
-        <h2 className="home-section-title">Módulos del Sistema</h2>
+      <dl className="ops-home__metrics" aria-label="Indicadores operativos">
+        {metrics.map(({ label, value, loading, Icon, detail, tone, unavailableDetail, to }, index) => {
+          const content = (
+            <>
+              <dt>
+                <span className="ops-home__icon"><Icon size={18} /></span>
+                <span>{label}</span>
+                {to && <IconArrowRight size={14} className="ops-home__metric-arrow" aria-hidden="true" />}
+              </dt>
+              <dd>
+                {loading ? (
+                  <span className="ops-home__metric-skeleton" aria-label="Cargando" />
+                ) : value == null ? (
+                  <strong className="ops-home__metric-value is-unavailable">
+                    <abbr title="Sin datos">—</abbr>
+                  </strong>
+                ) : (
+                  <strong className="ops-home__metric-value">
+                    <AnimatedMetricNumber value={value} />
+                  </strong>
+                )}
+                <small>{loading ? 'Consultando…' : value == null ? unavailableDetail ?? 'Consulta no disponible' : detail}</small>
+              </dd>
+            </>
+          );
 
-        <div className="home-grid">
-          {/* Módulo Configuración (solo Administrador) */}
-          {user.role === 'ADMINISTRADOR' && (
-            <div className="home-card">
-              <div className="home-card__header">
-                <div className="home-card__art">
-                  <img src={organizationIllustration} alt="" width="96" height="96" />
-                </div>
-                <span className="home-card__badge">Fase F2</span>
-              </div>
-              <h3 className="home-card__title">Configuración Organizacional</h3>
-              <p className="home-card__text">
-                Administra el nombre oficial de la organización, la sede activa principal y consulta la zona horaria institucional.
-              </p>
-              <div className="home-card__action">
-                <Link to="/app/configuracion" className="home-card__btn">
-                  <span>Acceder a Configuración</span>
-                  <IconArrowRight size={14} />
-                </Link>
-              </div>
+          return to ? (
+            <div
+              className={loading ? 'ops-home__metric ops-home__metric--interactive is-loading' : 'ops-home__metric ops-home__metric--interactive is-ready'}
+              data-tone={tone}
+              style={{ '--metric-index': index } as CSSProperties}
+              key={label}
+            >
+              <Link className="ops-home__metric-link" to={to} aria-label={`${label}: ${value == null ? 'consulta no disponible' : value}. ${detail}`}>
+                {content}
+              </Link>
             </div>
-          )}
+          ) : (
+            <div
+              className={loading ? 'ops-home__metric is-loading' : 'ops-home__metric is-ready'}
+              data-tone={tone}
+              style={{ '--metric-index': index } as CSSProperties}
+              key={label}
+            >
+              {content}
+            </div>
+          );
+        })}
+      </dl>
 
-          {/* Módulo Puestos de Trabajo (Administrador y Supervisor) */}
-          {(user.role === 'ADMINISTRADOR' || user.role === 'SUPERVISOR') && (
-            <div className="home-card">
-              <div className="home-card__header">
-                <div className="home-card__art">
-                  <img src={positionsIllustration} alt="" width="96" height="96" />
-                </div>
-                <span className="home-card__badge">
-                  {user.role === 'SUPERVISOR' ? 'Consulta · F2' : 'Fase F2'}
+      <div className="ops-home__middle">
+        <section className="ops-home__panel ops-home__module-panel" aria-labelledby="home-modules-title">
+          <h2 id="home-modules-title">Módulos del sistema</h2>
+          <p className="ops-home__module-intro">Gestiona la operación de turnos y tu equipo.</p>
+          <nav className="ops-home__modules" aria-label="Módulos del sistema">
+            {modules.filter(module => !module.adminOnly || isAdmin).map(({ to, title, detail, Icon, primary, tone }, index) => (
+              <Link
+                className={primary ? 'ops-home__module ops-home__module--primary' : 'ops-home__module'}
+                data-tone={tone}
+                style={{ '--mod-index': index } as CSSProperties}
+                key={to}
+                to={primary ? planningLink : to}
+              >
+                <span className="ops-home__module-icon" aria-hidden="true">
+                  <Icon size={primary ? 20 : 18} />
                 </span>
-              </div>
-              <h3 className="home-card__title">Puestos de Trabajo</h3>
-              <p className="home-card__text">
-                {user.role === 'SUPERVISOR'
-                  ? 'Consulta el catálogo maestro de puestos de trabajo operativos de la empresa.'
-                  : 'Gestiona el catálogo de puestos operativos: altas, edición y conmutación de estado activo/inactivo.'}
-              </p>
-              <div className="home-card__action">
-                <Link to="/app/puestos" className="home-card__btn">
-                  <span>{user.role === 'SUPERVISOR' ? 'Consultar Puestos' : 'Gestionar Puestos'}</span>
-                  <IconArrowRight size={14} />
-                </Link>
-              </div>
-            </div>
-          )}
-
-          {/* Módulo Equipo (Administrador y Supervisor) */}
-          {(user.role === 'ADMINISTRADOR' || user.role === 'SUPERVISOR') && (
-            <div className="home-card">
-              <div className="home-card__header">
-                <div className="home-card__art">
-                  <img src={teamIllustration} alt="" width="96" height="96" />
-                </div>
-                <span className="home-card__badge">
-                  {user.role === 'SUPERVISOR' ? 'Consulta · F3' : 'Fase F3'}
+                <span className="ops-home__module-copy">
+                  <strong>{title}</strong>
+                  <small>{detail}</small>
                 </span>
-              </div>
-              <h3 className="home-card__title">Equipo y Colaboradores</h3>
-              <p className="home-card__text">
-                {user.role === 'SUPERVISOR'
-                  ? 'Consulta la nómina de colaboradores y sus puestos asignados en la sede activa.'
-                  : 'Consulta y gestiona la nómina de colaboradores y sus asignaciones a puestos de trabajo.'}
-              </p>
-              <div className="home-card__action">
-                <Link to="/app/equipo" className="home-card__btn">
-                  <span>{user.role === 'SUPERVISOR' ? 'Consultar Directorio' : 'Directorio de Equipo'}</span>
-                  <IconArrowRight size={14} />
-                </Link>
-              </div>
-            </div>
-          )}
-
-          {/* Módulo Indisponibilidades (Administrador y Supervisor) */}
-          {(user.role === 'ADMINISTRADOR' || user.role === 'SUPERVISOR') && (
-            <div className="home-card">
-              <div className="home-card__header">
-                <div className="home-card__art">
-                  <img src={unavailabilityIllustration} alt="" width="96" height="96" />
-                </div>
-                <span className="home-card__badge">Fase F4</span>
-              </div>
-              <h3 className="home-card__title">Indisponibilidades</h3>
-              <p className="home-card__text">
-                Consulta y seguimiento de periodos de ausencia y restricciones de disponibilidad del personal.
-              </p>
-              <div className="home-card__action">
-                <Link to="/app/indisponibilidades" className="home-card__btn">
-                  <span>Ver Indisponibilidades</span>
-                  <IconArrowRight size={14} />
-                </Link>
-              </div>
-            </div>
-          )}
-
-          {/* Acceso a Mi Horario si el usuario tiene vinculación de empleado */}
-          {user.employeeId && (
-            <div className="home-card">
-              <div className="home-card__header">
-                <div className="home-card__icon-box home-card__icon-box--neutral">
-                  <IconCalendar size={22} />
-                </div>
-                <span className="home-card__badge">Personal</span>
-              </div>
-              <h3 className="home-card__title">Mi Horario Personal</h3>
-              <p className="home-card__text">
-                Consulta tu programación de turnos asignados y gestiona tus registros de indisponibilidad.
-              </p>
-              <div className="home-card__action">
-                <Link to="/app/mi-horario" className="home-card__btn">
-                  <span>Ver mi horario</span>
-                  <IconArrowRight size={14} />
-                </Link>
-              </div>
-            </div>
-          )}
-        </div>
+                <span className="ops-home__module-arrow" aria-hidden="true">
+                  <IconArrowRight size={15} />
+                </span>
+              </Link>
+            ))}
+          </nav>
+          {hasPersonalSchedule && <Link className="ops-home__text-link" to="/app/mi-horario">Mi horario <IconArrowRight size={14} /></Link>}
         </section>
 
-        {canReadOperationalSummary && (
-          <section className="home-operations" aria-labelledby="operational-summary-title">
-          <div className="home-operations__heading">
-            <div>
-              <p className="home-operations__eyebrow">Vista operativa</p>
-              <h2 id="operational-summary-title" className="home-operations__title">Resumen de hoy</h2>
-            </div>
-            <p className="home-operations__window">Datos verificados para los próximos 30 días</p>
+        <section className="ops-home__panel ops-home__coverage-panel" aria-labelledby="home-coverage-title" aria-live="polite">
+          <div className="ops-home__panel-heading">
+            <h2 id="home-coverage-title">Cobertura de turnos</h2>
+            {sites && sites.length > 1 ? (
+              <select aria-label="Sede de planificación" value={siteId} onChange={event => setSelectedSiteId(event.target.value)}>
+                {sites.map(site => <option key={site.id} value={site.id}>{site.name}</option>)}
+              </select>
+            ) : (preview || sites?.[0]) && <span className="ops-home__site">{preview ? "Sede de ejemplo" : sites?.[0].name}</span>}
           </div>
-
-          {operationalSummaryError && (
-            <p className="home-operations__error" role="status">{operationalSummaryError}</p>
-          )}
-
-          <div className="home-operations__layout" aria-busy={isOperationalSummaryLoading}>
-            <div className="home-kpis">
-              <article className="home-kpi home-kpi--violet">
-                <div className="home-kpi__icon" aria-hidden="true"><IconBriefcase size={19} /></div>
-                <p className="home-kpi__label">Puestos activos</p>
-                <strong className="home-kpi__value">{isOperationalSummaryLoading ? '…' : operationalSummary?.activePositions ?? '—'}</strong>
-                <Link to="/app/puestos" className="home-kpi__link">Ver catálogo <IconArrowRight size={14} /></Link>
-              </article>
-
-              <article className="home-kpi home-kpi--amber">
-                <div className="home-kpi__icon" aria-hidden="true"><IconUsers size={19} /></div>
-                <p className="home-kpi__label">Colaboradores activos</p>
-                <strong className="home-kpi__value">{isOperationalSummaryLoading ? '…' : operationalSummary?.activeEmployees ?? '—'}</strong>
-                <Link to="/app/equipo" className="home-kpi__link">Ver directorio <IconArrowRight size={14} /></Link>
-              </article>
-
-              <article className="home-kpi home-kpi--lilac">
-                <div className="home-kpi__icon" aria-hidden="true"><IconCalendar size={19} /></div>
-                <p className="home-kpi__label">Indisponibilidades próximas</p>
-                <strong className="home-kpi__value">{isOperationalSummaryLoading ? '…' : operationalSummary?.upcomingUnavailabilities ?? '—'}</strong>
-                <Link to="/app/indisponibilidades" className="home-kpi__link">Revisar periodos <IconArrowRight size={14} /></Link>
-              </article>
-            </div>
-
-            <aside className="home-availability" aria-labelledby="availability-title">
-              <div className="home-availability__header">
-                <div>
-                  <p className="home-operations__eyebrow">Disponibilidad</p>
-                  <h3 id="availability-title" className="home-availability__title">Ausencias próximas</h3>
+          {coverageState === 'ready' && coverage && percentage !== null ? (
+            <>
+              <div className="ops-home__coverage">
+                <div className="ops-home__ring">
+                  <svg className="ops-home__ring-svg" viewBox="0 0 98 98" aria-hidden="true">
+                    <circle
+                      className="ops-home__ring-track"
+                      cx="49"
+                      cy="49"
+                      r={ringRadius}
+                      fill="none"
+                      strokeWidth="8.5"
+                    />
+                    {clampedPercentage > 0 && (
+                      <circle
+                        className="ops-home__ring-arc"
+                        cx="49"
+                        cy="49"
+                        r={ringRadius}
+                        fill="none"
+                        strokeWidth="8.5"
+                        strokeLinecap="round"
+                        strokeDasharray={ringCircumference}
+                        strokeDashoffset={ringOffset}
+                        transform="rotate(-90 49 49)"
+                        style={
+                          {
+                            '--ring-circumference': `${ringCircumference}`,
+                            '--ring-offset': `${ringOffset}`
+                          } as CSSProperties
+                        }
+                      />
+                    )}
+                  </svg>
+                  <div className="ops-home__ring-center">
+                    <strong>{percentFormat.format(percentage)} %</strong>
+                    <span>Cobertura</span>
+                  </div>
                 </div>
-                <span className="home-availability__status"><IconCheck size={14} /> Datos reales</span>
+                <div className="ops-home__coverage-summary">
+                  <p className="ops-home__coverage-line">
+                    <strong>{coverage.summary.fullyCoveredCount}</strong> de{' '}
+                    <strong>{coverage.summary.requirementsCount}</strong> requisitos cubiertos
+                  </p>
+                  <p className={deficitCount > 0 ? 'ops-home__coverage-deficit is-warning' : 'ops-home__coverage-deficit is-ok'}>
+                    {deficitCount > 0 ? <IconAlertTriangle size={14} aria-hidden="true" /> : <IconCheck size={14} aria-hidden="true" />}
+                    <span>{deficitCount > 0 ? `${deficitCount} con déficit` : 'Sin déficit pendiente'}</span>
+                  </p>
+                </div>
               </div>
-
-              {isOperationalSummaryLoading ? (
-                <p className="home-availability__empty" role="status">Actualizando información…</p>
-              ) : operationalSummary && operationalSummary.upcomingUnavailabilities > 0 ? (
-                <ul className="home-availability__reasons">
-                  {[...operationalSummary.reasons.entries()].map(([reason, count]) => (
-                    <li key={reason} className="home-availability__reason">
-                      <span>{reasonLabels[reason]}</span>
-                      <strong>{count}</strong>
+              <p className="ops-home__coverage-note">
+                Cobertura de personal por tramo
+              </p>
+              {topDeficits.length > 0 && (
+                <ul className="ops-home__coverage-deficits" aria-label="Próximos requisitos con déficit">
+                  {topDeficits.map((item) => (
+                    <li key={item.id} className="ops-home__coverage-deficit-row">
+                      <div className="ops-home__coverage-deficit-main">
+                        <strong className="ops-home__coverage-deficit-pos">{item.positionName}</strong>
+                        <span className="ops-home__coverage-deficit-meta">
+                          {item.dayLabel} · {item.timeRange}
+                        </span>
+                      </div>
+                      {item.assignedLabel && (
+                        <span
+                          className="ops-home__coverage-deficit-ratio"
+                          aria-label={`Asignados ${item.assignedLabel.replace(' / ', ' de ')}`}
+                        >
+                          {item.assignedLabel}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
-              ) : (
-                <p className="home-availability__empty">No hay indisponibilidades registradas para los próximos 30 días.</p>
               )}
+              <div className="ops-home__coverage-footer">
+                {deficitCount > 0 ? (
+                  <>
+                    <Link className="ops-home__coverage-action" to={planningLink}>
+                      <IconAlertTriangle size={14} aria-hidden="true" />
+                      <span>Revisar dotación</span>
+                      <IconArrowRight size={13} aria-hidden="true" />
+                    </Link>
+                    {remainingDeficits > 0 && (
+                      <span className="ops-home__coverage-more">
+                        +{remainingDeficits} más
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <Link className="ops-home__text-link ops-home__coverage-link" to={planningLink}>
+                    <span>Ver cobertura</span>
+                    <IconArrowRight size={13} aria-hidden="true" />
+                  </Link>
+                )}
+              </div>
+            </>
+          ) : coverageState === 'loading' ? (
+            <div className="ops-home__state-box is-loading" role="status">
+              <span className="ops-home__state-skeleton" aria-hidden="true" />
+              <p>Consultando cobertura semanal…</p>
+            </div>
+          ) : (
+            <div className={coverageState === 'error' ? 'ops-home__state-box is-error' : 'ops-home__state-box'} role="status">
+              <span className="ops-home__state-icon" aria-hidden="true">
+                {coverageState === 'error' ? <IconAlertTriangle size={16} /> : <IconCalendar size={16} />}
+              </span>
+              <div className="ops-home__state-copy">
+                <strong>
+                  {coverageState === 'error'
+                    ? 'Consulta no disponible'
+                    : coverageState === 'no_site'
+                      ? 'Sin sede disponible'
+                      : coverageState === 'unpublished'
+                        ? (schedule?.activeDraft ? 'Borrador sin publicar' : 'Semana sin publicación')
+                        : 'Sin requisitos configurados'}
+                </strong>
+                <p>
+                  {coverageState === 'error'
+                    ? (weekUnavailable ? 'No se pudo consultar la planificación.' : 'No se pudo consultar la cobertura de esta semana.')
+                    : coverageState === 'no_site'
+                      ? 'No tienes sedes habilitadas para consultar dotación.'
+                      : coverageState === 'unpublished'
+                        ? 'Publica el horario para calcular la cobertura.'
+                        : 'Configura requisitos de dotación en planificación.'}
+                </p>
+                {(siteId || preview) && coverageState !== 'error' && (
+                  <Link className="ops-home__text-link ops-home__coverage-link" to={planningLink}>
+                    <span>{coverageState === 'no_requirements' ? 'Configurar dotación' : 'Ir a planificación'}</span>
+                    <IconArrowRight size={13} aria-hidden="true" />
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
+        </section>
 
-              <Link to="/app/indisponibilidades" className="home-availability__action">
-                Gestionar indisponibilidades <IconArrowRight size={14} />
-              </Link>
-            </aside>
+        <section className="ops-home__panel ops-home__positions-panel" aria-labelledby="home-positions-title" aria-live="polite">
+          <div className="ops-home__panel-heading">
+            <div>
+              <h2 id="home-positions-title">Turnos por puesto</h2>
+              <p>Distribución de turnos publicados en la semana</p>
+            </div>
+            {(siteId || preview) && (
+              <Link className="ops-home__text-link" to={planningLink}>Ver planificación <IconArrowRight size={14} /></Link>
+            )}
           </div>
-          </section>
-        )}
-
-        <aside className="home-actions" aria-labelledby="operational-actions-title">
-          <div className="home-actions__heading">
-            <p className="home-operations__eyebrow">Acceso directo</p>
-            <h2 id="operational-actions-title" className="home-actions__title">Acciones operativas</h2>
-            <p className="home-actions__subtitle">Accesos rápidos a los módulos del sistema.</p>
-          </div>
-          <nav className="home-actions__list" aria-label="Acciones operativas">
-            {user.role === 'ADMINISTRADOR' && (
-              <Link to="/app/configuracion" className="home-actions__link"><span><strong>Configuración</strong><small>Acceder a Configuración</small></span><IconArrowRight size={16} aria-hidden="true" /></Link>
-            )}
-            {(user.role === 'ADMINISTRADOR' || user.role === 'SUPERVISOR') && (
-              <Link to="/app/puestos" className="home-actions__link"><span><strong>Puestos</strong><small>{user.role === 'SUPERVISOR' ? 'Consultar puestos' : 'Gestionar puestos'}</small></span><IconArrowRight size={16} aria-hidden="true" /></Link>
-            )}
-            {(user.role === 'ADMINISTRADOR' || user.role === 'SUPERVISOR') && (
-              <Link to="/app/equipo" className="home-actions__link"><span><strong>Equipo</strong><small>{user.role === 'SUPERVISOR' ? 'Consultar directorio' : 'Directorio de equipo'}</small></span><IconArrowRight size={16} aria-hidden="true" /></Link>
-            )}
-            {(user.role === 'ADMINISTRADOR' || user.role === 'SUPERVISOR') && (
-              <Link to="/app/indisponibilidades" className="home-actions__link"><span><strong>Indisponibilidades</strong><small>Ver indisponibilidades</small></span><IconArrowRight size={16} aria-hidden="true" /></Link>
-            )}
-            {user.employeeId && (
-              <Link to="/app/mi-horario" className="home-actions__link"><span><strong>Mi horario</strong><small>Ver mi horario</small></span><IconArrowRight size={16} aria-hidden="true" /></Link>
-            )}
-          </nav>
-        </aside>
-
+          {loadingWeek ? (
+            <div className="ops-home__state-box is-loading" role="status">
+              <span className="ops-home__state-skeleton" aria-hidden="true" />
+              <p>Consultando turnos por puesto…</p>
+            </div>
+          ) : weekUnavailable ? (
+            <div className="ops-home__state-box is-error" role="status">
+              <span className="ops-home__state-icon" aria-hidden="true"><IconAlertTriangle size={16} /></span>
+              <div className="ops-home__state-copy">
+                <strong>Consulta no disponible</strong>
+                <p>No se pudieron consultar los turnos publicados.</p>
+              </div>
+            </div>
+          ) : !siteId && !preview ? (
+            <div className="ops-home__state-box" role="status">
+              <span className="ops-home__state-icon" aria-hidden="true"><IconBriefcase size={16} /></span>
+              <div className="ops-home__state-copy">
+                <strong>Sin sede disponible</strong>
+                <p>No tienes sedes habilitadas para consultar turnos.</p>
+              </div>
+            </div>
+          ) : !published ? (
+            <div className="ops-home__state-box" role="status">
+              <span className="ops-home__state-icon" aria-hidden="true"><IconCalendar size={16} /></span>
+              <div className="ops-home__state-copy">
+                <strong>{schedule?.activeDraft ? 'Borrador sin publicar' : 'Semana sin publicación'}</strong>
+                <p>Publica el horario para ver la distribución por puesto.</p>
+              </div>
+            </div>
+          ) : shifts.length === 0 ? (
+            <div className="ops-home__state-box" role="status">
+              <span className="ops-home__state-icon" aria-hidden="true"><IconBriefcase size={16} /></span>
+              <div className="ops-home__state-copy">
+                <strong>Sin turnos publicados</strong>
+                <p>La publicación vigente no tiene turnos asignados esta semana.</p>
+              </div>
+            </div>
+          ) : (
+            <ShiftsByPositionChart
+              shifts={shifts}
+              chartKey={weekKey + ':' + (preview ? 'preview' : 'live') + ':' + shifts.length}
+            />
+          )}
+        </section>
       </div>
 
-      {/* Nota de Integridad y Desarrollo Incremental */}
-      <section className="home-integrity-note">
-        <h3 className="home-integrity-title">Integridad de Datos en TurnoShift</h3>
-        <p className="home-integrity-text">
-          Esta plataforma opera exclusivamente con información verificada del servidor. Los módulos de gestión operativa se irán activando según el plan incremental aprobado, conectando directamente con las APIs de backend sin datos simulados.
-        </p>
-      </section>
+      <div className="ops-home__bottom">
+        <section className="ops-home__panel ops-home__activity" aria-labelledby="home-activity-title" aria-live="polite">
+          <div className="ops-home__panel-heading">
+            <div><h2 id="home-activity-title">Actividad de turnos</h2><p>Inicios de turnos publicados por día</p></div>
+            <Link className="ops-home__text-link" to={planningLink}>Ver horario <IconArrowRight size={14} /></Link>
+          </div>
+          {published ? (
+            <ShiftActivityChart days={days} todayDate={siteToday} chartKey={weekKey + ':' + (preview ? 'preview' : 'live')} />
+          ) : <p className="ops-home__empty">{weekMessage}</p>}
+        </section>
+
+        <section
+          key={'weekly:' + weekKey + ':' + (published ? 'pub' : 'unpub')}
+          className="ops-home__panel ops-home__weekly"
+          aria-labelledby="home-weekly-title"
+          aria-live="polite"
+        >
+          <div className="ops-home__panel-heading">
+            <div className="ops-home__weekly-heading">
+              <span className="ops-home__weekly-icon"><IconCalendar size={20} /></span>
+              <div><h2 id="home-weekly-title">Resumen semanal</h2><p>{weekRange}</p></div>
+            </div>
+            {(siteId || preview) && (
+              <Link className="ops-home__weekly-link" to={planningLink}>Ver planificación <IconArrowRight size={14} /></Link>
+            )}
+          </div>
+          {(() => {
+            const totalShifts = published ? shifts.length : null;
+            const activeDaysCount = published ? days.filter(day => day.count > 0).length : null;
+            const assignedPeople = published ? new Set(shifts.map(shift => shift.employeeId)).size : null;
+            const coverageValue = !missingRequirements && percentage !== null ? percentFormat.format(percentage) + '%' : null;
+
+            return (
+              <div className="ops-home__weekly-body">
+                <div className="ops-home__weekly-hero-band">
+                  <div className="ops-home__weekly-primary">
+                    <span className="ops-home__weekly-kicker">Turnos publicados</span>
+                    <div className="ops-home__weekly-figure" aria-label={totalShifts === null ? 'Sin datos' : `${totalShifts} ${totalShifts === 1 ? 'turno' : 'turnos'}`}>
+                      {totalShifts === null ? (
+                        <>
+                          <strong className="is-empty">—</strong>
+                          <span className="ops-home__weekly-unit">Sin datos</span>
+                        </>
+                      ) : (
+                        <>
+                          <strong>{totalShifts}</strong>
+                          <span className="ops-home__weekly-unit">{totalShifts === 1 ? 'turno' : 'turnos'}</span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="ops-home__weekly-days">
+                    <div className="ops-home__weekly-days-head">
+                      <span><IconClock size={12} />Días con turnos</span>
+                      <strong>{activeDaysCount !== null ? `${activeDaysCount} de 7` : 'Sin datos'}</strong>
+                    </div>
+                    <ol className="ops-home__weekly-strip" aria-label="Días de la semana con turnos publicados">
+                      {days.map((day, index) => {
+                        const isActive = published && day.count > 0;
+                        const dayLabel = `${day.dayName} ${day.dayNumber}: ${published ? (day.count === 1 ? '1 turno' : `${day.count} turnos`) : 'sin publicación'}`;
+                        return (
+                          <li
+                            key={day.date}
+                            className={isActive ? 'ops-home__weekly-seg is-active' : 'ops-home__weekly-seg'}
+                            style={{ '--seg-index': index } as CSSProperties}
+                            title={dayLabel}
+                            aria-label={dayLabel}
+                          >
+                            <span>{day.dayShort.slice(0, 2)}</span>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </div>
+                </div>
+
+                <dl className="ops-home__weekly-secondary">
+                  <div className="ops-home__weekly-sec-item">
+                    <dt><IconUsers size={13} />Personas asignadas</dt>
+                    <dd className={assignedPeople === null ? 'is-empty' : undefined}>
+                      {assignedPeople !== null ? assignedPeople : 'Sin datos'}
+                    </dd>
+                  </div>
+                  <div className="ops-home__weekly-sec-item">
+                    <dt><IconCheck size={13} />Cobertura</dt>
+                    <dd className={coverageValue === null ? 'is-empty' : undefined}>
+                      {coverageValue !== null ? coverageValue : 'Sin datos'}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            );
+          })()}
+          {!published && <p className="ops-home__weekly-status">{weekMessage}</p>}
+        </section>
+      </div>
     </div>
   );
 }

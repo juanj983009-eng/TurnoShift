@@ -128,6 +128,7 @@ export default function SetupPage() {
   const tokenRef = useRef<string | null>(null);
 
   const [hasToken, setHasToken] = useState<boolean | null>(null);
+  const [tokenPurpose, setTokenPurpose] = useState<'INITIAL_SETUP' | 'PASSWORD_RESET'>('INITIAL_SETUP');
   const [invalidLink, setInvalidLink] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -154,17 +155,37 @@ export default function SetupPage() {
     }
 
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let active = true;
 
     if (extractedToken) {
       tokenRef.current = extractedToken;
       setHasToken(true);
-      // Foco accesible automático en el primer campo
-      timer = setTimeout(() => passwordInputRef.current?.focus(), 320);
+      void authApi.inspectPasswordSetup({ token: extractedToken }).then((inspection) => {
+        if (!active) return;
+        if (!inspection.valid) {
+          setInvalidLink(true);
+          tokenRef.current = null;
+          window.history.replaceState(null, '', window.location.pathname);
+          return;
+        }
+        setTokenPurpose(inspection.purpose);
+        timer = setTimeout(() => passwordInputRef.current?.focus(), 320);
+      }).catch((err) => {
+        if (!active) return;
+        if (err instanceof ApiProblemError && (err.status === 422 || err.code === 'RESET_LINK_INVALID')) {
+          setInvalidLink(true);
+          tokenRef.current = null;
+          window.history.replaceState(null, '', window.location.pathname);
+        } else {
+          setGeneralError('No fue posible validar el enlace. Reintenta en unos momentos.');
+        }
+      });
     } else {
       setHasToken(false);
     }
 
     return () => {
+      active = false;
       if (timer) clearTimeout(timer);
     };
   }, []);
@@ -283,7 +304,7 @@ export default function SetupPage() {
             </div>
             <h1 className="setup-state-title">Enlace no disponible</h1>
             <p className="setup-state-description">
-              Este enlace de configuración no es válido, ha caducado o ya fue utilizado.
+              Este enlace de configuración o recuperación no es válido, ha caducado o ya fue utilizado.
               Por motivos de seguridad, los enlaces son de un solo uso y tienen una vigencia limitada.
               Por favor, contacta al operador de la plataforma para solicitar un nuevo enlace de acceso.
             </p>
@@ -317,10 +338,11 @@ export default function SetupPage() {
             <div className="setup-state-icon setup-state-icon--success">
               <CheckCircleIcon />
             </div>
-            <h1 className="setup-state-title">Contraseña configurada con éxito</h1>
+            <h1 className="setup-state-title">Contraseña actualizada</h1>
             <p className="setup-state-description">
-              Tu contraseña inicial ha sido establecida correctamente. Ya puedes iniciar sesión con tus credenciales
-              y comenzar a configurar tu organización.
+              {tokenPurpose === 'PASSWORD_RESET'
+                ? 'Tu contraseña se restableció correctamente. Ya puedes iniciar sesión con la nueva contraseña.'
+                : 'Tu contraseña inicial se configuró correctamente. Ya puedes iniciar sesión y comenzar a usar TurnoShift.'}
             </p>
             <p className="setup-state-redirect">
               Redirigiendo a la pantalla de acceso...
@@ -350,9 +372,11 @@ export default function SetupPage() {
           <span className="setup-logo__wordmark">TurnoShift</span>
         </div>
 
-        <h1 className="setup-title">Establecer contraseña</h1>
+        <h1 className="setup-title">{tokenPurpose === 'PASSWORD_RESET' ? 'Restablecer contraseña' : 'Establecer contraseña'}</h1>
         <p className="setup-subtitle">
-          Define tu contraseña inicial para activar tu cuenta de administrador en TurnoShift.
+          {tokenPurpose === 'PASSWORD_RESET'
+            ? 'Elige una contraseña nueva para recuperar el acceso a tu cuenta.'
+            : 'Define tu contraseña inicial para activar tu cuenta de TurnoShift.'}
         </p>
 
         {generalError && (

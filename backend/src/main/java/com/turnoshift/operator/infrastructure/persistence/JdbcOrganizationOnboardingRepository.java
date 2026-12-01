@@ -72,9 +72,9 @@ public class JdbcOrganizationOnboardingRepository implements OrganizationOnboard
 
         String insertSiteSql = """
                 INSERT INTO sites (
-                    organization_id, id, code, name, is_active
+                    organization_id, id, code, name, is_active, is_primary
                 ) VALUES (
-                    ?, ?, ?, ?, 1
+                    ?, ?, ?, ?, 1, 1
                 )
                 """;
 

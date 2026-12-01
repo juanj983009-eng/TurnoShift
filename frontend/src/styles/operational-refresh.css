@@ -118,17 +118,52 @@
   background: var(--surface);
   box-shadow: var(--shadow-xs);
 }
-/* Portalled dialogs retain a viewport-sized backdrop and an internal scroll area. */
-.modal-backdrop {
+/* Modal backdrops are rendered outside the scrollable app shell. */
+:is(.modal-backdrop, .planning-modal-backdrop, .catalog-dialog-overlay,
+    .catalog-dialog-backdrop, .attendance-modal-overlay, .sites-modal-overlay,
+    .rotation-modal-backdrop, .break-types-modal-backdrop) {
   position: fixed;
   inset: 0;
-  width: auto;
-  height: auto;
   z-index: 2000;
-  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 16px;
   background: rgb(24 27 48 / 38%);
+  -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
+  animation: modal-fade-in 150ms ease-out;
 }
+
+@keyframes modal-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.modal-backdrop, .planning-modal-backdrop, .catalog-dialog-overlay,
+      .catalog-dialog-backdrop, .attendance-modal-overlay, .sites-modal-overlay,
+      .rotation-modal-backdrop, .break-types-modal-backdrop) { animation: none; }
+}
+
+/* These dialog variants have their own content markup. */
+:is(.catalog-dialog-overlay, .catalog-dialog-backdrop, .attendance-modal-overlay)
+  > :is(.catalog-dialog, .catalog-dialog-card, .attendance-modal) {
+  width: 100%;
+  max-width: 540px;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow-modal);
+}
+
+.attendance-modal-overlay > .attendance-modal--compact { max-width: 480px; }
+
 .modal-card {
   border: 1px solid var(--border-subtle);
   border-radius: 20px;

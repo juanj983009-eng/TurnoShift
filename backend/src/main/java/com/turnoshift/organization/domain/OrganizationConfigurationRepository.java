@@ -19,6 +19,12 @@ public interface OrganizationConfigurationRepository {
     Optional<ActiveSiteView> findActiveSiteByOrganizationId(UUID organizationId);
 
     /**
+     * Consulta la sede única activa adquiriendo un bloqueo exclusivo/actualización de fila
+     * (UPDLOCK, HOLDLOCK) hasta el final de la transacción activa.
+     */
+    Optional<ActiveSiteView> findActiveSiteByOrganizationIdWithLock(UUID organizationId);
+
+    /**
      * Actualiza atómicamente el nombre visible (displayName) de la organización verificando optimistic locking.
      * Incrementa {@code lock_version} y actualiza {@code updated_at}.
      *

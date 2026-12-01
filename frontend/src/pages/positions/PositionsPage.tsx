@@ -6,13 +6,17 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { positionApi } from '../../api/positionApi';
+import { certificationApi } from '../../api/certificationApi';
 import { generateIdempotencyKey } from '../../utils/idempotency';
 import { ApiProblemError } from '../../types/api';
 import type { PositionResponse, PositionStatusFilter } from '../../types/position';
-import { PositionModal } from './PositionModal';
+import type { PositionRequirementItemResponse, ComplianceImpact } from '../../types/certification';
+import { PositionModal, type PositionFormData } from './PositionModal';
 import { PositionStatusModal } from './PositionStatusModal';
+import { CertificationsCatalogModal } from './CertificationsCatalogModal';
+import { ComplianceImpactModal } from '../../components/common/ComplianceImpactModal';
 import { Link } from '../../components/routing/Router';
-import positionsArt from '../../assets/illustrations/positions-illustration.png';
+import positionsArt from '../../assets/illustrations/headers-3d/positions.png';
 import {
   IconPlus,
   IconEdit,
@@ -21,7 +25,8 @@ import {
   IconAlertTriangle,
   IconRefresh,
   IconBriefcase,
-  IconArrowRight
+  IconArrowRight,
+  IconAward
 } from '../../components/common/Icons';
 import './PositionsPage.css';
 
@@ -92,6 +97,11 @@ export default function PositionsPage() {
   const [isSubmittingStatus, setIsSubmittingStatus] = useState<boolean>(false);
   const [statusServerError, setStatusServerError] = useState<string | null>(null);
 
+  // Modales de Certificaciones y Cumplimiento
+  const [isCertCatalogModalOpen, setIsCertCatalogModalOpen] = useState<boolean>(false);
+  const [complianceImpactForModal, setComplianceImpactForModal] = useState<ComplianceImpact | null>(null);
+  const [positionRequirementsMap, setPositionRequirementsMap] = useState<Record<string, PositionRequirementItemResponse[]>>({});
+
   // ── Referencia de Intención de Idempotencia (conservada ante error de red) ──
   const pendingIntentRef = useRef<PendingOperationIntent | null>(null);
 
@@ -104,6 +114,23 @@ export default function PositionsPage() {
         statusFilter === 'active' ? true : statusFilter === 'inactive' ? false : undefined;
       const data = await positionApi.getPositions(activeParam);
       setPositions(data);
+
+      // Carga coordinada de requisitos obligatorios de certificación
+      try {
+        const reqEntries = await Promise.all(
+          data.map(async (pos) => {
+            try {
+              const res = await certificationApi.getPositionCertifications(pos.id);
+              return [pos.id, res.requirements] as const;
+            } catch {
+              return [pos.id, []] as const;
+            }
+          })
+        );
+        setPositionRequirementsMap(Object.fromEntries(reqEntries));
+      } catch {
+        // En caso de incidencia no bloqueante
+      }
     } catch (err: unknown) {
       if (err instanceof ApiProblemError) {
         setLoadError(err);
@@ -170,7 +197,7 @@ export default function PositionsPage() {
   };
 
   // ── Envío de Alta o Edición ─────────────────────────────────────────────
-  const handleModalSubmit = async (formData: { code?: string; name: string }) => {
+  const handleModalSubmit = async (formData: PositionFormData) => {
     if (!isAdmin) return;
     setIsSubmittingModal(true);
     setModalServerError(null);
@@ -207,6 +234,29 @@ export default function PositionsPage() {
           { code: codeToSend, name: nameToSend },
           idempotencyKey
         );
+
+        // Si se seleccionaron requisitos en la creación, asignarlos
+        if (formData.selectedCertificationIds && formData.selectedCertificationIds.length > 0) {
+          try {
+            const reqRes = await certificationApi.replacePositionCertifications(
+              createdPos.id,
+              {
+                certificationIds: formData.selectedCertificationIds,
+                expectedLockVersion: createdPos.lockVersion
+              },
+              generateIdempotencyKey()
+            );
+            setPositionRequirementsMap((prev) => ({
+              ...prev,
+              [createdPos.id]: reqRes.requirements
+            }));
+            if (reqRes.complianceImpact?.hasAffectedPublishedShifts) {
+              setComplianceImpactForModal(reqRes.complianceImpact);
+            }
+          } catch {
+            // Requisitos opcionales durante creación inicial
+          }
+        }
 
         // Éxito: limpiar intención
         pendingIntentRef.current = null;
@@ -282,6 +332,38 @@ export default function PositionsPage() {
           },
           idempotencyKey
         );
+
+        // Si cambiaron los requisitos, actualizarlos
+        const initialSorted = (formData.initialCertificationIds || []).slice().sort().join(',');
+        const currentSorted = (formData.selectedCertificationIds || []).slice().sort().join(',');
+        if (initialSorted !== currentSorted && formData.selectedCertificationIds) {
+          try {
+            const reqRes = await certificationApi.replacePositionCertifications(
+              selectedPosition.id,
+              {
+                certificationIds: formData.selectedCertificationIds,
+                expectedLockVersion: updatedPos.lockVersion
+              },
+              generateIdempotencyKey()
+            );
+            setPositionRequirementsMap((prev) => ({
+              ...prev,
+              [selectedPosition.id]: reqRes.requirements
+            }));
+            if (reqRes.complianceImpact?.hasAffectedPublishedShifts) {
+              setComplianceImpactForModal(reqRes.complianceImpact);
+            }
+          } catch (reqErr: unknown) {
+            if (
+              reqErr instanceof ApiProblemError &&
+              (reqErr.status === 409 || reqErr.code === 'CONCURRENT_MODIFICATION')
+            ) {
+              setConflictMessage(
+                'Los requisitos del puesto fueron modificados concurrentemente por otra sesión. Recarga para continuar.'
+              );
+            }
+          }
+        }
 
         // Éxito: limpiar intención
         pendingIntentRef.current = null;
@@ -427,8 +509,18 @@ export default function PositionsPage() {
           </div>
         </div>
 
-        {isAdmin && (
-          <div className="positions-header__action">
+        <div className="positions-header__action" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <button
+            type="button"
+            className="positions-btn-secondary"
+            onClick={() => setIsCertCatalogModalOpen(true)}
+            title="Consultar y gestionar el catálogo corporativo de certificaciones"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+          >
+            <IconAward size={16} />
+            <span>Catálogo de certificaciones</span>
+          </button>
+          {isAdmin && (
             <button
               type="button"
               className="positions-btn-primary"
@@ -437,8 +529,8 @@ export default function PositionsPage() {
               <IconPlus size={16} />
               <span>Nuevo puesto</span>
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </header>
 
       {/* ── Aviso para Supervisor (Modo Consulta) ────────────────────────── */}
@@ -605,9 +697,10 @@ export default function PositionsPage() {
                 <table className="positions-table" aria-label="Catálogo de puestos de trabajo">
                   <thead>
                     <tr>
-                      <th scope="col" style={{ width: '160px' }}>Código</th>
+                      <th scope="col" style={{ width: '130px' }}>Código</th>
                       <th scope="col">Nombre del puesto</th>
-                      <th scope="col" style={{ width: '130px' }}>Estado</th>
+                      <th scope="col" style={{ width: '220px' }}>Requisitos obligatorios</th>
+                      <th scope="col" style={{ width: '110px' }}>Estado</th>
                       {isAdmin && (
                         <th scope="col" style={{ width: '180px', textAlign: 'right' }}>
                           Acciones
@@ -622,6 +715,35 @@ export default function PositionsPage() {
                           <span className="positions-code-badge">{pos.code}</span>
                         </td>
                         <td className="positions-name-cell"><span className="positions-name-content"><span className="positions-row-icon" aria-hidden="true"><IconBriefcase size={19} /></span>{pos.name}</span></td>
+                        <td>
+                          {(() => {
+                            const reqs = positionRequirementsMap[pos.id] || [];
+                            if (reqs.length === 0) {
+                              return <span style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>Sin requisitos</span>;
+                            }
+                            return (
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                                {reqs.map((req) => (
+                                  <span
+                                    key={req.certificationId}
+                                    className="positions-code-badge"
+                                    title={`${req.certificationCode}: ${req.certificationName}${!req.active ? ' (Inactiva en catálogo)' : ''}`}
+                                    style={{
+                                      fontSize: '11px',
+                                      padding: '2px 6px',
+                                      backgroundColor: !req.active ? '#fef3c7' : '#eff6ff',
+                                      color: !req.active ? '#92400e' : '#1d4ed8',
+                                      border: `1px solid ${!req.active ? '#fcd34d' : '#bfdbfe'}`
+                                    }}
+                                  >
+                                    {req.certificationCode}
+                                    {!req.active && ' (Inactiva)'}
+                                  </span>
+                                ))}
+                              </div>
+                            );
+                          })()}
+                        </td>
                         <td>
                           <span
                             className={`positions-status-badge ${pos.isActive ? 'positions-status-badge--active' : 'positions-status-badge--inactive'}`}
@@ -694,6 +816,22 @@ export default function PositionsPage() {
         serverError={statusServerError}
         onClose={() => setIsStatusModalOpen(false)}
         onConfirm={handleConfirmStatusChange}
+      />
+
+      <CertificationsCatalogModal
+        isOpen={isCertCatalogModalOpen}
+        isAdmin={isAdmin}
+        onClose={() => {
+          setIsCertCatalogModalOpen(false);
+          loadPositions();
+        }}
+        onImpactDetected={(impact) => setComplianceImpactForModal(impact)}
+      />
+
+      <ComplianceImpactModal
+        isOpen={complianceImpactForModal !== null}
+        impact={complianceImpactForModal}
+        onClose={() => setComplianceImpactForModal(null)}
       />
     </div>
   );

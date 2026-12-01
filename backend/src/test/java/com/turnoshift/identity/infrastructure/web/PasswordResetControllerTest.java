@@ -433,7 +433,7 @@ class PasswordResetControllerTest {
             String clientIp = "192.168.1.99";
             when(inspectResetToken.inspect(VALID_TOKEN))
                     .thenReturn(new TokenInspectionResult.Valid(ResetTokenPurpose.INITIAL_SETUP));
-            when(completeInitialPasswordSetup.complete(VALID_TOKEN, VALID_PASSWORD))
+            when(completeInitialPasswordSetup.complete(VALID_TOKEN, VALID_PASSWORD, ResetTokenPurpose.INITIAL_SETUP))
                     .thenReturn(new PasswordSetupResult.Success());
 
             mockMvc.perform(post("/api/v1/auth/password-reset/complete")
@@ -453,7 +453,7 @@ class PasswordResetControllerTest {
                     .andExpect(content().string(""));
 
             verify(inspectResetToken).inspect(VALID_TOKEN);
-            verify(completeInitialPasswordSetup).complete(VALID_TOKEN, VALID_PASSWORD);
+            verify(completeInitialPasswordSetup).complete(VALID_TOKEN, VALID_PASSWORD, ResetTokenPurpose.INITIAL_SETUP);
             verify(rateLimiter).resetComplete(clientIp);
         }
 
@@ -541,7 +541,7 @@ class PasswordResetControllerTest {
         void complete_completeDevuelveInvalidToken_responde422() throws Exception {
             when(inspectResetToken.inspect(VALID_TOKEN))
                     .thenReturn(new TokenInspectionResult.Valid(ResetTokenPurpose.INITIAL_SETUP));
-            when(completeInitialPasswordSetup.complete(VALID_TOKEN, VALID_PASSWORD))
+            when(completeInitialPasswordSetup.complete(VALID_TOKEN, VALID_PASSWORD, ResetTokenPurpose.INITIAL_SETUP))
                     .thenReturn(new PasswordSetupResult.InvalidToken());
 
             mockMvc.perform(post("/api/v1/auth/password-reset/complete")
@@ -563,7 +563,7 @@ class PasswordResetControllerTest {
         void complete_violacionPolitica_responde400ConErroresTipados() throws Exception {
             when(inspectResetToken.inspect(VALID_TOKEN))
                     .thenReturn(new TokenInspectionResult.Valid(ResetTokenPurpose.INITIAL_SETUP));
-            when(completeInitialPasswordSetup.complete(VALID_TOKEN, "corta"))
+            when(completeInitialPasswordSetup.complete(VALID_TOKEN, "corta", ResetTokenPurpose.INITIAL_SETUP))
                     .thenReturn(new PasswordSetupResult.PolicyViolation(List.of(
                             ViolacionPolitica.DEMASIADO_CORTA,
                             ViolacionPolitica.CONTRASENA_BLOQUEADA
@@ -616,7 +616,7 @@ class PasswordResetControllerTest {
         void complete_blocklistUnavailable_responde503() throws Exception {
             when(inspectResetToken.inspect(VALID_TOKEN))
                     .thenReturn(new TokenInspectionResult.Valid(ResetTokenPurpose.INITIAL_SETUP));
-            when(completeInitialPasswordSetup.complete(VALID_TOKEN, VALID_PASSWORD))
+            when(completeInitialPasswordSetup.complete(VALID_TOKEN, VALID_PASSWORD, ResetTokenPurpose.INITIAL_SETUP))
                     .thenThrow(new PasswordBlocklistUnavailableException());
 
             mockMvc.perform(post("/api/v1/auth/password-reset/complete")
@@ -638,7 +638,7 @@ class PasswordResetControllerTest {
         void complete_dataAccessException_responde503() throws Exception {
             when(inspectResetToken.inspect(VALID_TOKEN))
                     .thenReturn(new TokenInspectionResult.Valid(ResetTokenPurpose.INITIAL_SETUP));
-            when(completeInitialPasswordSetup.complete(VALID_TOKEN, VALID_PASSWORD))
+            when(completeInitialPasswordSetup.complete(VALID_TOKEN, VALID_PASSWORD, ResetTokenPurpose.INITIAL_SETUP))
                     .thenThrow(new PasswordSetupDataAccessException(new RuntimeException("Error DB")));
 
             mockMvc.perform(post("/api/v1/auth/password-reset/complete")

@@ -10,6 +10,10 @@ public class OrganizationConfigurationDataAccessException extends RuntimeExcepti
         super("Error de persistencia en la configuración de la organización");
     }
 
+    public OrganizationConfigurationDataAccessException(String message) {
+        super(message);
+    }
+
     public OrganizationConfigurationDataAccessException(Throwable cause) {
         super("Error de persistencia en la configuración de la organización", cause);
     }

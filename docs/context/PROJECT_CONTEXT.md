@@ -3,15 +3,17 @@
 ## 1. Producto y Propósito
 TurnoShift es una plataforma web SaaS diseñada para la gestión integral de turnos de trabajo, horarios e intercambios entre colaboradores. Su segmento inicial propuesto son restaurantes y cafeterías con una operación acotada.
 
-## 2. Alcance del MVP
-- **Multitenancy y Aislamiento:** Organizaciones estrictamente aisladas. Una sede activa por empresa en la etapa inicial.
-- **Acceso e Identidad:** Incorporación asistida. Distinción clara entre usuarios de cuenta y colaboradores sin cuenta. Roles predefinidos.
-- **Planificación:** Gestión de indisponibilidades, políticas versionadas de activación inmediata, creación de borradores manuales y publicaciones inmutables.
+## 2. Alcance del MVP (Consolidado y Ampliado — Documento 36)
+- **Multitenancy y Aislamiento:** Organizaciones estrictamente aisladas. Evolución a multisede operativa con protección cross-site obligatoria de descansos y solapamientos.
+- **Acceso e Identidad:** Incorporación asistida. Distinción clara entre usuarios de cuenta y colaboradores sin cuenta. Roles predefinidos y despacho SMTP de invitaciones (#token=...).
+- **Planificación:** Gestión de indisponibilidades, políticas versionadas, borradores editables, publicaciones inmutables con huella SHA-256, requisitos de dotación y cobertura por intervalos semiabiertos.
+- **MVP Ampliado (Documento 36):** Pausas intrajornada (planificación y fichaje), rotaciones cíclicas proyectables a borradores, cesión unilateral de turnos con bolsa de cobertura, vacaciones con saldos configurables, certificaciones obligatorias por puesto y asignación asistida determinista (con reporte de déficits sin relajación silenciosa de reglas).
+- **Asistencia y Control Operativo:** Fichaje web de entrada/salida, comparación con cuadrantes, solicitudes de revisión, aplicación autorizada de corrección con historial inmutable y reporte de horas de asistencia.
 - **Intercambios:** Proceso de solicitud e intercambio de turnos entre colaboradores con supervisión y aprobación por un responsable independiente.
-- **Visibilidad y Operación:** Consultas de horario personal, reportes de horas programadas e intercambios, exportación CSV consistente, registro de auditoría, avisos y procedimientos de salida asistida.
+- **Visibilidad y Operación:** Consultas de horario personal, reportes de horas e intercambios, exportación a Excel (.xlsx), registro de auditoría, avisos internos y procedimientos de contingencia.
 
 ## 3. Exclusiones Principales
-El MVP **no** incluye: control de asistencia en tiempo real, procesamiento de nómina, generación automática de horarios (algoritmos estocásticos/IA), aplicación móvil nativa, modo offline, multisede avanzada, cobros automáticos, chat interno ni generador personalizado de reportes.
+El MVP **no** incluye: procesamiento salarial ni liquidación de nómina (horas extras monetizadas, impuestos, retenciones), algoritmos estocásticos opacos de IA o aprendizaje automático, aplicación móvil nativa empaquetada para tiendas (iOS/Android), modo offline distribuido, pasarelas de cobro recurrente automático ni mensajería/chat libre no estructurado.
 
 ## 4. Stack Propuesto (Propuesta de partida)
 - **Backend:** Java 21, Spring Boot 4.0.x (sujeto a prueba de compatibilidad), Spring MVC, Spring Security, Spring Session JDBC, Spring Data JPA, Flyway, Maven Wrapper.

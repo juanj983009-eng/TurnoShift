@@ -1,0 +1,18 @@
+# =============================================================================
+# TurnoShift — Programación de Tareas Operativas (crontab)
+# Instalar con: crontab /opt/turnoshift/ops/crontab.turnoshift
+# =============================================================================
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# 1. Verificación de salud y reinicio preventivo cada 5 minutos
+*/5 * * * * /opt/turnoshift/ops/healthcheck_turnoshift.sh
+
+# 2. Respaldo completo semanal de SQL Server (domingos a las 02:00 UTC)
+0 2 * * 0 /opt/turnoshift/ops/backup_turnoshift.sh FULL
+
+# 3. Respaldo diferencial diario de SQL Server (lunes a sábado a las 02:00 UTC)
+0 2 * * 1-6 /opt/turnoshift/ops/backup_turnoshift.sh DIFF
+
+# 4. Limpieza de logs rotados y comprimidos mayores a 30 días (diario a las 03:30 UTC)
+30 3 * * * find /var/log/turnoshift -type f -name "*.gz" -mtime +30 -delete

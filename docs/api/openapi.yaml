@@ -95,6 +95,10 @@ tags:
     description: Configuración inicial de contraseña mediante enlace de un solo uso.
   - name: positions
     description: Gestión del catálogo de puestos de trabajo de la organización (HU-06).
+  - name: certifications
+    description: Gestión del catálogo de certificaciones y requisitos por puesto (Bloque 2).
+  - name: compliance
+    description: Gestión del impacto de cumplimiento y regularización de compromisos oficiales publicados (Bloque 2).
   - name: organization
     description: Consulta y actualización de configuración general de organización y sede única activa (HU-05).
   - name: employees
@@ -103,6 +107,24 @@ tags:
     description: Gestión de la política operativa inicial de la organización (I2.3).
   - name: unavailabilities
     description: Gestión de indisponibilidades de colaboradores (HU-08 / I2.4).
+  - name: break-types
+    description: Gestión del catálogo de tipos operativos de pausa intrajornada (Bloque 3 - Entrega 3.1).
+  - name: planning-templates
+    description: Gestión de plantillas de planificación semanal reutilizables (Bloque 3 - Entrega 3.2).
+  - name: my-schedule
+    description: Consulta del horario personal del colaborador y exportación de calendario (Bloque 3 - Entrega 3.2).
+  - name: attendance
+    description: Gestión del registro oficial de jornadas de asistencia y pausas intrajornada (Bloque 3 - Entrega 3.3).
+  - name: shift-drops
+    description: Cesión unilateral de turnos publicados y bolsa de cobertura (Bloque 5 / V41).
+  - name: rotations
+    description: Gestión de patrones de rotación, suscripciones por colaborador y proyección de ciclos sobre borradores (Bloque 6).
+  - name: assisted-assignment
+    description: Motor de asignación asistida determinista basado en déficits de cobertura (Bloque 7).
+  - name: staffing-coverage
+    description: Requisitos de dotación y evaluación de cobertura operativa semanal.
+  - name: swaps
+    description: Gestión de intercambios controlados de turnos publicados (I4).
 
 # ---------------------------------------------------------------------------
 # Paths
@@ -1283,6 +1305,1543 @@ paths:
         "503":
           $ref: "#/components/responses/I21ServiceUnavailable"
 
+  # -- BREAK TYPES (Bloque 3 - Entrega 3.1) -----------------------------------
+  /organization/break-types:
+    get:
+      operationId: getOrganizationBreakTypes
+      summary: Consultar tipos de pausa de la organización
+      description: |
+        Devuelve el catálogo de tipos neutros de pausa intrajornada configurados para la organización.
+        Permite filtrar por estado activo/inactivo mediante el parámetro opcional `active`.
+
+        **Actor:** Requiere rol `ADMINISTRADOR` o `SUPERVISOR`.
+      tags: [break-types]
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: active
+          in: query
+          required: false
+          description: Filtrar por tipos activos (`true`) o inactivos (`false`).
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Lista de tipos de pausa de la organización.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OrganizationBreakTypeResponse"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+    post:
+      operationId: createOrganizationBreakType
+      summary: Crear un nuevo tipo de pausa en la organización
+      description: |
+        Registra un nuevo tipo operativo de pausa intrajornada en la organización.
+        La computabilidad y reducción de cobertura por defecto son determinadas de forma autorizada en el catálogo.
+
+        **Actor:** Requiere rol `ADMINISTRADOR`.
+      tags: [break-types]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrganizationBreakTypeRequest"
+      responses:
+        "201":
+          description: Tipo de pausa creado exitosamente.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizationBreakTypeResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "409":
+          description: Conflicto de código duplicado u optimista.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+  /organization/break-types/{id}:
+    put:
+      operationId: updateOrganizationBreakType
+      summary: Actualizar un tipo de pausa existente
+      description: |
+        Modifica nombre, computabilidad y reducción de cobertura de un tipo de pausa.
+        El código (`code`) es inmutable. Concurrencia optimista controlada mediante `expectedLockVersion`.
+
+        **Actor:** Requiere rol `ADMINISTRADOR`.
+      tags: [break-types]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOrganizationBreakTypeRequest"
+      responses:
+        "200":
+          description: Tipo de pausa actualizado exitosamente.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizationBreakTypeResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          description: Tipo de pausa no encontrado.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: Conflicto de concurrencia optimista.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+  /organization/break-types/{id}/status:
+    patch:
+      operationId: changeOrganizationBreakTypeStatus
+      summary: Activar o desactivar un tipo de pausa
+      description: |
+        Activa o desactiva un tipo de pausa en la organización.
+        Los tipos inactivos no pueden seleccionarse para turnos nuevos, pero se conservan en snapshots históricos.
+
+        **Actor:** Requiere rol `ADMINISTRADOR`.
+      tags: [break-types]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeOrganizationBreakTypeStatusRequest"
+      responses:
+        "200":
+          description: Estado del tipo de pausa actualizado exitosamente.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizationBreakTypeResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          description: Tipo de pausa no encontrado.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: Conflicto de concurrencia optimista.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+  # -- MY SCHEDULE & CALENDAR (Bloque 3 - Entrega 3.2) ------------------------
+  /my/schedule/calendar.ics:
+    get:
+      operationId: downloadMyScheduleIcs
+      summary: Descargar horario personal en formato iCalendar (.ics)
+      description: |
+        Descarga el horario semanal personal publicado del colaborador autenticado en formato iCalendar (.ics).
+      tags: [my-schedule]
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: weekStart
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+            example: "2026-11-09"
+      responses:
+        "200":
+          description: Archivo iCalendar generado exitosamente.
+          headers:
+            Content-Type:
+              schema:
+                type: string
+                example: "text/calendar; charset=UTF-8"
+            Content-Disposition:
+              schema:
+                type: string
+                example: "attachment; filename=\"mi-horario-2026-11-09.ics\""
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+          content:
+            text/calendar:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "409":
+          description: Semana no publicada o sin turnos asignados.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+  # -- PLANNING TEMPLATES (Bloque 3 - Entrega 3.2) ----------------------------
+  /planning/templates:
+    get:
+      operationId: getPlanningTemplates
+      summary: Consultar plantillas de planificación semanal disponibles
+      description: |
+        Devuelve el listado de plantillas de planificación semanal de una sede.
+      tags: [planning-templates]
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: siteId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Lista de plantillas obtenida exitosamente.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlanningTemplateHeaderResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+    post:
+      operationId: createPlanningTemplate
+      summary: Crear una nueva plantilla a partir de una publicación vigente
+      description: |
+        Guarda una publicación oficial vigente como plantilla semanal reusable, preservando pausas planificadas.
+      tags: [planning-templates]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePlanningTemplateRequest"
+      responses:
+        "201":
+          description: Plantilla creada exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanningTemplateHeaderResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "409":
+          description: Nombre duplicado o semana origen no publicada.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+  /planning/templates/{id}:
+    get:
+      operationId: getPlanningTemplateDetail
+      summary: Consultar detalle completo de una plantilla de planificación semanal
+      description: |
+        Devuelve la plantilla con su listado de turnos y pausas planificadas recurrentes.
+      tags: [planning-templates]
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Detalle de la plantilla obtenido exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanningTemplateDetailResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          description: Plantilla no encontrada.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+    delete:
+      operationId: deletePlanningTemplate
+      summary: Eliminar una plantilla de planificación semanal
+      description: |
+        Elimina la plantilla y sus definiciones de turnos y pausas recurrentes.
+      tags: [planning-templates]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+      responses:
+        "204":
+          description: Plantilla eliminada exitosamente.
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          description: Plantilla no encontrada.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+  # -- ROTACIONES Y CICLOS (Bloque 6 - Entrega 6.3) ---------------------------
+  /planning/rotation-patterns:
+    post:
+      operationId: createRotationPattern
+      summary: Crear un nuevo patrón de rotación en el catálogo
+      description: |
+        Crea un patrón de ciclo de N días con especificación de días de trabajo, descansos,
+        horarios nocturnos (endDayOffset = 1), puesto y pausas intrajornada relativas.
+      tags: [rotations]
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRotationPatternRequest"
+      responses:
+        "201":
+          description: Patrón de rotación creado exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RotationPatternResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+    get:
+      operationId: listRotationPatterns
+      summary: Listar patrones de rotación disponibles
+      description: |
+        Retorna los patrones corporativos y los específicos de la sede consultada.
+      tags: [rotations]
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: siteId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: activeOnly
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Listado de patrones obtenido exitosamente.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RotationPatternResponse"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+
+  /planning/rotation-patterns/{id}:
+    get:
+      operationId: getRotationPatternById
+      summary: Consultar detalle de un patrón de rotación
+      tags: [rotations]
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Detalle del patrón obtenido exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RotationPatternResponse"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          description: Patrón no encontrado.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+    put:
+      operationId: updateRotationPattern
+      summary: Actualizar un patrón de rotación existente
+      tags: [rotations]
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRotationPatternRequest"
+      responses:
+        "200":
+          description: Patrón actualizado exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RotationPatternResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          description: Patrón no encontrado.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+    delete:
+      operationId: deleteRotationPattern
+      summary: Eliminar un patrón de rotación
+      tags: [rotations]
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Patrón eliminado exitosamente.
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          description: Patrón no encontrado.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+
+  /planning/rotation-subscriptions:
+    post:
+      operationId: createRotationSubscription
+      summary: Suscribir un colaborador a un ciclo de rotación en una sede
+      description: |
+        Asocia un colaborador a un patrón con fecha de anclaje, desfase y vigencia.
+        Comprueba transaccionalmente que el colaborador no tenga otra suscripción activa superpuesta.
+      tags: [rotations]
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRotationSubscriptionRequest"
+      responses:
+        "201":
+          description: Suscripción creada exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RotationSubscriptionResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "409":
+          description: Suscripción activa superpuesta (OVERLAPPING_ROTATION_SUBSCRIPTION).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+    get:
+      operationId: listRotationSubscriptions
+      summary: Listar suscripciones de rotación
+      tags: [rotations]
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: siteId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: employeeId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: activeOnly
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Listado de suscripciones obtenido exitosamente.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RotationSubscriptionResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+
+  /planning/rotation-subscriptions/{id}:
+    delete:
+      operationId: deleteRotationSubscription
+      summary: Eliminar una suscripción de rotación
+      tags: [rotations]
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Suscripción eliminada exitosamente.
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          description: Suscripción no encontrada.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+
+  /planning/rotations/preview:
+    post:
+      operationId: previewRotationProjection
+      summary: Previsualizar proyección de ciclos rotativos hacia una semana futura
+      description: |
+        Genera en memoria la propuesta de asignación con política PRESERVE_EXISTING,
+        valida deterministamente contra certificaciones, indisponibilidades y descansos,
+        y devuelve turnos propuestos, conservados, alertas, versión del borrador y previewFingerprintHex.
+      tags: [rotations]
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreviewRotationProjectionRequest"
+      responses:
+        "200":
+          description: Previsualización de proyección calculada exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreviewRotationProjectionResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          description: Borrador u horario no encontrado.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+
+  /planning/rotations/apply:
+    post:
+      operationId: applyRotationProjection
+      summary: Aplicar proyección rotativa bajo candado operativo y política PRESERVE_EXISTING
+      description: |
+        Adquiere el candado operativo de planificación a nivel de organización, recalcula la propuesta en caliente
+        y verifica que ni la propuesta (previewFingerprintHex) ni la versión del borrador (expectedDraftLockVersion)
+        hayan cambiado. Persiste las nuevas asignaciones con origin = 'ROTATION' y sus pausas intrajornada.
+      tags: [rotations]
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyRotationProjectionRequest"
+      responses:
+        "200":
+          description: Proyección rotativa aplicada exitosamente al borrador semanal.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScheduleDraftDetailResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          description: Borrador no encontrado.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: Conflicto por propuesta u versión de borrador obsoleta (PROPOSAL_FINGERPRINT_MISMATCH o DRAFT_OUTDATED).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+
+  /planning/assisted-assignment/preview:
+    post:
+      operationId: previewAssistedAssignment
+      summary: Previsualizar asignación asistida determinista para cubrir déficits de cobertura
+      description: |
+        Genera en memoria la propuesta de asignación asistida pura respetando la política PRESERVE_EXISTING,
+        sintetizando turnos para cubrir déficits y evaluando deterministamente elegibilidad, pausas, descansos
+        y scoring. Devuelve la huella SHA-256 canónica, reporte de cobertura tramo a tramo y resultado de validación.
+      tags: [assisted-assignment]
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreviewAssistedAssignmentRequest"
+      responses:
+        "200":
+          description: Previsualización de asignación asistida calculada exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreviewAssistedAssignmentResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          description: Borrador u horario no encontrado.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+
+  /planning/assisted-assignment/apply:
+    post:
+      operationId: applyAssistedAssignment
+      summary: Aplicar asignación asistida bajo candado de planificación y política PRESERVE_EXISTING
+      description: |
+        Adquiere el candado operativo de planificación a nivel de organización, recalcula en caliente la propuesta
+        con el estado vivo de la base de datos y verifica que ni la propuesta (previewFingerprintHex) ni la versión
+        del borrador (expectedDraftLockVersion) hayan variado. Aplica únicamente las nuevas asignaciones con
+        origen 'ASSISTED' conservando los turnos y pausas preexistentes.
+      tags: [assisted-assignment]
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyAssistedAssignmentRequest"
+      responses:
+        "200":
+          description: Asignación asistida aplicada exitosamente al borrador editable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScheduleDraftDetailResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          description: Borrador no encontrado.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: Conflicto por versión obsoleta, divergencia de huella o bloqueo de validación (PROPOSAL_FINGERPRINT_MISMATCH o DRAFT_OUTDATED).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+
+  /schedules/week/drafts:
+    post:
+      operationId: createScheduleDraft
+      summary: Crear un borrador semanal (opcionalmente a partir de plantilla)
+      description: |
+        Crea un nuevo borrador semanal para una sede, opcionalmente proyectando una plantilla o copiando la semana anterior.
+      tags: [planning-templates]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateScheduleDraftRequest"
+      responses:
+        "201":
+          description: Borrador creado exitosamente.
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "409":
+          description: Conflicto de borrador ya existente o plantilla no encontrada.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+  # -- CERTIFICATIONS & POSITION REQUIREMENTS (Bloque 2 - Entrega 2.2) --------
+  /organization/certifications:
+    get:
+      operationId: getCertifications
+      summary: Consultar catálogo de certificaciones de la organización
+      description: |
+        Devuelve el catálogo de certificaciones registradas en la organización.
+        **Actor:** ADMINISTRADOR o SUPERVISOR. COLABORADOR recibe `403 ACCESS_DENIED`.
+        **Aislamiento multi-tenant:** Derivado exclusivamente de la sesión autenticada.
+      tags: [certifications]
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/CertificationActiveQuery"
+      responses:
+        "200":
+          description: Lista de certificaciones obtenida con éxito.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CertificationResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+    post:
+      operationId: createCertification
+      summary: Crear una nueva certificación en la organización
+      description: |
+        Crea una nueva certificación en el catálogo de la organización.
+        **Actor:** Requiere rol `ADMINISTRADOR`.
+        **Idempotencia:** Requiere cabecera `Idempotency-Key` (UUID).
+      tags: [certifications]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCertificationRequest"
+      responses:
+        "201":
+          description: Certificación creada exitosamente.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+            Idempotency-Replayed:
+              $ref: "#/components/headers/Idempotency-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificationResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "409":
+          $ref: "#/components/responses/CertificationCreationConflict"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+  /organization/certifications/{certificationId}:
+    get:
+      operationId: getCertificationById
+      summary: Consultar detalle de una certificación
+      description: |
+        Devuelve el detalle de una certificación por su identificador único.
+        **Actor:** ADMINISTRADOR o SUPERVISOR.
+      tags: [certifications]
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/CertificationIdPath"
+      responses:
+        "200":
+          description: Certificación encontrada.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificationResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          $ref: "#/components/responses/CertificationResourceNotFound"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+    put:
+      operationId: updateCertification
+      summary: Actualizar nombre y descripción de una certificación
+      description: |
+        Actualiza el nombre descriptivo y la descripción de una certificación.
+        **Actor:** Requiere rol `ADMINISTRADOR`.
+        **Concurrencia optimista:** Requiere `expectedLockVersion`.
+      tags: [certifications]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/CertificationIdPath"
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCertificationRequest"
+      responses:
+        "200":
+          description: Certificación actualizada exitosamente.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+            Idempotency-Replayed:
+              $ref: "#/components/headers/Idempotency-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificationResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          $ref: "#/components/responses/CertificationResourceNotFound"
+        "409":
+          $ref: "#/components/responses/CertificationMutationConflict"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+  /organization/certifications/{certificationId}/status:
+    patch:
+      operationId: changeCertificationStatus
+      summary: Activar o desactivar una certificación
+      description: |
+        Cambia el estado activo/inactivo de una certificación. Desactivar una certificación
+        no elimina sus asignaciones existentes en puestos, pero impide asignarla a nuevos puestos.
+        **Actor:** Requiere rol `ADMINISTRADOR`.
+      tags: [certifications]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/CertificationIdPath"
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeCertificationStatusRequest"
+      responses:
+        "200":
+          description: Estado de certificación actualizado exitosamente.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+            Idempotency-Replayed:
+              $ref: "#/components/headers/Idempotency-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificationResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          $ref: "#/components/responses/CertificationResourceNotFound"
+        "409":
+          $ref: "#/components/responses/CertificationMutationConflict"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+  /organization/positions/{positionId}/certification-requirements:
+    get:
+      operationId: getPositionCertificationRequirements
+      summary: Consultar requisitos obligatorios de certificación de un puesto
+      description: |
+        Devuelve el conjunto de certificaciones obligatorias exigidas para cubrir turnos en el puesto.
+        **Actor:** ADMINISTRADOR o SUPERVISOR.
+      tags: [certifications, positions]
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/PositionIdPath"
+      responses:
+        "200":
+          description: Requisitos obtenidos exitosamente.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PositionCertificationRequirementsResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          $ref: "#/components/responses/PositionNotFound"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+    put:
+      operationId: assignPositionCertificationRequirements
+      summary: Reemplazar el conjunto de requisitos de certificación de un puesto
+      description: |
+        Reemplaza atómicamente todos los requisitos de certificación de un puesto.
+        Valida que todas las certificaciones estén activas y pertenezcan a la organización.
+        Coordina con el candado de planificación operativa e incrementa el lock_version del puesto.
+        **Actor:** Requiere rol `ADMINISTRADOR`.
+      tags: [certifications, positions]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/PositionIdPath"
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignPositionCertificationRequirementsRequest"
+      responses:
+        "200":
+          description: Requisitos reemplazados exitosamente.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+            Idempotency-Replayed:
+              $ref: "#/components/headers/Idempotency-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PositionCertificationRequirementsResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          $ref: "#/components/responses/PositionNotFound"
+        "409":
+          $ref: "#/components/responses/PositionRequirementsMutationConflict"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+  # -- EMPLOYEE CERTIFICATIONS (Bloque 2 - Entrega 2.3) ----------------------
+  /employees/{employeeId}/certifications:
+    get:
+      operationId: getEmployeeCertifications
+      summary: Consultar historial de acreditaciones de un colaborador
+      description: |
+        Devuelve el historial cronológico completo de acreditaciones registradas para el colaborador.
+        **Actor:**
+        - `ADMINISTRADOR`: acceso a todos los colaboradores de la organización.
+        - `SUPERVISOR`: acceso únicamente si el colaborador pertenece al alcance de sedes asignado. Si no tiene alcance, responde `404 EMPLOYEE_NOT_FOUND` sin revelar existencia.
+        - `COLABORADOR`: acceso únicamente si `{employeeId}` coincide con su propio colaborador vinculado. En caso contrario, responde `403 ACCESS_DENIED`.
+      tags: [certifications, employees]
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/EmployeeIdPath"
+      responses:
+        "200":
+          description: Historial de acreditaciones obtenido exitosamente.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EmployeeCertificationResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          $ref: "#/components/responses/EmployeeNotFound"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+    post:
+      operationId: grantEmployeeCertification
+      summary: Registrar una acreditación de colaborador
+      description: |
+        Registra una acreditación temporal para un colaborador. Permite conservar periodos históricos
+        y registrar renovaciones futuras sin revocar anticipadamente acreditaciones vigentes.
+        Verifica que no exista solapamiento destructivo con otras acreditaciones activas de la misma certificación.
+        Coordina con el candado de planificación operativa.
+        **Actor:** Requiere rol `ADMINISTRADOR`.
+      tags: [certifications, employees]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/EmployeeIdPath"
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GrantEmployeeCertificationRequest"
+      responses:
+        "201":
+          description: Acreditación registrada exitosamente.
+          headers:
+            Location:
+              schema:
+                type: string
+                example: "/api/v1/employees/550e8400-e29b-41d4-a716-446655440020/certifications/550e8400-e29b-41d4-a716-446655440030"
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+            Idempotency-Replayed:
+              $ref: "#/components/headers/Idempotency-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmployeeCertificationResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          $ref: "#/components/responses/EmployeeNotFound"
+        "409":
+          $ref: "#/components/responses/EmployeeCertificationConflict"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+  /employees/{employeeId}/certifications/{accreditationId}:
+    get:
+      operationId: getEmployeeCertificationById
+      summary: Consultar detalle de una acreditación de colaborador
+      description: |
+        Devuelve el detalle enriquecido de una acreditación específica.
+        **Actor:**
+        - `ADMINISTRADOR`: acceso general.
+        - `SUPERVISOR`: acceso condicionado a alcance multisede del colaborador.
+        - `COLABORADOR`: acceso condicionado a titularidad propia.
+      tags: [certifications, employees]
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/EmployeeIdPath"
+        - $ref: "#/components/parameters/AccreditationIdPath"
+      responses:
+        "200":
+          description: Acreditación obtenida exitosamente.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmployeeCertificationResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          $ref: "#/components/responses/EmployeeCertificationNotFound"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+  /employees/{employeeId}/certifications/{accreditationId}/validity:
+    put:
+      operationId: updateEmployeeCertificationValidityPut
+      summary: Actualizar intervalo de vigencia de una acreditación
+      description: |
+        Actualiza las fechas de inicio y vencimiento de una acreditación activa con control de concurrencia optimista.
+        No permite modificar acreditaciones en estado REVOKED.
+        Coordina con el candado de planificación operativa.
+        **Actor:** Requiere rol `ADMINISTRADOR`.
+      tags: [certifications, employees]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/EmployeeIdPath"
+        - $ref: "#/components/parameters/AccreditationIdPath"
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEmployeeCertificationValidityRequest"
+      responses:
+        "200":
+          description: Vigencia actualizada exitosamente.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+            Idempotency-Replayed:
+              $ref: "#/components/headers/Idempotency-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmployeeCertificationResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          $ref: "#/components/responses/EmployeeCertificationNotFound"
+        "409":
+          $ref: "#/components/responses/EmployeeCertificationConflict"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+    patch:
+      operationId: updateEmployeeCertificationValidityPatch
+      summary: Actualizar intervalo de vigencia de una acreditación (PATCH)
+      description: |
+        Variante PATCH equivalente para actualizar el intervalo de vigencia de una acreditación activa.
+      tags: [certifications, employees]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/EmployeeIdPath"
+        - $ref: "#/components/parameters/AccreditationIdPath"
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEmployeeCertificationValidityRequest"
+      responses:
+        "200":
+          description: Vigencia actualizada exitosamente.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+            Idempotency-Replayed:
+              $ref: "#/components/headers/Idempotency-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmployeeCertificationResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          $ref: "#/components/responses/EmployeeCertificationNotFound"
+        "409":
+          $ref: "#/components/responses/EmployeeCertificationConflict"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+  /employees/{employeeId}/certifications/{accreditationId}/revoke:
+    post:
+      operationId: revokeEmployeeCertification
+      summary: Revocar una acreditación de colaborador
+      description: |
+        Revoca una acreditación activa indicando motivo obligatorio no vacío.
+        Transiciona el estado administrativo a REVOKED registrando auditoría completa y congelando el registro.
+        No borra el registro ni turnos publicados previamente; la regularización de compromisos se aborda en Entrega 2.4.
+        Coordina con el candado de planificación operativa.
+        **Actor:** Requiere rol `ADMINISTRADOR`.
+      tags: [certifications, employees]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/EmployeeIdPath"
+        - $ref: "#/components/parameters/AccreditationIdPath"
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RevokeEmployeeCertificationRequest"
+      responses:
+        "200":
+          description: Acreditación revocada exitosamente.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+            Idempotency-Replayed:
+              $ref: "#/components/headers/Idempotency-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmployeeCertificationResponse"
+        "400":
+          $ref: "#/components/responses/I21ValidationFailed"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          $ref: "#/components/responses/EmployeeCertificationNotFound"
+        "409":
+          $ref: "#/components/responses/EmployeeCertificationConflict"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+  /my/certifications:
+    get:
+      operationId: getMyCertifications
+      summary: Consultar las acreditaciones del propio usuario autenticado
+      description: |
+        Devuelve la lista cronológica de acreditaciones del colaborador vinculado a la cuenta del usuario autenticado.
+        Si el usuario no está vinculado a un colaborador en la organización, responde `400 EMPLOYEE_LINK_REQUIRED`.
+        **Actor:** Cualquier usuario con colaborador vinculado (típicamente `COLABORADOR`).
+      tags: [certifications]
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Acreditaciones obtenidas exitosamente.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EmployeeCertificationResponse"
+        "400":
+          $ref: "#/components/responses/EmployeeLinkRequired"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+  # -- COMPLIANCE & PENDING REGULARIZATIONS (Bloque 2 - Entrega 2.4) ----------
+  /compliance/pending-regularizations:
+    get:
+      operationId: getPendingRegularizations
+      summary: Consultar compromisos oficiales publicados pendientes de regularización
+      description: |
+        Audita dinámicamente los compromisos oficiales publicados vigentes (`schedule_publications`)
+        que presentan deficiencias de certificaciones obligatorias por puesto tras mutaciones administrativas.
+
+        **Comportamiento operativo:**
+        - Turnos en curso (`isStarted=true`): no pueden cancelarse ni modificarse (RN-031); se informan con fines de auditoría (`INFORMATIVE_AUDIT_STARTED_SHIFT`).
+        - Turnos futuros (`isStarted=false`): requieren regularización mediante sustitución del colaborador o renovación de acreditación (`SUBSTITUTION_OR_RENEWAL_REQUIRED`).
+        - Resolución dinámica: las incidencias se resuelven y desaparecen automáticamente al renovar la acreditación o publicar una nueva revisión del cuadrante, sin mutar instantáneas históricas.
+
+        **Privacidad y control de acceso:**
+        - `ADMINISTRADOR`: audita compromisos en toda la organización.
+        - `SUPERVISOR`: restringido exclusivamente a turnos de sus sedes asignadas (`supervisor_site_scopes`).
+        - `COLABORADOR`: denegado (`403 ACCESS_DENIED`).
+      tags: [compliance]
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Listado de compromisos pendientes de regularización obtenido con éxito.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PendingRegularizationsResponse"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
   # -- EMPLOYEES (HU-07) -----------------------------------------------------
   /employees:
     get:
@@ -2188,6 +3747,1460 @@ paths:
         "503":
           $ref: "#/components/responses/I22ServiceUnavailable"
 
+  # -- ATTENDANCE & REAL INTRA-JOURNEY BREAKS (Bloque 3 - Entrega 3.3) --------
+  /attendance/break-in:
+    post:
+      operationId: breakIn
+      summary: Iniciar pausa intrajornada real
+      description: |
+        Registra el inicio de una pausa intrajornada vinculada a la jornada abierta propia del colaborador.
+        Conserva el instante UTC exacto del servidor y captura un snapshot inmutable de la computabilidad
+        autorizada en el catálogo. Exige que el tipo de pausa esté activo en la organización y que no exista
+        otra pausa abierta en la misma jornada.
+
+        **Idempotencia:** Requiere cabecera `Idempotency-Key` (UUID v4).
+        **Actor:** Requiere rol `COLABORADOR` con colaborador vinculado.
+      tags: [attendance]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BreakInRequest"
+      responses:
+        "201":
+          description: Pausa intrajornada iniciada exitosamente.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceBreakResponse"
+        "400":
+          description: Petición inválida o tipo de pausa inactivo.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          description: Jornada no encontrada o no pertenece al colaborador.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: Ya existe una pausa activa en curso o conflicto de clave de idempotencia.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/OpenBreakProblemDetail"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+  /attendance/break-out:
+    post:
+      operationId: breakOut
+      summary: Finalizar pausa intrajornada real
+      description: |
+        Registra el fin de una pausa intrajornada activa propia.
+        Exige identificar de forma unívoca la jornada y la pausa concretas junto con su versión
+        de control de concurrencia optimista, garantizando que solicitudes tardías no afecten otras pausas.
+        Desactivar el tipo de pausa con posterioridad al inicio no impide finalizarla.
+
+        **Idempotencia:** Requiere cabecera `Idempotency-Key` (UUID v4).
+        **Actor:** Requiere rol `COLABORADOR` con colaborador vinculado.
+      tags: [attendance]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BreakOutRequest"
+      responses:
+        "200":
+          description: Pausa intrajornada finalizada exitosamente.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceBreakResponse"
+        "400":
+          description: Petición inválida o identificadores faltantes.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          description: Jornada o pausa no encontrada.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: Pausa ya cerrada, conflicto de concurrencia o jornada ya cerrada.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "422":
+          description: Incoherencia cronológica (hora de fin anterior a hora de inicio).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+  /attendance/clock-out:
+    post:
+      operationId: clockOut
+      summary: Registrar salida oficial de jornada (Clock-Out)
+      description: |
+        Cierra la jornada de asistencia abierta del colaborador autenticado.
+        Si existe una pausa intrajornada abierta y no se solicita su cierre explícito (`closeOpenBreak != true`),
+        la petición se rechaza con HTTP `409 Conflict` (`OPEN_BREAK_EXISTS`) devolviendo los identificadores
+        de la pausa activa.
+        
+        Si se envía `closeOpenBreak: true` junto con los identificadores y versiones esperadas,
+        cierra atómicamente la pausa activa y la jornada con el mismo instante exacto del servidor.
+
+        **Idempotencia:** Requiere cabecera `Idempotency-Key` (UUID v4).
+        **Actor:** Requiere rol `COLABORADOR` con colaborador vinculado.
+      tags: [attendance]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClockOutRequest"
+      responses:
+        "200":
+          description: Salida registrada exitosamente.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceRecordResponse"
+        "400":
+          description: Petición inválida o identificador de jornada faltante.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          description: Jornada o pausa no encontrada.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: Pausa activa en curso (`OPEN_BREAK_EXISTS`) o jornada ya cerrada.
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/OpenBreakProblemDetail"
+                  - $ref: "#/components/schemas/ProblemDetail"
+        "422":
+          description: Incoherencia cronológica (salida anterior a entrada o inicio de pausa).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+  /attendance/my/status:
+    get:
+      operationId: getMyAttendanceStatus
+      summary: Consultar estado actual de jornada y pausa de asistencia
+      description: |
+        Devuelve el estado de asistencia del colaborador autenticado para la jornada de hoy,
+        incluyendo el registro de jornada activo (`activeRecord`) y la pausa activa en curso (`activeBreak`)
+        si existe.
+      tags: [attendance]
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Estado actual de asistencia del colaborador.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceStatusResponse"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "503":
+          $ref: "#/components/responses/I21ServiceUnavailable"
+
+  # -- ATTENDANCE CORRECTIONS & AUDITED REPORTS (Bloque 3 - Entrega 3.4) -----
+  /attendance/correction-requests:
+    post:
+      operationId: createAttendanceCorrectionRequest
+      summary: Solicitar revisión o corrección de marcación o pausa
+      description: |
+        Permite a un colaborador solicitar la revisión formal de una marcación (entrada, salida)
+        o pausa intrajornada (agregar omitida, corregir inicio/fin o anular errónea).
+        Resuelve computabilidad en backend e impide peticiones duplicadas.
+      tags: [attendance]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAttendanceCorrectionRequest"
+      responses:
+        "201":
+          description: Solicitud de corrección registrada exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceCorrectionRequestResponse"
+        "400":
+          $ref: "#/components/responses/I21BadRequest"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "409":
+          description: Ya existe una solicitud pendiente para esta marcación o pausa.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "422":
+          description: Incoherencia en límites temporales de pausa (fuera de límites de jornada o solapamiento).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+    get:
+      operationId: getOrganizationCorrectionRequests
+      summary: Consultar solicitudes de corrección de la organización
+      description: |
+        Consulta administrativa y de supervisión de solicitudes de corrección con filtros opcionales por colaborador y estado.
+      tags: [attendance]
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: employeeId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [PENDIENTE, REVISADA, RECHAZADA, APLICADA]
+      responses:
+        "200":
+          description: Lista de solicitudes de corrección organizacionales.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AttendanceCorrectionRequestResponse"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+
+  /attendance/my/correction-requests:
+    get:
+      operationId: getMyAttendanceCorrectionRequests
+      summary: Consultar solicitudes de corrección propias
+      description: |
+        Permite al colaborador autenticado consultar el estado de sus solicitudes de corrección.
+      tags: [attendance]
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Lista de solicitudes propias.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AttendanceCorrectionRequestResponse"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+
+  /attendance/correction-requests/{id}/review:
+    post:
+      operationId: reviewAttendanceCorrectionRequest
+      summary: Marcar solicitud de corrección como revisada
+      description: |
+        Registra la revisión formal por parte de un supervisor o administrador sin mutar automáticamente los registros de jornada.
+      tags: [attendance]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comment:
+                  type: string
+                  maxLength: 500
+      responses:
+        "200":
+          description: Solicitud marcada como revisada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceCorrectionRequestResponse"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          $ref: "#/components/responses/I21NotFound"
+        "409":
+          description: Conflicto de estado o modificación concurrente.
+
+  /attendance/correction-requests/{id}/reject:
+    post:
+      operationId: rejectAttendanceCorrectionRequest
+      summary: Marcar solicitud de corrección como rechazada
+      description: |
+        Rechaza formalmente la solicitud de corrección indicando motivo.
+      tags: [attendance]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comment:
+                  type: string
+                  maxLength: 500
+      responses:
+        "200":
+          description: Solicitud marcada como rechazada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceCorrectionRequestResponse"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          $ref: "#/components/responses/I21NotFound"
+
+  /attendance/correction-requests/{id}/apply:
+    post:
+      operationId: applyAttendanceCorrection
+      summary: Aplicar formalmente una corrección sobre jornada o pausa
+      description: |
+        Aplica los cambios autorizados sobre la jornada o pausa de asistencia.
+        Valida que el solicitante no sea el mismo que aplica la corrección,
+        verifica versiones de control de concurrencia optimista y revalida los límites
+        e invariantes temporales contra la base de datos real.
+      tags: [attendance]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyAttendanceCorrection"
+      responses:
+        "200":
+          description: Corrección aplicada exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceCorrectionApplicationResponse"
+        "400":
+          $ref: "#/components/responses/I21BadRequest"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          $ref: "#/components/responses/I21NotFound"
+        "409":
+          description: Conflicto de versión optimista en jornada, solicitud o pausa.
+        "422":
+          description: Pausa fuera de los límites de la jornada o solapamiento detectado.
+
+  /attendance/records/{id}:
+    get:
+      operationId: getAttendanceRecordById
+      summary: Consultar jornada individual autorizada por ID con sus pausas y versiones optimistas
+      tags: [attendance]
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Registro de jornada obtenido con sus pausas y versiones.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceRecord"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          $ref: "#/components/responses/I21NotFound"
+
+  /attendance/records/{id}/corrections:
+    get:
+      operationId: getRecordCorrectionHistory
+      summary: Consultar historial inmutable de correcciones de una jornada
+      tags: [attendance]
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Historial inmutable de auditoría.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AttendanceRecordCorrectionLogResponse"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+        "404":
+          $ref: "#/components/responses/I21NotFound"
+
+  /attendance/reports/hours:
+    get:
+      operationId: getAttendanceHoursReport
+      summary: Generar reporte operativo de horas de asistencia
+      description: |
+        Reporte operativo con desglose de tiempo bruto, pausas computables, pausas no computables y tiempo neto.
+      tags: [attendance]
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: startDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: employeeId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Reporte operativo de horas generado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceHoursReportResponse"
+        "400":
+          $ref: "#/components/responses/I21BadRequest"
+        "401":
+          $ref: "#/components/responses/I21SessionRequired"
+        "403":
+          $ref: "#/components/responses/I21AccessDeniedOrCsrf"
+
+  # -- VACACIONES Y BOLSAS DE SALDO (Bloque 4) --------------------------------
+  /me/vacation-balance:
+    get:
+      operationId: getMyVacationBalance
+      tags: [Vacaciones]
+      summary: Consultar saldo de vacaciones del colaborador autenticado
+      description: |
+        Devuelve el saldo de vacaciones (asignado, consumido, pendiente y disponible)
+        para el colaborador autenticado en el año indicado o en el año actual de la organización.
+      parameters:
+        - name: year
+          in: query
+          required: false
+          description: Año del ejercicio a consultar (2000-2100). Si se omite, se usa el año actual del tenant.
+          schema:
+            type: integer
+            example: 2026
+      responses:
+        "200":
+          description: Saldo de vacaciones obtenido exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VacationBalanceResponse"
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+        "403":
+          description: Acceso denegado o usuario no vinculado a colaborador.
+        "404":
+          description: Bolsa de vacaciones no encontrada para el período.
+
+  /employees/{employeeId}/vacation-balance:
+    get:
+      operationId: getEmployeeVacationBalance
+      tags: [Vacaciones]
+      summary: Consultar saldo de vacaciones de un colaborador por año
+      description: |
+        Permite a Administradores (global) o Supervisores (sedes autorizadas) consultar
+        el saldo de vacaciones de un colaborador específico.
+      parameters:
+        - name: employeeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: year
+          in: query
+          required: false
+          schema:
+            type: integer
+            example: 2026
+      responses:
+        "200":
+          description: Saldo de vacaciones del colaborador.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VacationBalanceResponse"
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+        "403":
+          description: Acceso denegado.
+        "404":
+          description: Colaborador o bolsa de vacaciones no encontrada.
+
+    post:
+      operationId: manageEmployeeVacationBalance
+      tags: [Vacaciones]
+      summary: Asignar o ajustar administrativamente la bolsa anual de vacaciones
+      description: |
+        Permite exclusivamente a Administradores crear la bolsa anual inicial o ajustar el total
+        de días asignados. Requiere cabecera `Idempotency-Key`.
+      parameters:
+        - name: employeeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ManageVacationBalanceRequest"
+      responses:
+        "200":
+          description: Bolsa asignada o ajustada exitosamente.
+          headers:
+            Idempotency-Replayed:
+              $ref: "#/components/headers/Idempotency-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VacationBalanceResponse"
+        "400":
+          description: Clave de idempotencia inválida o saldo insuficiente.
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+        "403":
+          description: Acceso denegado (solo Administrador).
+        "404":
+          description: Colaborador o bolsa no encontrada.
+        "409":
+          description: Conflicto de bolsa duplicada o clave de idempotencia reutilizada.
+        "422":
+          description: Parámetros inválidos (año fuera de rango, días negativos, motivo ausente).
+
+  /employees/{employeeId}/vacation-balance/transactions:
+    get:
+      operationId: getEmployeeVacationTransactions
+      tags: [Vacaciones]
+      summary: Consultar historial de movimientos en el libro mayor de vacaciones
+      description: |
+        Devuelve el libro mayor inmutable de movimientos de vacaciones de un colaborador
+        para auditoría y trazabilidad forense.
+      parameters:
+        - name: employeeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: year
+          in: query
+          required: false
+          schema:
+            type: integer
+            example: 2026
+      responses:
+        "200":
+          description: Movimientos históricos del libro mayor.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VacationTransactionResponse"
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+        "403":
+          description: Acceso denegado.
+        "404":
+          description: Colaborador no encontrado.
+
+  # -- SHIFT DROPS (BLOQUE 5 / V41) -------------------------------------------
+
+  /shift-drops:
+    post:
+      operationId: createShiftDropRequest
+      tags: [shift-drops]
+      summary: Solicitar cesión unilateral de turno publicado a la bolsa de cobertura
+      description: |
+        El colaborador titular solicita liberar un turno publicado propio. El turno permanece
+        bajo su responsabilidad activa hasta que un voluntario se postule y la supervisión lo apruebe.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateShiftDropRequest"
+      responses:
+        "201":
+          description: Solicitud de cesión creada exitosamente en bolsa.
+          headers:
+            Location:
+              schema:
+                type: string
+                example: "/api/v1/shift-drops/f5e4d3c2-1111-2222-3333-444455556666"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftDropResponse"
+        "400":
+          description: Datos inválidos o turno no editable.
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+        "403":
+          description: Acceso denegado o usuario no vinculado a colaborador.
+        "404":
+          description: Turno publicado no encontrado.
+        "409":
+          description: Turno ya reservado en otra cesión o intercambio, o clave de idempotencia reutilizada.
+
+  /shift-drops/coverage-pool:
+    get:
+      operationId: getCoveragePoolShifts
+      tags: [shift-drops]
+      summary: Consultar turnos disponibles en la bolsa de cobertura
+      description: |
+        Lista los turnos en bolsa disponibles para cobertura por el colaborador autenticado.
+        Excluye turnos donde el colaborador ya es titular.
+      parameters:
+        - name: siteId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Lista de turnos en bolsa de cobertura.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ShiftDropResponse"
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+
+  /shift-drops/{dropId}/claims:
+    post:
+      operationId: applyToShiftDrop
+      tags: [shift-drops]
+      summary: Postularse como voluntario a un turno en la bolsa de cobertura
+      description: |
+        El colaborador se postula como voluntario. Ejecuta la validación preventiva de elegibilidad
+        (habilitación, descanso continuo y ausencia de solapamientos).
+      parameters:
+        - name: dropId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyShiftDropClaimRequest"
+      responses:
+        "201":
+          description: Postulación registrada exitosamente en estado PENDIENTE.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftDropClaimResponse"
+        "400":
+          description: Parámetros inválidos.
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+        "403":
+          description: Acceso denegado o vínculo de colaborador requerido.
+        "404":
+          description: Solicitud de cesión no encontrada.
+        "409":
+          description: Postulación duplicada o solicitud vencida.
+        "422":
+          description: Candidato no elegible (descanso mínimo, solapamiento o certificaciones faltantes).
+
+  /shift-drops/{dropId}/claims/{claimId}/cancel:
+    post:
+      operationId: cancelShiftDropClaim
+      tags: [shift-drops]
+      summary: Retirar postulación voluntaria propia
+      description: |
+        El colaborador candidato retira su postulación pendiente antes de la resolución del supervisor.
+      parameters:
+        - name: dropId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: claimId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+      responses:
+        "200":
+          description: Postulación cancelada exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftDropClaimResponse"
+        "400":
+          description: Estado no cancelable.
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+        "403":
+          description: La postulación pertenece a otro colaborador.
+        "404":
+          description: Postulación o cesión no encontrada.
+
+  /shift-drops/{dropId}/withdraw:
+    post:
+      operationId: withdrawShiftDropRequest
+      tags: [shift-drops]
+      summary: Retirar solicitud de cesión propia por el titular
+      description: |
+        El colaborador titular retira su solicitud antes de ser aprobada, descartando postulaciones
+        pendientes y liberando la reserva de planificación.
+      parameters:
+        - name: dropId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WithdrawShiftDropRequest"
+      responses:
+        "200":
+          description: Solicitud de cesión retirada exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftDropResponse"
+        "400":
+          description: Estado inválido para retiro.
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+        "403":
+          description: Solo el titular original puede retirar la cesión.
+        "404":
+          description: Solicitud de cesión no encontrada.
+
+  /shift-drops/my-drops:
+    get:
+      operationId: getMyShiftDrops
+      tags: [shift-drops]
+      summary: Consultar solicitudes de cesión creadas por el colaborador autenticado
+      description: Devuelve el historial de cesiones solicitadas por el titular en sesión.
+      responses:
+        "200":
+          description: Lista de solicitudes de cesión propias.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ShiftDropResponse"
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+        "403":
+          description: Vínculo de colaborador requerido.
+
+  /shift-drops/my-claims:
+    get:
+      operationId: getMyShiftClaims
+      tags: [shift-drops]
+      summary: Consultar postulaciones realizadas por el colaborador autenticado
+      description: Devuelve el historial de postulaciones realizadas por el candidato en sesión.
+      responses:
+        "200":
+          description: Lista de postulaciones propias.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ShiftDropClaimResponse"
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+        "403":
+          description: Vínculo de colaborador requerido.
+
+  /shift-drops/supervisor:
+    get:
+      operationId: getSupervisorShiftDrops
+      tags: [shift-drops]
+      summary: Bandeja de supervisión de cesiones y coberturas en sedes autorizadas
+      description: |
+        Lista solicitudes de cesión para supervisores filtradas estrictamente por su alcance de sedes autorizadas,
+        o corporativas para administradores.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [DISPONIBLE_EN_BOLSA, APROBADA, RECHAZADA, RETIRADA, VENCIDA]
+      responses:
+        "200":
+          description: Solicitudes de cesión en la bandeja de supervisión.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ShiftDropResponse"
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+        "403":
+          description: Solo supervisores o administradores.
+
+  /shift-drops/{dropId}:
+    get:
+      operationId: getShiftDropDetail
+      tags: [shift-drops]
+      summary: Consultar detalle completo de una solicitud de cesión
+      description: |
+        Devuelve la solicitud, sus postulaciones registradas y los eventos de auditoría.
+        Aplica privacidad para colaboradores candidatos no titulares.
+      parameters:
+        - name: dropId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Detalle de la cesión.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftDropDetailResponse"
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+        "403":
+          description: Acceso denegado fuera de alcance.
+        "404":
+          description: Solicitud no encontrada.
+
+  /shift-drops/{dropId}/preview-approval:
+    post:
+      operationId: previewShiftDropApproval
+      tags: [shift-drops]
+      summary: Previsualizar aprobación determinista de una postulación
+      description: |
+        Ejecuta la validación en caliente del cuadrante completo y genera la huella criptográfica SHA-256
+        junto con errores bloqueantes y advertencias operativas.
+      parameters:
+        - name: dropId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreviewShiftDropApprovalRequest"
+      responses:
+        "200":
+          description: Resultado de la previsualización y huella de validación.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftDropApprovalPreviewResponse"
+        "400":
+          description: Solicitud o parámetros inválidos.
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+        "403":
+          description: Acceso denegado o sede no autorizada.
+        "404":
+          description: Solicitud o postulación no encontrada.
+
+  /shift-drops/{dropId}/approve:
+    post:
+      operationId: approveShiftDropClaim
+      tags: [shift-drops]
+      summary: Confirmar aprobación atómica de cobertura y reasignación oficial
+      description: |
+        Bajo candado exclusivo de planificación, re-valida condiciones, emite nueva publicación oficial
+        conservando pausas planificadas, reasigna el turno, descarta postulaciones competidoras y
+        libera la reserva de planificación.
+      parameters:
+        - name: dropId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApproveShiftDropClaimRequest"
+      responses:
+        "200":
+          description: Aprobación completada y nueva publicación oficial emitida.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftDropApprovalResponse"
+        "400":
+          description: Campos requeridos faltantes.
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+        "403":
+          description: Acceso denegado o auto-aprobación prohibida.
+        "404":
+          description: Solicitud o postulación no encontrada.
+        "409":
+          description: Conflicto de versión, huella de validación desfasada o concurrencia.
+        "422":
+          description: Bloqueado por errores de validación laboral o advertencias no reconocidas.
+
+  /shift-drops/{dropId}/reject:
+    post:
+      operationId: rejectShiftDropRequest
+      tags: [shift-drops]
+      summary: Rechazar integralmente la solicitud de cesión
+      description: |
+        El supervisor deniega la cesión del turno. El titular conserva la responsabilidad íntegra,
+        se descartan las postulaciones y se libera la reserva.
+      parameters:
+        - name: dropId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectShiftDropRequest"
+      responses:
+        "200":
+          description: Solicitud rechazada exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftDropResponse"
+        "400":
+          description: Acción inválida.
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+        "403":
+          description: Acceso denegado o auto-resolución prohibida.
+        "404":
+          description: Solicitud no encontrada.
+        "409":
+          description: Conflicto de versión concurrente.
+
+  /shift-drops/{dropId}/claims/{claimId}/reject:
+    post:
+      operationId: rejectShiftDropClaim
+      tags: [shift-drops]
+      summary: Rechazar postulación de un colaborador candidato específico
+      description: |
+        Rechaza individualmente la postulación de un candidato. La cesión continúa abierta en bolsa
+        para evaluar a otros postulantes.
+      parameters:
+        - name: dropId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: claimId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+        - $ref: "#/components/parameters/CsrfTokenHeader"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectShiftDropClaimRequest"
+      responses:
+        "200":
+          description: Postulación rechazada exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftDropClaimResponse"
+        "400":
+          description: Acción inválida.
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+        "403":
+          description: Acceso denegado.
+        "404":
+          description: Postulación no encontrada.
+        "409":
+          description: Conflicto de versión concurrente.
+
+  # -- STAFFING COVERAGE -----------------------------------------------------
+  /schedules/staffing-requirements:
+    get:
+      tags: [staffing-coverage]
+      summary: Listar requisitos de dotación de personal
+      responses:
+        "200":
+          description: Lista de requisitos de dotación.
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+    post:
+      tags: [staffing-coverage]
+      summary: Crear requisito de dotación de personal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStaffingRequirementRequest"
+      responses:
+        "201":
+          description: Requisito creado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffingRequirementResponse"
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+
+  /schedules/staffing-requirements/{id}:
+    put:
+      tags: [staffing-coverage]
+      summary: Actualizar requisito de dotación de personal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStaffingRequirementRequest"
+      responses:
+        "200":
+          description: Requisito actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffingRequirementResponse"
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+    delete:
+      tags: [staffing-coverage]
+      summary: Eliminar requisito de dotación de personal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Requisito eliminado.
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+
+  /schedules/coverage:
+    get:
+      tags: [staffing-coverage]
+      summary: Evaluar cobertura operativa semanal
+      responses:
+        "200":
+          description: Reporte de cobertura operativa.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OperationalCoverageReportResponse"
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+
+  # -- SWAPS (I4) ------------------------------------------------------------
+  /me/swap-candidates:
+    get:
+      tags: [swaps]
+      summary: Consultar candidatos elegibles para intercambio de turno
+      responses:
+        "200":
+          description: Lista de candidatos elegibles.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SwapCandidateResponse"
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+
+  /me/swaps:
+    get:
+      tags: [swaps]
+      summary: Consultar mis solicitudes de intercambio
+      responses:
+        "200":
+          description: Lista de intercambios del colaborador.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SwapResponse"
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+
+  /swaps:
+    get:
+      tags: [swaps]
+      summary: Listar solicitudes de intercambio de la organización
+      responses:
+        "200":
+          description: Lista paginada o filtrada de intercambios.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SwapResponse"
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+    post:
+      tags: [swaps]
+      summary: Crear solicitud de intercambio de turno
+      responses:
+        "201":
+          description: Solicitud creada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwapResponse"
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+
+  /swaps/{id}:
+    get:
+      tags: [swaps]
+      summary: Obtener detalle de solicitud de intercambio
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Detalle de intercambio.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwapDetailResponse"
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+
+  /swaps/{id}/accept:
+    post:
+      tags: [swaps]
+      summary: Aceptar propuesta de intercambio (contraparte)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Propuesta aceptada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwapResponse"
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+
+  /swaps/{id}/reject:
+    post:
+      tags: [swaps]
+      summary: Rechazar propuesta de intercambio
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Propuesta rechazada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwapResponse"
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+
+  /swaps/{id}/cancel:
+    post:
+      tags: [swaps]
+      summary: Cancelar solicitud de intercambio
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Solicitud cancelada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwapResponse"
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+
+  /swaps/{id}/approval-preview:
+    post:
+      tags: [swaps]
+      summary: Previsualizar impacto de aprobación de intercambio
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Resultado de previsualización.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwapApprovalPreviewResponse"
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+
+  /swaps/{id}/approve:
+    post:
+      tags: [swaps]
+      summary: Aprobar intercambio atómicamente (supervisor/administrador)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Intercambio aprobado y aplicado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwapApprovalResponse"
+        "401":
+          $ref: "#/components/responses/SessionRequired"
+
 # ---------------------------------------------------------------------------
 # Components
 # ---------------------------------------------------------------------------
@@ -2282,6 +5295,39 @@ components:
         type: string
         format: uuid
         example: "550e8400-e29b-41d4-a716-446655440010"
+
+    CertificationIdPath:
+      name: certificationId
+      in: path
+      required: true
+      description: Identificador único opaco (UUID) de la certificación.
+      schema:
+        type: string
+        format: uuid
+        example: "550e8400-e29b-41d4-a716-446655440010"
+
+    AccreditationIdPath:
+      name: accreditationId
+      in: path
+      required: true
+      description: Identificador único opaco (UUID) de la acreditación de colaborador.
+      schema:
+        type: string
+        format: uuid
+        example: "550e8400-e29b-41d4-a716-446655440020"
+
+    CertificationActiveQuery:
+      name: active
+      in: query
+      required: false
+      description: |
+        Filtro por estado de activación de la certificación.
+        - Omitido: devuelve todas las certificaciones de la organización.
+        - `true`: solo certificaciones activas.
+        - `false`: solo certificaciones inactivas.
+      schema:
+        type: string
+        example: "true"
 
     PositionActiveQuery:
       name: active
@@ -2819,6 +5865,2135 @@ components:
             Versión esperada del registro (`lockVersion`) para control de concurrencia optimista.
           example: 0
 
+    # BREAK TYPES & PLANNED BREAKS (Bloque 3 - Entrega 3.1) -------------------
+    OrganizationBreakTypeResponse:
+      type: object
+      required:
+        - id
+        - code
+        - name
+        - isComputable
+        - reducesCoverageDefault
+        - isActive
+        - lockVersion
+        - createdAt
+        - updatedAt
+      description: Representación completa de un tipo operativo de pausa intrajornada.
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          example: "DESCANSO_PRINCIPAL"
+        name:
+          type: string
+          example: "Descanso Principal"
+        isComputable:
+          type: boolean
+          example: false
+        reducesCoverageDefault:
+          type: boolean
+          example: true
+        isActive:
+          type: boolean
+          example: true
+        lockVersion:
+          type: integer
+          format: int64
+          example: 0
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateOrganizationBreakTypeRequest:
+      type: object
+      required:
+        - code
+        - name
+      description: Datos para crear un nuevo tipo de pausa en la organización.
+      properties:
+        code:
+          type: string
+          pattern: "^[A-Z0-9-_]{2,32}$"
+          example: "DESCANSO_COMIDA"
+        name:
+          type: string
+          minLength: 2
+          maxLength: 100
+          example: "Descanso para Comida"
+        isComputable:
+          type: boolean
+          default: false
+        reducesCoverageDefault:
+          type: boolean
+          default: true
+
+    UpdateOrganizationBreakTypeRequest:
+      type: object
+      required:
+        - name
+        - isComputable
+        - reducesCoverageDefault
+        - expectedLockVersion
+      description: Datos para actualizar un tipo de pausa existente.
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 100
+          example: "Almuerzo Principal"
+        isComputable:
+          type: boolean
+          example: false
+        reducesCoverageDefault:
+          type: boolean
+          example: true
+        expectedLockVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          example: 0
+
+    ChangeOrganizationBreakTypeStatusRequest:
+      type: object
+      required:
+        - isActive
+        - expectedLockVersion
+      description: Datos para activar o desactivar un tipo de pausa.
+      properties:
+        isActive:
+          type: boolean
+          example: true
+        expectedLockVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          example: 0
+
+    PlannedBreakDto:
+      type: object
+      required:
+        - breakType
+        - breakStart
+        - breakEnd
+      description: Subintervalo de pausa planificada contenido en un turno.
+      properties:
+        id:
+          type: string
+          format: uuid
+        breakType:
+          type: string
+          example: "DESCANSO_PRINCIPAL"
+        breakStart:
+          type: string
+          format: date-time
+          example: "2026-11-10T12:00:00.000Z"
+        breakEnd:
+          type: string
+          format: date-time
+          example: "2026-11-10T12:30:00.000Z"
+        isComputable:
+          type: boolean
+          example: false
+        reducesCoverage:
+          type: boolean
+          example: true
+
+    DraftAssignmentItemResponse:
+      type: object
+      required:
+        - id
+        - employeeId
+        - positionId
+        - startsAt
+        - endsAt
+      description: Asignación de turno contenida en un borrador de horario.
+      properties:
+        id:
+          type: string
+          format: uuid
+        assignmentId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        baseRevisionId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+        positionId:
+          type: string
+          format: uuid
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        plannedBreaks:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlannedBreakDto"
+        origin:
+          type: string
+          description: Origen de la asignación en el borrador (MANUAL, ROTATION, TEMPLATE, COPIED).
+          example: "ROTATION"
+
+    PublishedShiftItemResponse:
+      type: object
+      required:
+        - assignmentId
+        - revisionId
+        - employeeId
+        - positionId
+        - startsAt
+        - endsAt
+      description: Turno publicado vigente.
+      properties:
+        assignmentId:
+          type: string
+          format: uuid
+        revisionId:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+        positionId:
+          type: string
+          format: uuid
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        plannedBreaks:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlannedBreakDto"
+        origin:
+          type: string
+          description: Origen de la asignación en el borrador (MANUAL, ROTATION, TEMPLATE, COPIED).
+          example: "ROTATION"
+
+    AddDraftAssignmentRequest:
+      type: object
+      required:
+        - employeeId
+        - positionId
+        - startsAt
+        - endsAt
+        - expectedDraftLockVersion
+      description: Datos para añadir un turno al borrador.
+      properties:
+        employeeId:
+          type: string
+          format: uuid
+        positionId:
+          type: string
+          format: uuid
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        expectedDraftLockVersion:
+          type: integer
+          format: int64
+          minimum: 0
+        plannedBreaks:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlannedBreakDto"
+        origin:
+          type: string
+          description: Origen de la asignación en el borrador (MANUAL, ROTATION, TEMPLATE, COPIED).
+          example: "ROTATION"
+
+    UpdateDraftAssignmentRequest:
+      type: object
+      required:
+        - employeeId
+        - positionId
+        - startsAt
+        - endsAt
+        - expectedDraftLockVersion
+      description: Datos para actualizar un turno en el borrador.
+      properties:
+        employeeId:
+          type: string
+          format: uuid
+        positionId:
+          type: string
+          format: uuid
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        expectedDraftLockVersion:
+          type: integer
+          format: int64
+          minimum: 0
+        plannedBreaks:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlannedBreakDto"
+        origin:
+          type: string
+          description: Origen de la asignación en el borrador (MANUAL, ROTATION, TEMPLATE, COPIED).
+          example: "ROTATION"
+
+    MyPublishedShiftItemResponse:
+      type: object
+      required:
+        - assignmentId
+        - startsAt
+        - endsAt
+        - durationMinutes
+        - positionName
+      description: Turno personal publicado para un colaborador con sus pausas planificadas.
+      properties:
+        assignmentId:
+          type: string
+          format: uuid
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        durationMinutes:
+          type: integer
+          example: 480
+        positionName:
+          type: string
+          example: "Cajero"
+        siteId:
+          type: string
+          format: uuid
+        siteName:
+          type: string
+          example: "Sede Centro"
+        plannedBreaks:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlannedBreakDto"
+        origin:
+          type: string
+          description: Origen de la asignación en el borrador (MANUAL, ROTATION, TEMPLATE, COPIED).
+          example: "ROTATION"
+
+    PlanningTemplateShiftBreakResponse:
+      type: object
+      required:
+        - id
+        - breakType
+        - startOffsetMinutes
+        - durationMinutes
+        - isComputable
+        - reducesCoverage
+      description: Pausa planificada recurrente en un turno de plantilla semanal.
+      properties:
+        id:
+          type: string
+          format: uuid
+        breakType:
+          type: string
+          example: "DESCANSO_PRINCIPAL"
+        startOffsetMinutes:
+          type: integer
+          example: 240
+        durationMinutes:
+          type: integer
+          example: 30
+        isComputable:
+          type: boolean
+          example: false
+        reducesCoverage:
+          type: boolean
+          example: true
+
+    CreatePlanningTemplateRequest:
+      type: object
+      required:
+        - siteId
+        - name
+        - sourceWeekStart
+      properties:
+        siteId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 2
+          maxLength: 100
+        description:
+          type:
+            - string
+            - "null"
+        sourceWeekStart:
+          type: string
+          format: date
+
+    PlanningTemplateHeaderResponse:
+      type: object
+      required:
+        - id
+        - organizationId
+        - siteId
+        - name
+        - shiftCount
+        - createdByUserId
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type:
+            - string
+            - "null"
+        sourcePublicationId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        shiftCount:
+          type: integer
+        createdByUserId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    PlanningTemplateShiftResponse:
+      type: object
+      required:
+        - id
+        - startDayOffset
+        - startTime
+        - endDayOffset
+        - endTime
+        - durationMinutes
+        - employeeId
+        - employeeDisplayName
+        - positionId
+        - positionName
+      properties:
+        id:
+          type: string
+          format: uuid
+        startDayOffset:
+          type: integer
+        startTime:
+          type: string
+        endDayOffset:
+          type: integer
+        endTime:
+          type: string
+        durationMinutes:
+          type: integer
+        employeeId:
+          type: string
+          format: uuid
+        employeeDisplayName:
+          type: string
+        positionId:
+          type: string
+          format: uuid
+        positionName:
+          type: string
+        breaks:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlanningTemplateShiftBreakResponse"
+
+    PlanningTemplateDetailResponse:
+      type: object
+      required:
+        - id
+        - organizationId
+        - siteId
+        - name
+        - shiftCount
+        - createdByUserId
+        - createdAt
+        - updatedAt
+        - shifts
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type:
+            - string
+            - "null"
+        sourcePublicationId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        shiftCount:
+          type: integer
+        createdByUserId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        shifts:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlanningTemplateShiftResponse"
+
+    CreateScheduleDraftRequest:
+      type: object
+      required:
+        - siteId
+        - weekStart
+      properties:
+        siteId:
+          type: string
+          format: uuid
+        weekStart:
+          type: string
+          format: date
+        initializeFromCurrentPublication:
+          type: boolean
+        copyFromPreviousWeek:
+          type: boolean
+        expectedSourcePublicationId:
+          type: string
+          format: uuid
+        templateId:
+          type: string
+          format: uuid
+
+    # PATRONES Y CICLOS ROTATIVOS (Bloque 6 - Entrega 6.3) ---------------------
+    RotationPatternDayBreakDto:
+      type: object
+      required:
+        - breakType
+        - startOffsetMinutes
+        - durationMinutes
+      properties:
+        id:
+          type: string
+          format: uuid
+        breakType:
+          type: string
+          example: "ALMUERZO"
+        startOffsetMinutes:
+          type: integer
+          minimum: 0
+          example: 240
+        durationMinutes:
+          type: integer
+          minimum: 1
+          example: 60
+        isComputable:
+          type: boolean
+          default: false
+        reducesCoverage:
+          type: boolean
+          default: true
+
+    RotationPatternDayDto:
+      type: object
+      required:
+        - dayIndex
+        - isWorkDay
+      properties:
+        id:
+          type: string
+          format: uuid
+        dayIndex:
+          type: integer
+          minimum: 0
+          example: 0
+        isWorkDay:
+          type: boolean
+          example: true
+        startTime:
+          type: string
+          format: partial-time
+          example: "08:00:00"
+        endDayOffset:
+          type: integer
+          enum: [0, 1]
+          default: 0
+          example: 0
+        endTime:
+          type: string
+          format: partial-time
+          example: "16:00:00"
+        durationMinutes:
+          type: integer
+          minimum: 0
+          example: 480
+        positionId:
+          type: string
+          format: uuid
+        breaks:
+          type: array
+          items:
+            $ref: "#/components/schemas/RotationPatternDayBreakDto"
+
+    CreateRotationPatternRequest:
+      type: object
+      required:
+        - name
+        - cycleLengthDays
+      properties:
+        siteId:
+          type: string
+          format: uuid
+          description: Identificador de sede o null para patrón corporativo multisede.
+        name:
+          type: string
+          example: "Ciclo 5x2 Fabril"
+        description:
+          type: string
+          example: "Secuencia semanal de 5 días de trabajo y 2 de descanso"
+        cycleLengthDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+          example: 7
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/RotationPatternDayDto"
+
+    UpdateRotationPatternRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: "Ciclo 5x2 Fabril Modificado"
+        description:
+          type: string
+        cycleLengthDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+        isActive:
+          type: boolean
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/RotationPatternDayDto"
+
+    RotationPatternResponse:
+      type: object
+      required:
+        - id
+        - name
+        - cycleLengthDays
+        - isActive
+        - createdByUserId
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+          example: "Ciclo 5x2 Fabril"
+        description:
+          type: string
+          nullable: true
+        cycleLengthDays:
+          type: integer
+          example: 7
+        isActive:
+          type: boolean
+          example: true
+        createdByUserId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/RotationPatternDayDto"
+
+    CreateRotationSubscriptionRequest:
+      type: object
+      required:
+        - siteId
+        - employeeId
+        - patternId
+        - anchorDate
+        - phaseOffsetDays
+        - validFrom
+      properties:
+        siteId:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+        patternId:
+          type: string
+          format: uuid
+        anchorDate:
+          type: string
+          format: date
+          example: "2026-11-16"
+        phaseOffsetDays:
+          type: integer
+          minimum: 0
+          example: 0
+        validFrom:
+          type: string
+          format: date
+          example: "2026-11-16"
+        validUntil:
+          type: string
+          format: date
+          nullable: true
+          example: "2027-11-15"
+        customPositionId:
+          type: string
+          format: uuid
+          nullable: true
+
+    RotationSubscriptionResponse:
+      type: object
+      required:
+        - id
+        - siteId
+        - employeeId
+        - patternId
+        - anchorDate
+        - phaseOffsetDays
+        - validFrom
+        - isActive
+        - createdByUserId
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+        patternId:
+          type: string
+          format: uuid
+        anchorDate:
+          type: string
+          format: date
+        phaseOffsetDays:
+          type: integer
+        validFrom:
+          type: string
+          format: date
+        validUntil:
+          type: string
+          format: date
+          nullable: true
+        customPositionId:
+          type: string
+          format: uuid
+          nullable: true
+        isActive:
+          type: boolean
+        createdByUserId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    PreviewRotationProjectionRequest:
+      type: object
+      properties:
+        draftId:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+          format: uuid
+        weekStart:
+          type: string
+          format: date
+          example: "2026-11-16"
+
+    RotationProjectedShiftDto:
+      type: object
+      required:
+        - employeeId
+        - positionId
+        - startsAt
+        - endsAt
+        - durationMinutes
+      properties:
+        employeeId:
+          type: string
+          format: uuid
+        positionId:
+          type: string
+          format: uuid
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        durationMinutes:
+          type: integer
+        plannedBreaks:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlannedBreakDto"
+
+    RotationPreservedShiftDto:
+      type: object
+      required:
+        - id
+        - employeeId
+        - positionId
+        - startsAt
+        - endsAt
+        - durationMinutes
+        - origin
+      properties:
+        id:
+          type: string
+          format: uuid
+        assignmentId:
+          type: string
+          format: uuid
+          nullable: true
+        employeeId:
+          type: string
+          format: uuid
+        positionId:
+          type: string
+          format: uuid
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        durationMinutes:
+          type: integer
+        origin:
+          type: string
+          example: "MANUAL"
+        plannedBreaks:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlannedBreakDto"
+
+    PreviewRotationProjectionResponse:
+      type: object
+      required:
+        - draftId
+        - siteId
+        - weekStart
+        - draftLockVersion
+        - previewFingerprintHex
+        - preservedCount
+        - projectedCount
+        - canApply
+      properties:
+        draftId:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+          format: uuid
+        weekStart:
+          type: string
+          format: date
+        draftLockVersion:
+          type: integer
+        previewFingerprintHex:
+          type: string
+          description: Huella criptográfica SHA-256 (64 hex) calculada sobre la propuesta canónica.
+          example: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        preservedCount:
+          type: integer
+          example: 1
+        projectedCount:
+          type: integer
+          example: 4
+        proposedShifts:
+          type: array
+          items:
+            $ref: "#/components/schemas/RotationProjectedShiftDto"
+        preservedShifts:
+          type: array
+          items:
+            $ref: "#/components/schemas/RotationPreservedShiftDto"
+        warnings:
+          type: array
+          items:
+            $ref: "#/components/schemas/ValidationWarningResponse"
+        blockingErrors:
+          type: array
+          items:
+            $ref: "#/components/schemas/ValidationBlockingErrorResponse"
+        canApply:
+          type: boolean
+          example: true
+
+    ApplyRotationProjectionRequest:
+      type: object
+      required:
+        - draftId
+        - expectedDraftLockVersion
+        - previewFingerprintHex
+      properties:
+        draftId:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+          format: uuid
+        weekStart:
+          type: string
+          format: date
+        expectedDraftLockVersion:
+          type: integer
+          example: 1
+        previewFingerprintHex:
+          type: string
+          example: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+    # ASSISTED SCHEDULE ASSIGNMENT (Bloque 7 - Entrega 7.3) ------------------
+    PreviewAssistedAssignmentRequest:
+      type: object
+      properties:
+        draftId:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+          format: uuid
+        weekStart:
+          type: string
+          format: date
+
+    PreviewAssistedAssignmentResponse:
+      type: object
+      required:
+        - draftId
+        - siteId
+        - weekStart
+        - draftLockVersion
+        - previewFingerprintHex
+        - preservedExistingCount
+        - newlyAssignedCount
+        - proposedAssignments
+        - report
+        - canApply
+      properties:
+        draftId:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+          format: uuid
+        weekStart:
+          type: string
+          format: date
+        draftLockVersion:
+          type: integer
+          example: 2
+        previewFingerprintHex:
+          type: string
+          description: Huella criptográfica SHA-256 canónica de la propuesta calculada.
+          example: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        preservedExistingCount:
+          type: integer
+          example: 3
+        newlyAssignedCount:
+          type: integer
+          example: 2
+        proposedAssignments:
+          type: array
+          items:
+            $ref: "#/components/schemas/DraftAssignmentItemResponse"
+        report:
+          type: object
+          description: Reporte estructurado de cobertura tramo a tramo con motivos de descarte.
+        warnings:
+          type: array
+          items:
+            $ref: "#/components/schemas/ValidationWarningResponse"
+        blockingErrors:
+          type: array
+          items:
+            $ref: "#/components/schemas/ValidationBlockingErrorResponse"
+        canApply:
+          type: boolean
+          example: true
+
+    ApplyAssistedAssignmentRequest:
+      type: object
+      required:
+        - draftId
+        - expectedDraftLockVersion
+        - previewFingerprintHex
+      properties:
+        draftId:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+          format: uuid
+        weekStart:
+          type: string
+          format: date
+        expectedDraftLockVersion:
+          type: integer
+          example: 2
+        previewFingerprintHex:
+          type: string
+          example: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+    # ATTENDANCE & REAL INTRA-JOURNEY BREAKS (Bloque 3 - Entrega 3.3) ----------
+    BreakInRequest:
+      type: object
+      required:
+        - attendanceRecordId
+        - breakType
+      description: Datos para iniciar una pausa intrajornada real.
+      properties:
+        attendanceRecordId:
+          type: string
+          format: uuid
+          description: Identificador de la jornada abierta vinculada.
+        breakType:
+          type: string
+          description: Código del tipo de pausa configurado en la organización.
+          example: "ALMUERZO"
+
+    BreakOutRequest:
+      type: object
+      required:
+        - attendanceRecordId
+        - attendanceBreakId
+      description: Datos para finalizar una pausa intrajornada real.
+      properties:
+        attendanceRecordId:
+          type: string
+          format: uuid
+          description: Identificador de la jornada abierta vinculada.
+        attendanceBreakId:
+          type: string
+          format: uuid
+          description: Identificador de la pausa activa que se desea finalizar.
+        expectedBreakLockVersion:
+          type:
+            - integer
+            - "null"
+          format: int64
+          minimum: 0
+          description: Versión esperada de control de concurrencia optimista de la pausa.
+          example: 0
+
+    ClockOutRequest:
+      type: object
+      required:
+        - attendanceRecordId
+      description: |
+        Datos para registrar la salida de una jornada de asistencia.
+        Para una salida normal, solo se requiere `attendanceRecordId`.
+        Si existe una pausa abierta y se envía `closeOpenBreak: true`, son obligatorios:
+        `attendanceRecordId`, `attendanceBreakId`, `expectedRecordLockVersion` y `expectedBreakLockVersion`.
+      properties:
+        attendanceRecordId:
+          type: string
+          format: uuid
+          description: Identificador de la jornada abierta que se pretende cerrar.
+        expectedRecordLockVersion:
+          type:
+            - integer
+            - "null"
+          format: int64
+          minimum: 0
+          description: Versión esperada de concurrencia de la jornada. Obligatorio si closeOpenBreak es true.
+        closeOpenBreak:
+          type:
+            - boolean
+            - "null"
+          description: Confirmación de acción compuesta "Finalizar pausa y marcar salida ahora".
+          default: false
+        attendanceBreakId:
+          type:
+            - string
+            - "null"
+          format: uuid
+          description: Identificador de la pausa activa a cerrar conjuntamente. Obligatorio si closeOpenBreak es true.
+        expectedBreakLockVersion:
+          type:
+            - integer
+            - "null"
+          format: int64
+          minimum: 0
+          description: Versión esperada de concurrencia de la pausa activa. Obligatorio si closeOpenBreak es true.
+
+    AttendanceBreakResponse:
+      type: object
+      required:
+        - id
+        - attendanceRecordId
+        - employeeId
+        - breakType
+        - breakInAt
+        - isComputable
+        - isCancelled
+        - isCorrected
+        - lockVersion
+        - createdAt
+        - updatedAt
+      description: Representación de una pausa intrajornada real registrada.
+      properties:
+        id:
+          type: string
+          format: uuid
+        attendanceRecordId:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+        breakType:
+          type: string
+          example: "ALMUERZO"
+        breakInAt:
+          type: string
+          format: date-time
+          description: Instante UTC exacto de inicio de la pausa registrado por el servidor.
+        breakOutAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Instante UTC exacto de fin de pausa; null si sigue abierta.
+        isComputable:
+          type: boolean
+          description: Snapshot inmutable de computabilidad capturado al iniciar la pausa.
+          example: true
+        durationMinutes:
+          type:
+            - integer
+            - "null"
+          description: Duración real en minutos; null si la pausa sigue abierta.
+          example: 30
+        isCancelled:
+          type: boolean
+          example: false
+        isCorrected:
+          type: boolean
+          example: false
+        lockVersion:
+          type: integer
+          format: int64
+          example: 0
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    AttendanceRecordResponse:
+      type: object
+      required:
+        - id
+        - employeeId
+        - clockInAt
+        - status
+        - createdAt
+        - updatedAt
+      description: Registro oficial de jornada de asistencia física.
+      properties:
+        id:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+        clockInAt:
+          type: string
+          format: date-time
+        clockOutAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+        status:
+          type: string
+          enum: [ABIERTA, CERRADA]
+          example: "ABIERTA"
+        breaks:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttendanceBreakResponse"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    AttendanceStatusResponse:
+      type: object
+      required:
+        - status
+      description: Vista consolidada del estado actual de asistencia de un colaborador.
+      properties:
+        status:
+          type: string
+          enum: [SIN_JORNADA, ABIERTA, CERRADA]
+          example: "ABIERTA"
+        activeRecord:
+          $ref: "#/components/schemas/AttendanceRecordResponse"
+        activeBreak:
+          $ref: "#/components/schemas/AttendanceBreakResponse"
+        todaySummary:
+          type:
+            - object
+            - "null"
+
+    OpenBreakProblemDetail:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - detail
+        - code
+        - requestId
+        - openBreakId
+        - openBreakType
+        - openBreakInAt
+        - openBreakLockVersion
+      description: Detalle de error RFC 9457 emitido al intentar marcar salida con una pausa abierta.
+      properties:
+        type:
+          type: string
+          example: "/problems/open-break-exists"
+        title:
+          type: string
+          example: "Pausa activa en curso"
+        status:
+          type: integer
+          example: 409
+        detail:
+          type: string
+          example: "No se puede registrar la salida porque existe una pausa abierta (ALMUERZO)."
+        instance:
+          type: string
+          example: "/api/v1/attendance/clock-out"
+        code:
+          type: string
+          example: "OPEN_BREAK_EXISTS"
+        requestId:
+          type: string
+          format: uuid
+        errors:
+          type: array
+          items:
+            type: object
+        openBreakId:
+          type: string
+          format: uuid
+          description: Identificador de la pausa intrajornada activa.
+        openBreakType:
+          type: string
+          description: Código del tipo de la pausa activa.
+          example: "ALMUERZO"
+        openBreakInAt:
+          type: string
+          format: date-time
+          description: Instante UTC exacto en que se inició la pausa.
+        openBreakLockVersion:
+          type: integer
+          format: int64
+          description: Versión de concurrencia optimista de la pausa activa.
+          example: 0
+
+    CreateAttendanceCorrectionRequest:
+      type: object
+      required:
+        - attendanceRecordId
+        - targetField
+        - reason
+      properties:
+        attendanceRecordId:
+          type: string
+          format: uuid
+        targetField:
+          type: string
+          enum: [ENTRADA, SALIDA, PAUSA_AGREGAR, PAUSA_INICIO, PAUSA_FIN, PAUSA_ANULAR]
+        proposedDateTime:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+        attendanceBreakId:
+          type: string
+          format: uuid
+        breakType:
+          type: string
+        proposedBreakEnd:
+          type: string
+          format: date-time
+
+    ApplyAttendanceCorrection:
+      type: object
+      required:
+        - targetField
+        - reason
+        - expectedRecordLockVersion
+        - expectedRequestLockVersion
+      properties:
+        targetField:
+          type: string
+          enum: [ENTRADA, SALIDA, PAUSA_AGREGAR, PAUSA_INICIO, PAUSA_FIN, PAUSA_ANULAR]
+        newInstant:
+          type:
+            - string
+            - "null"
+          format: date-time
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+        expectedRecordLockVersion:
+          type: integer
+          format: int64
+        expectedRequestLockVersion:
+          type: integer
+          format: int64
+        attendanceBreakId:
+          type: string
+          format: uuid
+        expectedBreakLockVersion:
+          type:
+            - integer
+            - "null"
+          format: int64
+          description: |
+            Versión de control de concurrencia optimista de la pausa. Obligatoria para PAUSA_INICIO, PAUSA_FIN y PAUSA_ANULAR.
+        newBreakEnd:
+          type:
+            - string
+            - "null"
+          format: date-time
+        breakType:
+          type: string
+
+    AttendanceCorrectionRequestResponse:
+      type: object
+      required:
+        - id
+        - attendanceRecordId
+        - employeeId
+        - targetField
+        - reason
+        - status
+        - lockVersion
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        attendanceRecordId:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+        employeeCode:
+          type: string
+        employeeDisplayName:
+          type: string
+        targetField:
+          type: string
+          enum: [ENTRADA, SALIDA, PAUSA_AGREGAR, PAUSA_INICIO, PAUSA_FIN, PAUSA_ANULAR]
+        originalValue:
+          type: string
+          format: date-time
+        proposedValue:
+          type: string
+          format: date-time
+        reason:
+          type: string
+        status:
+          type: string
+          enum: [PENDIENTE, REVISADA, RECHAZADA, APLICADA]
+        reviewedByUserId:
+          type: string
+          format: uuid
+        reviewedByDisplayName:
+          type: string
+        reviewedAt:
+          type: string
+          format: date-time
+        reviewerComment:
+          type: string
+        isApplied:
+          type: boolean
+        appliedAt:
+          type: string
+          format: date-time
+        appliedByUserId:
+          type: string
+          format: uuid
+        appliedByDisplayName:
+          type: string
+        lockVersion:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        attendanceBreakId:
+          type: string
+          format: uuid
+        breakType:
+          type: string
+        originalBreakEnd:
+          type: string
+          format: date-time
+        proposedBreakEnd:
+          type: string
+          format: date-time
+
+    AttendanceRecordCorrectionLogResponse:
+      type: object
+      required:
+        - id
+        - attendanceRecordId
+        - correctionRequestId
+        - targetField
+        - appliedByUserId
+        - appliedAt
+        - reason
+      properties:
+        id:
+          type: string
+          format: uuid
+        attendanceRecordId:
+          type: string
+          format: uuid
+        correctionRequestId:
+          type: string
+          format: uuid
+        targetField:
+          type: string
+          enum: [ENTRADA, SALIDA, PAUSA_AGREGAR, PAUSA_INICIO, PAUSA_FIN, PAUSA_ANULAR]
+        previousValue:
+          type:
+            - string
+            - "null"
+          format: date-time
+        newValue:
+          type:
+            - string
+            - "null"
+          format: date-time
+        appliedByUserId:
+          type: string
+          format: uuid
+        appliedByDisplayName:
+          type: string
+        appliedAt:
+          type: string
+          format: date-time
+        reason:
+          type: string
+        attendanceBreakId:
+          type: string
+          format: uuid
+        previousEndValue:
+          type:
+            - string
+            - "null"
+          format: date-time
+        newEndValue:
+          type:
+            - string
+            - "null"
+          format: date-time
+
+    AttendanceCorrectionApplicationResponse:
+      type: object
+      required:
+        - request
+        - record
+        - log
+      properties:
+        request:
+          $ref: "#/components/schemas/AttendanceCorrectionRequestResponse"
+        record:
+          $ref: "#/components/schemas/AttendanceRecordResponse"
+        log:
+          $ref: "#/components/schemas/AttendanceRecordCorrectionLogResponse"
+
+    AttendanceHoursReportResponse:
+      type: object
+      required:
+        - startDate
+        - endDate
+        - rangeStart
+        - rangeEnd
+        - timeZone
+        - items
+        - summary
+      properties:
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        rangeStart:
+          type: string
+          format: date-time
+        rangeEnd:
+          type: string
+          format: date-time
+        timeZone:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttendanceHoursEmployeeSummary"
+        summary:
+          $ref: "#/components/schemas/AttendanceHoursGlobalSummary"
+
+    AttendanceHoursEmployeeSummary:
+      type: object
+      required:
+        - employeeId
+        - employeeDisplayName
+        - closedRecordsCount
+        - openRecordsCount
+        - correctedRecordsCount
+        - totalDurationSeconds
+        - totalDurationFormatted
+        - records
+      properties:
+        employeeId:
+          type: string
+          format: uuid
+        employeeCode:
+          type: string
+        employeeDisplayName:
+          type: string
+        closedRecordsCount:
+          type: integer
+        openRecordsCount:
+          type: integer
+        correctedRecordsCount:
+          type: integer
+        totalDurationSeconds:
+          type: integer
+          format: int64
+        totalDurationFormatted:
+          type: string
+        records:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttendanceHoursRecordDetail"
+        grossDurationSeconds:
+          type: integer
+          format: int64
+        grossDurationFormatted:
+          type: string
+        computableBreakSeconds:
+          type: integer
+          format: int64
+        computableBreakFormatted:
+          type: string
+        nonComputableBreakSeconds:
+          type: integer
+          format: int64
+        nonComputableBreakFormatted:
+          type: string
+
+    AttendanceHoursRecordDetail:
+      type: object
+      required:
+        - recordId
+        - clockInAt
+        - status
+        - isCorrected
+        - crossesBoundary
+      properties:
+        recordId:
+          type: string
+          format: uuid
+        clockInAt:
+          type: string
+          format: date-time
+        clockOutAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+        status:
+          type: string
+          enum: [ABIERTA, CERRADA]
+        isCorrected:
+          type: boolean
+        effectiveDurationSeconds:
+          type:
+            - integer
+            - "null"
+          format: int64
+        effectiveDurationFormatted:
+          type: string
+        crossesBoundary:
+          type: boolean
+        grossDurationSeconds:
+          type:
+            - integer
+            - "null"
+          format: int64
+        grossDurationFormatted:
+          type: string
+        computableBreakSeconds:
+          type:
+            - integer
+            - "null"
+          format: int64
+        computableBreakFormatted:
+          type: string
+        nonComputableBreakSeconds:
+          type:
+            - integer
+            - "null"
+          format: int64
+        nonComputableBreakFormatted:
+          type: string
+
+    AttendanceHoursGlobalSummary:
+      type: object
+      required:
+        - totalEmployees
+        - totalClosedRecords
+        - totalOpenRecords
+        - totalCorrectedRecords
+        - totalDurationSeconds
+        - totalDurationFormatted
+      properties:
+        totalEmployees:
+          type: integer
+        totalClosedRecords:
+          type: integer
+        totalOpenRecords:
+          type: integer
+        totalCorrectedRecords:
+          type: integer
+        totalDurationSeconds:
+          type: integer
+          format: int64
+        totalDurationFormatted:
+          type: string
+        totalGrossDurationSeconds:
+          type: integer
+          format: int64
+        totalGrossDurationFormatted:
+          type: string
+        totalComputableBreakSeconds:
+          type: integer
+          format: int64
+        totalComputableBreakFormatted:
+          type: string
+        totalNonComputableBreakSeconds:
+          type: integer
+          format: int64
+        totalNonComputableBreakFormatted:
+          type: string
+
+    # CERTIFICATIONS & POSITION REQUIREMENTS (Bloque 2) ----------------------
+    CertificationResponse:
+      type: object
+      required: [id, code, name, isActive, lockVersion, createdAt, updatedAt]
+      description: Representación completa de una certificación en la organización.
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identificador único opaco de la certificación.
+          example: "550e8400-e29b-41d4-a716-446655440010"
+        code:
+          type: string
+          description: Código único de la certificación dentro de la organización. Inmutable tras la creación.
+          example: "CERT-BLS"
+          pattern: "^[A-Z0-9_-]+$"
+          minLength: 2
+          maxLength: 32
+        name:
+          type: string
+          description: Nombre descriptivo de la certificación.
+          example: "Soporte Vital Básico"
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          nullable: true
+          description: Descripción opcional de la certificación.
+          example: "Certificación básica de reanimación cardiopulmonar."
+        isActive:
+          type: boolean
+          description: Estado activo/inactivo de la certificación.
+          example: true
+        lockVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Versión de control de concurrencia optimista.
+          example: 0
+        createdAt:
+          type: string
+          format: date-time
+          description: Marca temporal UTC de creación.
+          example: "2026-09-16T12:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          description: Marca temporal UTC de última modificación.
+          example: "2026-09-16T12:00:00Z"
+        complianceImpact:
+          $ref: "#/components/schemas/ComplianceImpact"
+
+    CreateCertificationRequest:
+      type: object
+      required: [code, name]
+      description: Datos para registrar una nueva certificación en el catálogo.
+      properties:
+        code:
+          type: string
+          description: Código único de la certificación (2-32 caracteres alfanuméricos, guiones o guiones bajos).
+          example: "CERT-BLS"
+        name:
+          type: string
+          description: Nombre descriptivo de la certificación (1-100 caracteres).
+          example: "Soporte Vital Básico"
+        description:
+          type: string
+          nullable: true
+          description: Descripción opcional (hasta 500 caracteres).
+          example: "Certificación básica de reanimación cardiopulmonar."
+
+    UpdateCertificationRequest:
+      type: object
+      required: [name, expectedLockVersion]
+      description: Datos para actualizar una certificación existente.
+      properties:
+        name:
+          type: string
+          description: Nuevo nombre descriptivo de la certificación.
+          example: "Soporte Vital Básico y DEA"
+        description:
+          type: string
+          nullable: true
+          description: Nueva descripción opcional.
+        expectedLockVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Versión esperada para control de concurrencia optimista.
+
+    ChangeCertificationStatusRequest:
+      type: object
+      required: [isActive, expectedLockVersion]
+      description: Datos para activar o desactivar una certificación.
+      properties:
+        isActive:
+          type: boolean
+          description: Nuevo estado de activación deseado.
+          example: false
+        expectedLockVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Versión esperada para control de concurrencia optimista.
+
+    PositionRequirementItemResponse:
+      type: object
+      required: [certificationId, certificationCode, certificationName, certificationActive, createdAt]
+      description: Elemento de certificación obligatoria exigida por un puesto.
+      properties:
+        certificationId:
+          type: string
+          format: uuid
+          description: Identificador único de la certificación exigida.
+        certificationCode:
+          type: string
+          description: Código de la certificación exigida.
+          example: "CERT-BLS"
+        certificationName:
+          type: string
+          description: Nombre descriptivo de la certificación.
+          example: "Soporte Vital Básico"
+        certificationActive:
+          type: boolean
+          description: Indica si la certificación está actualmente activa en el catálogo general.
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+          description: Marca temporal UTC en la que se asoció el requisito al puesto.
+
+    PositionCertificationRequirementsResponse:
+      type: object
+      required: [positionId, positionCode, positionName, positionLockVersion, requirements]
+      description: Conjunto de requisitos de certificación obligatorios asociados a un puesto.
+      properties:
+        positionId:
+          type: string
+          format: uuid
+        positionCode:
+          type: string
+        positionName:
+          type: string
+        positionLockVersion:
+          type: integer
+          format: int64
+        requirements:
+          type: array
+          items:
+            $ref: "#/components/schemas/PositionRequirementItemResponse"
+        complianceImpact:
+          $ref: "#/components/schemas/ComplianceImpact"
+
+    AssignPositionCertificationRequirementsRequest:
+      type: object
+      required: [certificationIds, expectedPositionLockVersion]
+      description: Datos para reemplazar el conjunto de certificaciones obligatorias de un puesto.
+      properties:
+        certificationIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+          description: Lista de identificadores de certificación a exigir (puede estar vacía).
+        expectedPositionLockVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Versión esperada del puesto para control de concurrencia optimista.
+
+    EmployeeCertificationResponse:
+      type: object
+      required: [id, employeeId, certificationId, certificationCode, certificationName, status, validFrom, lockVersion, createdAt, updatedAt]
+      description: Representación completa de una acreditación de colaborador.
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identificador único opaco de la acreditación.
+        employeeId:
+          type: string
+          format: uuid
+          description: Identificador único del colaborador acreditado.
+        certificationId:
+          type: string
+          format: uuid
+          description: Identificador único de la certificación en el catálogo.
+        certificationCode:
+          type: string
+          description: Código de la certificación en el momento de consulta.
+          example: "CERT-BLS"
+        certificationName:
+          type: string
+          description: Nombre de la certificación en el momento de consulta.
+          example: "Soporte Vital Básico"
+        status:
+          type: string
+          enum: [ACTIVE, REVOKED]
+          description: Estado administrativo de la acreditación.
+          example: "ACTIVE"
+        validFrom:
+          type: string
+          format: date
+          description: Fecha de inicio de vigencia (inclusiva en zona de la organización).
+          example: "2026-01-01"
+        validUntil:
+          type: string
+          format: date
+          nullable: true
+          description: Fecha de fin de vigencia (inclusiva en zona de la organización; null = indefinida).
+          example: "2026-12-31"
+        revocationReason:
+          type: string
+          nullable: true
+          description: Motivo justificado de la revocación (solo si status=REVOKED).
+          example: "Pérdida sobrevenida de habilitación legal"
+        revokedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Marca temporal UTC de revocación.
+          example: "2026-06-15T10:30:00Z"
+        revokedByUserId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Identificador del usuario administrador que revocó la acreditación.
+        lockVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Versión de control de concurrencia optimista.
+          example: 0
+        createdAt:
+          type: string
+          format: date-time
+          description: Marca temporal UTC de creación.
+        updatedAt:
+          type: string
+          format: date-time
+          description: Marca temporal UTC de última modificación.
+        complianceImpact:
+          $ref: "#/components/schemas/ComplianceImpact"
+
+    GrantEmployeeCertificationRequest:
+      type: object
+      required: [certificationId, validFrom]
+      description: Datos para registrar una nueva acreditación para un colaborador.
+      properties:
+        certificationId:
+          type: string
+          format: uuid
+          description: Identificador único de la certificación a acreditar.
+        validFrom:
+          type: string
+          format: date
+          description: Fecha de inicio de vigencia (inclusiva).
+          example: "2026-01-01"
+        validUntil:
+          type: string
+          format: date
+          nullable: true
+          description: Fecha de fin de vigencia (inclusiva; omitir o null para indefinida).
+          example: "2026-12-31"
+
+    UpdateEmployeeCertificationValidityRequest:
+      type: object
+      required: [validFrom, expectedLockVersion]
+      description: Datos para actualizar el intervalo de vigencia de una acreditación activa.
+      properties:
+        validFrom:
+          type: string
+          format: date
+          description: Nueva fecha de inicio de vigencia (inclusiva).
+          example: "2026-01-01"
+        validUntil:
+          type: string
+          format: date
+          nullable: true
+          description: Nueva fecha de fin de vigencia (inclusiva; null para indefinida).
+          example: "2026-12-31"
+        expectedLockVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Versión esperada para control de concurrencia optimista.
+          example: 0
+
+    RevokeEmployeeCertificationRequest:
+      type: object
+      required: [reason, expectedLockVersion]
+      description: Datos para revocar una acreditación de colaborador.
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Motivo justificado y obligatorio de la revocación.
+          example: "Pérdida de habilitación colegial"
+        expectedLockVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Versión esperada para control de concurrencia optimista.
+          example: 0
+
+
+    # COMPLIANCE TRACKING SCHEMAS (Bloque 2 - Entrega 2.4) -------------------
+    ComplianceImpact:
+      type: object
+      required: [hasAffectedPublishedShifts, affectedPublishedShiftsCount, affectedSchedules]
+      description: Reporte de impacto de cumplimiento sobre compromisos oficiales publicados.
+      properties:
+        hasAffectedPublishedShifts:
+          type: boolean
+          description: Indica si la mutación administrativa afecta al menos a un turno publicado oficial.
+          example: true
+        affectedPublishedShiftsCount:
+          type: integer
+          description: Cantidad total de turnos publicados oficiales afectados.
+          example: 1
+        affectedSchedules:
+          type: array
+          description: Detalle cronológico de los turnos publicados en curso o futuros comprometidos.
+          items:
+            $ref: "#/components/schemas/AffectedPublishedShiftDetail"
+
+    AffectedPublishedShiftDetail:
+      type: object
+      required: [scheduleId, siteId, siteName, weekStart, assignmentId, employeeId, employeeName, positionId, positionName, shiftStartsAt, shiftEndsAt, isStarted, requiresRegularization, actionRequired, violationCode, certificationId, certificationCode]
+      description: Detalle de un turno publicado oficial que presenta deficiencias de certificación obligatoria.
+      properties:
+        scheduleId:
+          type: string
+          format: uuid
+          description: Identificador del cuadrante publicado.
+        siteId:
+          type: string
+          format: uuid
+          description: Identificador de la sede operativa.
+        siteName:
+          type: string
+          description: Nombre de la sede operativa.
+        weekStart:
+          type: string
+          format: date
+          description: Fecha de inicio de la semana de planificación (lunes).
+        assignmentId:
+          type: string
+          format: uuid
+          description: Identificador único de la asignación del turno.
+        employeeId:
+          type: string
+          format: uuid
+          description: Identificador del colaborador asignado nominalmente.
+        employeeName:
+          type: string
+          description: Nombre del colaborador asignado en la instantánea de publicación.
+        positionId:
+          type: string
+          format: uuid
+          description: Identificador del puesto operativo.
+        positionName:
+          type: string
+          description: Nombre del puesto operativo.
+        shiftStartsAt:
+          type: string
+          format: date-time
+          description: Inicio del turno en UTC.
+        shiftEndsAt:
+          type: string
+          format: date-time
+          description: Fin del turno en UTC.
+        isStarted:
+          type: boolean
+          description: Indica si el turno ya ha comenzado en el momento de la evaluación.
+        requiresRegularization:
+          type: boolean
+          description: True si el turno es futuro y requiere regularización operativa; false si ya ha comenzado (RN-031).
+        actionRequired:
+          type: string
+          enum: [INFORMATIVE_AUDIT_STARTED_SHIFT, SUBSTITUTION_OR_RENEWAL_REQUIRED]
+          description: Acción operativa recomendada según el estado temporal del turno.
+        violationCode:
+          type: string
+          enum: [CERTIFICATION_MISSING, CERTIFICATION_NOT_YET_VALID, CERTIFICATION_EXPIRED]
+          description: Código identificador de la deficiencia detectada por el motor.
+        certificationId:
+          type: string
+          format: uuid
+          description: Identificador de la certificación obligatoria no cubierta.
+        certificationCode:
+          type: string
+          description: Código funcional de la certificación obligatoria no cubierta.
+
+    PendingRegularizationsResponse:
+      type: object
+      required: [totalPending, inProgressCount, futureCount, items]
+      description: Respuesta estructurada a la auditoría de compromisos pendientes de regularización.
+      properties:
+        totalPending:
+          type: integer
+          description: Total de turnos publicados oficiales con incidencias de acreditación.
+          example: 2
+        inProgressCount:
+          type: integer
+          description: Turnos ya iniciados que se reportan para auditoría normativa.
+          example: 1
+        futureCount:
+          type: integer
+          description: Turnos futuros que requieren regularización antes de la siguiente revisión.
+          example: 1
+        items:
+          type: array
+          description: Listado detallado de turnos comprometidos.
+          items:
+            $ref: "#/components/schemas/AffectedPublishedShiftDetail"
     # ORGANIZATION & ACTIVE SITE CONFIGURATION (HU-05) -----------------------
     OrganizationConfigurationResponse:
       type: object
@@ -3638,6 +8813,618 @@ components:
           description: Descripción legible del error de campo.
           example: "El código de organización es obligatorio."
 
+    # -- VACACIONES Y BOLSAS DE SALDO (Bloque 4) --------------------------------
+    VacationBalanceResponse:
+      type: object
+      required:
+        - id
+        - organizationId
+        - employeeId
+        - periodYear
+        - totalDaysAllocated
+        - daysUsed
+        - daysPendingApproval
+        - availableDays
+        - lockVersion
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+        periodYear:
+          type: integer
+          example: 2026
+        totalDaysAllocated:
+          type: number
+          format: float
+          example: 30.00
+        daysUsed:
+          type: number
+          format: float
+          example: 10.00
+        daysPendingApproval:
+          type: number
+          format: float
+          example: 5.00
+        availableDays:
+          type: number
+          format: float
+          example: 15.00
+        notes:
+          type: string
+          nullable: true
+        lockVersion:
+          type: integer
+          format: int64
+          example: 0
+        updatedAt:
+          type: string
+          format: date-time
+
+    ManageVacationBalanceRequest:
+      type: object
+      required:
+        - periodYear
+        - totalDays
+      properties:
+        action:
+          type: string
+          enum: [ASSIGN, ADJUST]
+          example: ASSIGN
+        periodYear:
+          type: integer
+          example: 2026
+        totalDays:
+          type: number
+          format: float
+          example: 30.00
+        reason:
+          type: string
+          example: "Asignación anual por convenio colectivo"
+        notes:
+          type: string
+          example: "Periodo ordinario 2026"
+
+    VacationTransactionResponse:
+      type: object
+      required:
+        - id
+        - vacationBalanceId
+        - employeeId
+        - periodYear
+        - transactionType
+        - amount
+        - balanceAfterAllocated
+        - balanceAfterUsed
+        - balanceAfterPending
+        - balanceAfterAvailable
+        - createdByUserId
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        vacationBalanceId:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+        periodYear:
+          type: integer
+          example: 2026
+        absenceRequestId:
+          type: string
+          format: uuid
+          nullable: true
+        transactionType:
+          type: string
+          enum:
+            - ASIGNACION_INICIAL
+            - AJUSTE_ADMINISTRATIVO
+            - RESERVA_SOLICITUD
+            - LIBERACION_RECHAZO
+            - LIBERACION_CANCELACION
+            - CONSUMO_APROBACION
+            - REVERSION_CONSUMO
+        amount:
+          type: number
+          format: float
+          example: 5.00
+        balanceAfterAllocated:
+          type: number
+          format: float
+          example: 30.00
+        balanceAfterUsed:
+          type: number
+          format: float
+          example: 5.00
+        balanceAfterPending:
+          type: number
+          format: float
+          example: 0.00
+        balanceAfterAvailable:
+          type: number
+          format: float
+          example: 25.00
+        notes:
+          type: string
+          nullable: true
+        createdByUserId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+
+    VacationBreakdownDto:
+      type: object
+      required:
+        - periodYear
+        - daysRequested
+      properties:
+        periodYear:
+          type: integer
+          example: 2026
+        daysRequested:
+          type: number
+          format: float
+          example: 4.00
+
+    ConflictingShiftDto:
+      type: object
+      required:
+        - shiftId
+        - startsAt
+        - endsAt
+      properties:
+        shiftId:
+          type: string
+          format: uuid
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        siteId:
+          type: string
+          format: uuid
+          nullable: true
+        siteName:
+          type: string
+          nullable: true
+        positionName:
+          type: string
+          nullable: true
+
+    PublishedConflictProblemDetailDto:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - detail
+        - code
+      properties:
+        type:
+          type: string
+          example: "/problems/published-assignment-conflict"
+        title:
+          type: string
+          example: "Conflicto con turnos publicados vigentes"
+        status:
+          type: integer
+          example: 409
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+          example: "PUBLISHED_ASSIGNMENT_CONFLICT"
+        requestId:
+          type: string
+        conflictingShifts:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConflictingShiftDto"
+        hasExternalConflicts:
+          type: boolean
+          example: false
+
+    # -- SHIFT DROPS SCHEMAS (BLOQUE 5 / V41) ---------------------------------
+
+    CreateShiftDropRequest:
+      type: object
+      required: [assignmentId]
+      properties:
+        assignmentId:
+          type: string
+          format: uuid
+        reasonNote:
+          type: string
+          maxLength: 500
+
+    ShiftDropResponse:
+      type: object
+      required: [id, scheduleId, siteId, assignmentId, titularEmployeeId, positionId, startsAt, endsAt, status, lockVersion, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        scheduleId:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+          format: uuid
+        assignmentId:
+          type: string
+          format: uuid
+        titularEmployeeId:
+          type: string
+          format: uuid
+        titularEmployeeName:
+          type: string
+        positionId:
+          type: string
+          format: uuid
+        positionName:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        plannedBreaksCount:
+          type: integer
+        status:
+          type: string
+          enum: [DISPONIBLE_EN_BOLSA, APROBADA, RECHAZADA, RETIRADA, VENCIDA]
+        reasonNote:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        claimsCount:
+          type: integer
+        lockVersion:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    ApplyShiftDropClaimRequest:
+      type: object
+      properties:
+        candidateNote:
+          type: string
+          maxLength: 500
+
+    ShiftDropClaimResponse:
+      type: object
+      required: [id, shiftDropId, candidateEmployeeId, status, lockVersion, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        shiftDropId:
+          type: string
+          format: uuid
+        candidateEmployeeId:
+          type: string
+          format: uuid
+        candidateEmployeeName:
+          type: string
+        status:
+          type: string
+          enum: [PENDIENTE, APROBADA, RECHAZADA, DESCARTADA, CANCELADA]
+        candidateNote:
+          type: string
+        rejectionReason:
+          type: string
+        lockVersion:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    WithdrawShiftDropRequest:
+      type: object
+      properties:
+        expectedVersion:
+          type: integer
+        reason:
+          type: string
+          maxLength: 500
+
+    RejectShiftDropRequest:
+      type: object
+      properties:
+        expectedVersion:
+          type: integer
+        reason:
+          type: string
+          maxLength: 500
+
+    RejectShiftDropClaimRequest:
+      type: object
+      properties:
+        expectedVersion:
+          type: integer
+        reason:
+          type: string
+          maxLength: 500
+
+    PreviewShiftDropApprovalRequest:
+      type: object
+      required: [claimId]
+      properties:
+        claimId:
+          type: string
+          format: uuid
+
+    ShiftDropApprovalPreviewResponse:
+      type: object
+      required: [shiftDropId, candidateEmployeeId, candidateName, isValid, validationFingerprint, blockingErrors, warnings]
+      properties:
+        shiftDropId:
+          type: string
+          format: uuid
+        candidateEmployeeId:
+          type: string
+          format: uuid
+        candidateName:
+          type: string
+        isValid:
+          type: boolean
+        validationFingerprint:
+          type: string
+        blockingErrors:
+          type: array
+          items:
+            $ref: "#/components/schemas/ValidationBlockingErrorResponse"
+        warnings:
+          type: array
+          items:
+            $ref: "#/components/schemas/ValidationWarningResponse"
+
+    ApproveShiftDropClaimRequest:
+      type: object
+      required: [claimId, expectedDropVersion, expectedClaimVersion, validationFingerprint]
+      properties:
+        claimId:
+          type: string
+          format: uuid
+        expectedDropVersion:
+          type: integer
+        expectedClaimVersion:
+          type: integer
+        validationFingerprint:
+          type: string
+        acknowledgedWarningFingerprints:
+          type: array
+          items:
+            type: string
+        reason:
+          type: string
+          maxLength: 500
+
+    ShiftDropApprovalResponse:
+      type: object
+      required: [shiftDropId, status, publicationId, publicationNumber, newAssignmentRevisionId, reassignedEmployeeId, reassignedEmployeeName, preservedBreaksCount, resolvedAt]
+      properties:
+        shiftDropId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [APROBADA]
+        publicationId:
+          type: string
+          format: uuid
+        publicationNumber:
+          type: integer
+        newAssignmentRevisionId:
+          type: string
+          format: uuid
+        reassignedEmployeeId:
+          type: string
+          format: uuid
+        reassignedEmployeeName:
+          type: string
+        preservedBreaksCount:
+          type: integer
+        resolvedAt:
+          type: string
+          format: date-time
+
+    ShiftDropEventResponse:
+      type: object
+      required: [id, sequenceNumber, newStatus, actorType, occurredAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        sequenceNumber:
+          type: integer
+        previousStatus:
+          type: string
+          enum: [DISPONIBLE_EN_BOLSA, APROBADA, RECHAZADA, RETIRADA, VENCIDA]
+        newStatus:
+          type: string
+          enum: [DISPONIBLE_EN_BOLSA, APROBADA, RECHAZADA, RETIRADA, VENCIDA]
+        actorType:
+          type: string
+        actorUserId:
+          type: string
+          format: uuid
+        reasonCode:
+          type: string
+        reasonNote:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+
+    ShiftDropDetailResponse:
+      type: object
+      required: [drop, claims, events]
+      properties:
+        drop:
+          $ref: "#/components/schemas/ShiftDropResponse"
+        claims:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShiftDropClaimResponse"
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShiftDropEventResponse"
+
+    CreateStaffingRequirementRequest:
+      type: object
+      properties:
+        siteId:
+          type: string
+          format: uuid
+        positionId:
+          type: string
+          format: uuid
+        dayOfWeek:
+          type: integer
+        startTime:
+          type: string
+        endTime:
+          type: string
+        requiredCount:
+          type: integer
+
+    UpdateStaffingRequirementRequest:
+      type: object
+      properties:
+        requiredCount:
+          type: integer
+        startTime:
+          type: string
+        endTime:
+          type: string
+
+    StaffingRequirementResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+          format: uuid
+        positionId:
+          type: string
+          format: uuid
+        requiredCount:
+          type: integer
+
+    CoverageSegmentResponse:
+      type: object
+      properties:
+        startAt:
+          type: string
+          format: date-time
+        endAt:
+          type: string
+          format: date-time
+        assignedCount:
+          type: integer
+        requiredCount:
+          type: integer
+
+    RequirementCoverageResponse:
+      type: object
+      properties:
+        requirementId:
+          type: string
+          format: uuid
+        segments:
+          type: array
+          items:
+            $ref: "#/components/schemas/CoverageSegmentResponse"
+
+    OperationalCoverageSummaryResponse:
+      type: object
+      properties:
+        totalRequirements:
+          type: integer
+        coveredCount:
+          type: integer
+        deficitCount:
+          type: integer
+
+    OperationalCoverageReportResponse:
+      type: object
+      properties:
+        summary:
+          $ref: "#/components/schemas/OperationalCoverageSummaryResponse"
+        requirements:
+          type: array
+          items:
+            $ref: "#/components/schemas/RequirementCoverageResponse"
+
+    SwapResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        lockVersion:
+          type: integer
+
+    SwapDetailResponse:
+      type: object
+      properties:
+        swap:
+          $ref: "#/components/schemas/SwapResponse"
+
+    SwapApprovalPreviewResponse:
+      type: object
+      properties:
+        canApprove:
+          type: boolean
+        validationFingerprint:
+          type: string
+
+    SwapApprovalResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+
+    SwapCandidateResponse:
+      type: object
+      properties:
+        assignmentId:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+
   # -- Responses -------------------------------------------------------------
   responses:
 
@@ -3822,6 +9609,199 @@ components:
             status: 404
             detail: "El puesto solicitado no existe o no pertenece a la organización."
             code: "POSITION_NOT_FOUND"
+            requestId: "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+            errors: []
+
+    CertificationCreationConflict:
+      description: |
+        `409` — Conflicto durante la creación de certificación o en la clave de idempotencia:
+        - `CERTIFICATION_CODE_ALREADY_EXISTS`: el código ya existe en la organización.
+        - `IDEMPOTENCY_KEY_REUSED`: la clave de idempotencia fue reutilizada con una petición diferente.
+        - `IDEMPOTENCY_KEY_EXPIRED`: la clave de idempotencia ha expirado.
+      headers:
+        Cache-Control:
+          schema:
+            type: string
+            example: "no-store"
+        Idempotency-Replayed:
+          $ref: "#/components/headers/Idempotency-Replayed"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          examples:
+            certificationCodeAlreadyExists:
+              summary: Código de certificación duplicado
+              value:
+                type: "/problems/certification-code-already-exists"
+                title: "Código de certificación duplicado"
+                status: 409
+                detail: "El código de certificación ya existe en la organización."
+                code: "CERTIFICATION_CODE_ALREADY_EXISTS"
+                requestId: "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+                errors: []
+
+    CertificationMutationConflict:
+      description: |
+        `409` — Conflicto de versión optimista o clave de idempotencia:
+        - `CONCURRENT_MODIFICATION`: la certificación fue modificada concurrentemente.
+        - `IDEMPOTENCY_KEY_REUSED`: la clave fue reutilizada con una petición diferente.
+        - `IDEMPOTENCY_KEY_EXPIRED`: la clave ha expirado.
+      headers:
+        Cache-Control:
+          schema:
+            type: string
+            example: "no-store"
+        Idempotency-Replayed:
+          $ref: "#/components/headers/Idempotency-Replayed"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          examples:
+            concurrentModification:
+              summary: Modificación concurrente
+              value:
+                type: "/problems/concurrent-modification"
+                title: "Conflicto de concurrencia"
+                status: 409
+                detail: "La certificación fue modificada por otra operación concurrente."
+                code: "CONCURRENT_MODIFICATION"
+                requestId: "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+                errors: []
+
+    PositionRequirementsMutationConflict:
+      description: |
+        `409` — Conflicto de asignación de requisitos o concurrencia:
+        - `CERTIFICATION_INACTIVE`: se intentó exigir una certificación inactiva.
+        - `CONCURRENT_MODIFICATION`: el puesto fue modificado concurrentemente.
+        - `IDEMPOTENCY_KEY_REUSED`: la clave fue reutilizada con una petición diferente.
+        - `IDEMPOTENCY_KEY_EXPIRED`: la clave ha expirado.
+      headers:
+        Cache-Control:
+          schema:
+            type: string
+            example: "no-store"
+        Idempotency-Replayed:
+          $ref: "#/components/headers/Idempotency-Replayed"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          examples:
+            certificationInactive:
+              summary: Certificación inactiva
+              value:
+                type: "/problems/certification-inactive"
+                title: "Certificación inactiva"
+                status: 409
+                detail: "No se puede exigir la certificación inactiva: CERT-BLS"
+                code: "CERTIFICATION_INACTIVE"
+                requestId: "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+                errors: []
+
+    CertificationResourceNotFound:
+      description: |
+        `404 CERTIFICATION_NOT_FOUND` — La certificación solicitada no existe o no pertenece a la organización.
+      headers:
+        Cache-Control:
+          schema:
+            type: string
+            example: "no-store"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          example:
+            type: "/problems/resource-not-found"
+            title: "Recurso no encontrado"
+            status: 404
+            detail: "La certificación solicitada no existe o no pertenece a la organización."
+            code: "CERTIFICATION_NOT_FOUND"
+            requestId: "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+            errors: []
+
+    EmployeeCertificationConflict:
+      description: |
+        `409` — Conflicto de mutación de acreditación:
+        - `EMPLOYEE_CERTIFICATION_REVOKED`: La acreditación se encuentra revocada y no admite modificaciones ni nueva revocación.
+        - `EMPLOYEE_CERTIFICATION_OVERLAP`: El periodo entra en colisión temporal con otra acreditación activa de la misma certificación.
+        - `CERTIFICATION_INACTIVE`: La certificación se encuentra inactiva en el catálogo corporativo.
+        - `CONCURRENT_MODIFICATION`: La acreditación fue modificada concurrentemente.
+        - `IDEMPOTENCY_KEY_REUSED`: Clave de idempotencia reutilizada con diferente carga útil.
+        - `IDEMPOTENCY_KEY_EXPIRED`: Clave de idempotencia expirada.
+      headers:
+        Cache-Control:
+          schema:
+            type: string
+            example: "no-store"
+        Idempotency-Replayed:
+          $ref: "#/components/headers/Idempotency-Replayed"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          examples:
+            revokedConflict:
+              summary: Acreditación revocada
+              value:
+                type: "/problems/employee-certification-revoked"
+                title: "Acreditación revocada"
+                status: 409
+                detail: "La acreditación se encuentra revocada y no admite modificaciones."
+                code: "EMPLOYEE_CERTIFICATION_REVOKED"
+                requestId: "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+                errors: []
+            overlapConflict:
+              summary: Solapamiento temporal
+              value:
+                type: "/problems/employee-certification-overlap"
+                title: "Solapamiento de acreditación"
+                status: 409
+                detail: "El periodo indicado se solapa con otra acreditación activa de la misma certificación."
+                code: "EMPLOYEE_CERTIFICATION_OVERLAP"
+                requestId: "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+                errors: []
+
+    EmployeeCertificationNotFound:
+      description: |
+        `404 EMPLOYEE_CERTIFICATION_NOT_FOUND` — La acreditación solicitada no existe o no pertenece al colaborador/organización.
+      headers:
+        Cache-Control:
+          schema:
+            type: string
+            example: "no-store"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          example:
+            type: "/problems/resource-not-found"
+            title: "Recurso no encontrado"
+            status: 404
+            detail: "La acreditación de colaborador no fue encontrada en la organización."
+            code: "EMPLOYEE_CERTIFICATION_NOT_FOUND"
+            requestId: "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+            errors: []
+
+    EmployeeLinkRequired:
+      description: |
+        `400 EMPLOYEE_LINK_REQUIRED` — El usuario autenticado no está vinculado a ningún colaborador en la organización.
+      headers:
+        Cache-Control:
+          schema:
+            type: string
+            example: "no-store"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          example:
+            type: "/problems/validation-failed"
+            title: "Falta vinculación de colaborador"
+            status: 400
+            detail: "El usuario autenticado no está vinculado a un colaborador en esta organización."
+            code: "EMPLOYEE_LINK_REQUIRED"
             requestId: "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
             errors: []
 

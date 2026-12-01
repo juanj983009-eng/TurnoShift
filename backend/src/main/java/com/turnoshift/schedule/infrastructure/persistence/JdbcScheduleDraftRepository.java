@@ -7,6 +7,7 @@ import com.turnoshift.schedule.domain.ScheduleDataAccessException;
 import com.turnoshift.schedule.domain.ScheduleDomainException;
 import com.turnoshift.schedule.domain.ScheduleDraft;
 import com.turnoshift.schedule.domain.ShiftInterval;
+import com.turnoshift.schedule.domain.PlannedBreak;
 import com.turnoshift.schedule.domain.ports.ScheduleDraftRepository;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -19,7 +20,10 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -50,8 +54,17 @@ public class JdbcScheduleDraftRepository implements ScheduleDraftRepository {
         Instant createdAt = toInstant(rs, "created_at");
         Instant updatedAt = toInstant(rs, "updated_at");
 
+        String origin = null;
+        try {
+            origin = rs.getString("origin");
+        } catch (SQLException ignored) {
+        }
+        if (origin == null || origin.isBlank()) {
+            origin = "MANUAL";
+        }
+
         ShiftInterval interval = ShiftInterval.of(startsAt, endsAt);
-        return new DraftAssignment(id, orgId, scheduleId, draftId, assignmentId, baseRevisionId, employeeId, positionId, interval, createdAt, updatedAt);
+        return new DraftAssignment(id, orgId, scheduleId, draftId, assignmentId, baseRevisionId, employeeId, positionId, interval, createdAt, updatedAt, List.of(), origin);
     };
 
     @Override
@@ -174,7 +187,7 @@ public class JdbcScheduleDraftRepository implements ScheduleDraftRepository {
                 for (DraftAssignment a : draft.assignments()) {
                     DraftAssignment toInsert = a.draftId().equals(createdHeader.id())
                             ? a
-                            : new DraftAssignment(a.id(), a.organizationId(), a.scheduleId(), createdHeader.id(), a.assignmentId(), a.baseRevisionId(), a.employeeId(), a.positionId(), a.timeInterval(), a.createdAt(), a.updatedAt());
+                            : new DraftAssignment(a.id(), a.organizationId(), a.scheduleId(), createdHeader.id(), a.assignmentId(), a.baseRevisionId(), a.employeeId(), a.positionId(), a.timeInterval(), a.createdAt(), a.updatedAt(), a.plannedBreaks());
                     insertAssignmentInternal(toInsert);
                 }
             }
@@ -257,15 +270,113 @@ public class JdbcScheduleDraftRepository implements ScheduleDraftRepository {
 
         String sql = """
                 SELECT id, organization_id, schedule_id, draft_id, assignment_id, base_revision_id,
-                       employee_id, position_id, starts_at, ends_at, created_at, updated_at
+                       employee_id, position_id, starts_at, ends_at, origin, created_at, updated_at
                 FROM draft_assignments
                 WHERE organization_id = ? AND draft_id = ?
                 ORDER BY starts_at, employee_id;
                 """;
         try {
-            return jdbcTemplate.query(sql, ASSIGNMENT_ROW_MAPPER, organizationId, draftId);
+            List<DraftAssignment> assignments = jdbcTemplate.query(sql, ASSIGNMENT_ROW_MAPPER, organizationId, draftId);
+            if (assignments.isEmpty()) {
+                return List.of();
+            }
+
+            String breaksSql = """
+                    SELECT b.id, b.draft_assignment_id, b.break_type, b.break_start, b.break_end,
+                           b.is_computable, b.reduces_coverage
+                    FROM draft_assignment_breaks b
+                    JOIN draft_assignments da ON b.organization_id = da.organization_id AND b.draft_assignment_id = da.id
+                    WHERE b.organization_id = ? AND da.draft_id = ?
+                    ORDER BY b.break_start;
+                    """;
+
+            Map<UUID, List<PlannedBreak>> breaksByAssignmentId = new HashMap<>();
+            jdbcTemplate.query(breaksSql, rs -> {
+                UUID assignId = toUuid(rs.getString("draft_assignment_id"));
+                PlannedBreak pb = new PlannedBreak(
+                        toUuid(rs.getString("id")),
+                        rs.getString("break_type"),
+                        toInstant(rs, "break_start"),
+                        toInstant(rs, "break_end"),
+                        rs.getBoolean("is_computable"),
+                        rs.getBoolean("reduces_coverage")
+                );
+                breaksByAssignmentId.computeIfAbsent(assignId, k -> new ArrayList<>()).add(pb);
+            }, organizationId, draftId);
+
+            return assignments.stream()
+                    .map(a -> new DraftAssignment(
+                            a.id(),
+                            a.organizationId(),
+                            a.scheduleId(),
+                            a.draftId(),
+                            a.assignmentId(),
+                            a.baseRevisionId(),
+                            a.employeeId(),
+                            a.positionId(),
+                            a.timeInterval(),
+                            a.createdAt(),
+                            a.updatedAt(),
+                            breaksByAssignmentId.getOrDefault(a.id(), List.of()),
+                            a.origin()
+                    ))
+                    .toList();
         } catch (DataAccessException e) {
             throw new ScheduleDataAccessException("Error al consultar asignaciones del borrador", e);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void insertRotationAssignments(UUID organizationId, UUID draftId, List<DraftAssignment> assignments, long expectedDraftLockVersion) {
+        insertAssignmentsWithOrigin(organizationId, draftId, assignments, expectedDraftLockVersion, "ROTATION");
+    }
+
+    @Override
+    @Transactional
+    public void insertAssistedAssignments(UUID organizationId, UUID draftId, List<DraftAssignment> assignments, long expectedDraftLockVersion) {
+        insertAssignmentsWithOrigin(organizationId, draftId, assignments, expectedDraftLockVersion, "ASSISTED");
+    }
+
+    private void insertAssignmentsWithOrigin(UUID organizationId, UUID draftId, List<DraftAssignment> assignments, long expectedDraftLockVersion, String origin) {
+        Objects.requireNonNull(organizationId, "organizationId no puede ser nulo");
+        Objects.requireNonNull(draftId, "draftId no puede ser nulo");
+        Objects.requireNonNull(assignments, "assignments no puede ser nulo");
+        Objects.requireNonNull(origin, "origin no puede ser nulo");
+
+        if (assignments.isEmpty()) {
+            return;
+        }
+
+        updateDraftLockVersion(organizationId, draftId, expectedDraftLockVersion);
+
+        String sql = """
+                INSERT INTO draft_assignments (
+                    id, organization_id, schedule_id, draft_id, assignment_id, base_revision_id,
+                    employee_id, position_id, starts_at, ends_at, origin, created_at, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSUTCDATETIME(), SYSUTCDATETIME());
+                """;
+
+        for (DraftAssignment a : assignments) {
+            UUID assignmentId = a.id() != null ? a.id() : UUID.randomUUID();
+            jdbcTemplate.update(
+                    sql,
+                    assignmentId,
+                    a.organizationId(),
+                    a.scheduleId(),
+                    a.draftId(),
+                    a.assignmentId(),
+                    a.baseRevisionId(),
+                    a.employeeId(),
+                    a.positionId(),
+                    OffsetDateTime.ofInstant(a.startsAt(), ZoneOffset.UTC),
+                    OffsetDateTime.ofInstant(a.endsAt(), ZoneOffset.UTC),
+                    origin
+            );
+            if (a.plannedBreaks() != null && !a.plannedBreaks().isEmpty()) {
+                insertDraftBreaks(organizationId, assignmentId, a.plannedBreaks());
+            }
         }
     }
 
@@ -309,9 +420,49 @@ public class JdbcScheduleDraftRepository implements ScheduleDraftRepository {
             if (list.isEmpty()) {
                 throw new ScheduleDataAccessException("No se pudo obtener la asignación creada en el borrador");
             }
-            return list.get(0);
+            DraftAssignment inserted = list.get(0);
+            if (assignment.plannedBreaks() != null && !assignment.plannedBreaks().isEmpty()) {
+                insertDraftBreaks(assignment.organizationId(), inserted.id(), assignment.plannedBreaks());
+            }
+            return new DraftAssignment(
+                    inserted.id(),
+                    inserted.organizationId(),
+                    inserted.scheduleId(),
+                    inserted.draftId(),
+                    inserted.assignmentId(),
+                    inserted.baseRevisionId(),
+                    inserted.employeeId(),
+                    inserted.positionId(),
+                    inserted.timeInterval(),
+                    inserted.createdAt(),
+                    inserted.updatedAt(),
+                    assignment.plannedBreaks()
+            );
         } catch (DataAccessException e) {
             throw new ScheduleDataAccessException("Error al insertar asignación en borrador", e);
+        }
+    }
+
+    private void insertDraftBreaks(UUID organizationId, UUID draftAssignmentId, List<PlannedBreak> breaks) {
+        String insertBreakSql = """
+                INSERT INTO draft_assignment_breaks (
+                    id, organization_id, draft_assignment_id, break_type,
+                    break_start, break_end, is_computable, reduces_coverage,
+                    created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, SYSUTCDATETIME(), SYSUTCDATETIME());
+                """;
+        for (PlannedBreak b : breaks) {
+            jdbcTemplate.update(
+                    insertBreakSql,
+                    b.id() != null ? b.id() : UUID.randomUUID(),
+                    organizationId,
+                    draftAssignmentId,
+                    b.breakType(),
+                    OffsetDateTime.ofInstant(b.breakStart(), ZoneOffset.UTC),
+                    OffsetDateTime.ofInstant(b.breakEnd(), ZoneOffset.UTC),
+                    b.isComputable() ? 1 : 0,
+                    b.reducesCoverage() ? 1 : 0
+            );
         }
     }
 
@@ -343,6 +494,13 @@ public class JdbcScheduleDraftRepository implements ScheduleDraftRepository {
             );
             if (rows == 0) {
                 throw new ScheduleDomainException("Asignación de borrador no encontrada para actualización: " + assignment.id());
+            }
+
+            String deleteBreaksSql = "DELETE FROM draft_assignment_breaks WHERE organization_id = ? AND draft_assignment_id = ?;";
+            jdbcTemplate.update(deleteBreaksSql, assignment.organizationId(), assignment.id());
+
+            if (assignment.plannedBreaks() != null && !assignment.plannedBreaks().isEmpty()) {
+                insertDraftBreaks(assignment.organizationId(), assignment.id(), assignment.plannedBreaks());
             }
         } catch (DataAccessException e) {
             throw new ScheduleDataAccessException("Error al actualizar asignación del borrador", e);

@@ -6,9 +6,19 @@
 |---|---|---|
 | **I0 — Preparación** | **COMPLETADO** (dentro de su alcance) | 2026-08-30 |
 | **I1 — Acceso seguro e incorporación asistida** | **COMPLETADO** | 2026-09-16 |
-| **I2 — Gestión de personal y estructura organizativa** | **COMPLETADO** (I2.1–I2.4 backend/API, Frontend F1–F4 y verificación manual integrada del MVP completados) | 2026-09-25 |
-| **I3 — Planificación de turnos** | **EN CURSO** (Subincrementos I3.1-a persistencia/migraciones e I3.1-b dominio/validación/JDBC COMPLETADOS; casos de uso I3.1-c, API y frontend pendientes) | 2026-10-29 |
-| I4 – I7 | PENDIENTES | — |
+| **I2 — Gestión de personal y estructura organizativa** | **COMPLETADO** (I2.1–I2.4 backend/API, Frontend F1–F4 y verificación integrada completados) | 2026-09-25 |
+| **Importación Excel Masiva (Fases 1–5)** | **COMPLETADO** (Plantilla, parser protegido POI, API multipart idempotente, atomicidad y modal UI con reporte de errores por fila) | 2026-11-01 |
+| **Aprovisionamiento de Cuentas de Personal** | **COMPLETADO** (API `user-account`, tokens confidenciales en memoria, modal UI en Equipo y activación en `/setup`) | 2026-11-01 |
+| **I3 — Planificación de turnos** | **COMPLETADO (Alcance MVP)** (I3.1-a persistencia V18/V19, I3.1-b motor determinista y JDBC, I3.1-c casos de uso transaccionales, candado `TurnoShift_OrgPlanning_<orgId>`, API REST, Planner UI `/app/planificacion` y Portal del Colaborador `/app/mi-horario`) | 2026-11-02 |
+| **I4 — Intercambios supervisados (MVP-07)** | **COMPLETADO (Alcance MVP)** (Migración V20, dominio de intercambio 1 a 1 de la misma semana entre colaboradores del mismo puesto, validación determinista, API REST, gestión en Mi Horario y aprobación de supervisor en `/app/intercambios`) | 2026-11-02 |
+| **Bloque 1 (Multisede) — Entrega 1.1** | **COMPLETADO** (Migración V35, base relacional multisede, sede principal única, autorizaciones, scopes de supervisores y resolución compatible de `findActiveSiteByOrganizationId`) | 2026-11-08 |
+| **Bloque 1 (Multisede) — Entrega 1.2** | **COMPLETADO Y CORREGIDO** (Gestión administrativa de sedes, límites de licencias, protección de sede principal y compromisos con `ends_at > now`, orden global de candados L2->L3, serialización atómica frente a publicaciones, scopes de supervisores, autorizaciones territoriales de colaboradores y UI en Configuración) | 2026-11-08 |
+| **Bloque 1 (Multisede) — Entrega 1.3** | **COMPLETADO** (Selección explícita de sede, RBAC en planificación con `SiteSecurityService`, resolución segura por ID de recurso persistido, gating de sedes secundarias `SECONDARY_SITE_PLANNING_LOCKED`, UI `/app/planificacion` con switcher/badge y prevención de carreras, OpenAPI y pruebas de integración) | 2026-11-08 |
+| **Bloque 6 (Patrones y Ciclos Rotativos)** | **COMPLETADO** (Entregas 6.1 a 6.4: Migración V42, persistencia relacional, origen `ROTATION`/`MANUAL`, RotationCycleCalculator con módulo euclidiano, RotationProjectionEngine con DST y PRESERVE_EXISTING, soporte de turnos nocturnos `endDayOffset = 1` y pausas relativas, PreviewFingerprintCalculator canónico SHA-256, casos de uso transaccionales, API REST `/preview` y `/apply` con Idempotency-Key, guardia de validación bajo candado `RotationProjectionBlockedException`, UI en Configuración con editor visual de ciclos, UI en Equipo con gestión de suscripciones por colaborador, y UI en Planificación con modal de proyección y previsualización diff) | 2026-11-13 |
+| **Bloque 2 (Certificaciones)** | **DISEÑO TÉCNICO Y PLAN COMPLETADOS** (Documento 38: Catálogo, requisitos por puesto, vigencias temporales, integración con motor de validación, privacidad cross-site y plan de 5 entregas) | 2026-11-09 |
+| **Bloque 2 (Certificaciones)** | **DISEÑO TÉCNICO Y PLAN COMPLETADOS** (Documento 38: Catálogo, requisitos por puesto, vigencias temporales, integración con motor de validación, privacidad cross-site y plan de 5 entregas) | 2026-11-09 |
+| **Bloque 3 (Pausas Intrajornada)** | **DISEÑO TÉCNICO Y PLAN COMPLETADOS** (Documento 39: Pausas planificadas en turnos sin solapamiento, pausas reales en jornada abierta, desacoplamiento de cómputo y dotación, protocolo de salida con pausa abierta, correcciones auditadas, reportes con cruce de límites y paridad Excel) | 2026-11-10 |
+| I5 – I7 | PENDIENTES / Fuera del alcance del MVP | — |
 
 > **Alcance de I0 completado:** ejecución local reproducible, base de persistencia
 > `organizations`/`sites` con Flyway integrado a Spring Boot, y pruebas repetibles.
@@ -528,7 +538,7 @@ Con Spring Session JDBC activo en `RANDOM_PORT`, la sesión vive en BD; hay que 
       - Las subfases `I3.1-a` e `I3.1-b` están COMPLETADAS.
       - Aún no existen casos de uso transaccionales de aplicación, idempotencia HTTP (`BusinessIdempotentOperationExecutor` / `api_operations`), adquisición del candado exclusivo de organización `TurnoShift_OrgPlanning_<organizationId>` (`sp_getapplock`), controladores REST, rutas en `docs/api/openapi.yaml` ni pantallas Frontend (F5/F6).
 - **Siguiente paso del proyecto:**
-  - Diseño técnico del subincremento **`I3.1-c — Casos de Uso, Idempotencia, Candado Operativo sp_getapplock y API HTTP`** (casos de uso transaccionales de borrador y publicación, deduplicación idempotente, candado `TurnoShift_OrgPlanning_<organizationId>`, integración coordinada con I2 para proteger asignaciones publicadas frente a mutaciones operativas, y controladores REST con respuestas RFC 9457).
+  - Preparación de la entrega del MVP: verificación de migración limpia V1–V20 en base de datos aislada/Testcontainers, congelamiento de código y ensayo general del recorrido conforme al Documento 35.
 - **Puntos transversales pendientes:**
   - DEC-06: procedimiento operativo de entrega fuera de banda del enlace de acceso inicial durante la fase piloto.
   - Rate limiting distribuido (migración futura de rate limiters en memoria a solución persistente/Redis al escalar horizontalmente).
@@ -543,3 +553,64 @@ Con Spring Session JDBC activo en `RANDOM_PORT`, la sesión vive en BD; hay que 
 - Puerto dev SQL Server: 127.0.0.1:11433 → contenedor `turnoshift-sqldev`
 - Puerto backend por defecto: 8081 (usar 8082 si está ocupado vía `-Dserver.port=8082`)
 - Perfil local (HTTP sin TLS): `SPRING_PROFILES_ACTIVE=local` o `application-local.properties`
+
+---
+
+## 7. Verificación Integrada del MVP y Estado Actual del Recorrido (2026-11-02)
+
+### A. Módulos Implementados en Código y Contratos Reales
+Contrastado de forma directa contra el código fuente, la especificación `docs/api/openapi.yaml` y el plan de entrega `docs/planning/35 - Plan de Entrega del MVP en Tres Semanas.md`:
+
+1. **Importación Masiva de Personal (Excel - Fases 1 a 5):**
+   - **Backend:** `EmployeeImportController` (`GET /api/v1/employees/import/template`, `POST /api/v1/employees/import`), `EmployeeExcelParser`, `ImportEmployeesUseCase` y `BusinessIdempotentOperationExecutor`.
+   - **Comportamiento:** Descarga de plantilla `.xlsx` limpia de solo texto, rechazo atómico de archivos con errores (`HTTP 400 VALIDATION_FAILED` con array de errores por fila RFC 9457), límite de 2 MiB (`HTTP 413`), e inserción transaccional sin inserciones parciales ante fallos.
+   - **Frontend:** Modal `EmployeeImportModal.tsx` integrado en `/app/equipo` con descarga de plantilla, confirmación previa y tabla de reporte de errores por fila.
+2. **Aprovisionamiento Seguro de Cuentas para Personal:**
+   - **Backend:** `EmployeeUserAccountController` (`POST /api/v1/employees/{id}/user-account`, `POST /api/v1/employees/{id}/user-account/reissue`, `GET /api/v1/employees/{id}/user-account`).
+   - **Comportamiento:** Asocia registros en `app_users` vinculados a `employee_id`, emite tokens confidenciales de activación de un solo uso (30 min de vigencia) y no persiste secretos en texto plano (`password_hash = NULL` hasta activación).
+   - **Frontend:** `EmployeeUserAccountModal.tsx` en `/app/equipo` para crear cuentas y reemitir enlaces de activación con entrega en memoria volátil; y [`SetupPage.tsx`](file:///d:/Proyectos/TurnoShift/frontend/src/pages/setup/SetupPage.tsx) (`/setup#token=...`) para la activación de contraseñas bajo la política corporativa (mínimo 15 caracteres).
+3. **Interfaz de Políticas Operativas:**
+   - **Backend:** `PolicyController` (`GET /api/v1/policies/current`, `POST /api/v1/policies/activate`, `POST /api/v1/policies/preview`).
+   - **Frontend:** `OperationalPolicySection.tsx` integrado en `/app/configuracion` visualizando versión activa, descanso mínimo entre jornadas y tope de minutos semanales.
+4. **Núcleo de Planificación Semanal (I3.1-c):**
+   - **Backend:** `SchedulePlanningController` (`/api/v1/schedules/week`, `/api/v1/schedule-drafts/**`), casos de uso transaccionales (`CreateScheduleDraftUseCase`, `AddDraftAssignmentUseCase`, `UpdateDraftAssignmentUseCase`, `RemoveDraftAssignmentUseCase`, `DiscardScheduleDraftUseCase`, `ValidateScheduleDraftUseCase`, `PreviewSchedulePublicationUseCase`, `PublishScheduleDraftUseCase`), candado operativo exclusivo `TurnoShift_OrgPlanning_<orgId>` vía `sp_getapplock`, y publicación inmutable en 7 pasos atómicos con huella criptográfica SHA-256 (`byte[32]`).
+   - **Frontend:** [`PlanningPage.tsx`](file:///d:/Proyectos/TurnoShift/frontend/src/pages/planning/PlanningPage.tsx) (`/app/planificacion`), cuadrícula semanal interactiva, asignación/edición de turnos, semáforo de inconsistencias y diálogo de previsualización y publicación con reconocimiento de advertencias (`DEC-04`).
+5. **Portal del Colaborador ("Mi Horario"):**
+   - **Backend:** `MyScheduleController` (`GET /api/v1/my/schedule`) con filtro automático por `employee_id` de la identidad autenticada.
+   - **Frontend:** [`MySchedulePage.tsx`](file:///d:/Proyectos/TurnoShift/frontend/src/pages/mySchedule/MySchedulePage.tsx) (`/app/mi-horario`), proyección estricta de turnos en la zona horaria oficial de la sede (`America/Lima`), insignias de versión de publicación y estados vacíos limpios ante ausencia de cuadrante o turnos.
+6. **Intercambios Supervisados de Turnos (Incremento I4 / MVP-07):**
+   - **Persistencia:** Migración [`V20__shift_swap_tables.sql`](file:///d:/Proyectos/TurnoShift/backend/src/main/resources/db/migration/V20__shift_swap_tables.sql) (`swap_requests`, `swap_assignment_reservations`, `swap_events`).
+   - **Backend:** `SwapController` (`POST /api/v1/swaps`, `POST /api/v1/swaps/{id}/accept`, `POST /api/v1/swaps/{id}/approve`, `GET /api/v1/me/swaps`, `GET /api/v1/swaps`), dominio `ShiftExchange`, y validación determinista de descansos y colisiones cruzadas.
+   - **Frontend:** Modal de propuesta de intercambio y bandeja de recibidas en `MySchedulePage.tsx`, y bandeja de revisión y aprobación de supervisión en [`SwapsPage.tsx`](file:///d:/Proyectos/TurnoShift/frontend/src/pages/swaps/SwapsPage.tsx) (`/app/intercambios`).
+
+---
+
+### B. Pruebas Realizadas y Verificaciones Locales Recientes (2026-11-02)
+Comprobación puntual ejecutada sobre el entorno local real (SQL Server 2022 en Docker puerto `11433`, Backend Spring Boot puerto `8081` y Frontend Vite puerto `3000` interactuando mediante Microsoft Edge automatizado con CDP y validación de endpoints REST):
+
+1. **Aislamiento Multi-inquilino (*Multi-tenant*) Puntual (`DEMO-2026` vs `BETA-2026`):**
+   - Configuración: `BETA-2026` ("Empresa Beta S.A.", "Sede Beta Central") aislada de `DEMO-2026` ("CATTYS", "sede secundaria").
+   - Puestos: Consulta cruzada directa de un puesto de DEMO desde la sesión de BETA denegada con `HTTP 403 ACCESS_DENIED`.
+   - Colaboradores: Consulta cruzada directa de un colaborador de DEMO desde la sesión de BETA denegada con `HTTP 404 EMPLOYEE_NOT_FOUND`.
+   - Horarios e intercambios: En la semana 2027-01-04, DEMO presentó cuadrante publicado con turnos e histórico de 18 solicitudes de intercambio; BETA reportó 0 publicaciones, borrador nulo y 0 intercambios.
+   - Mutaciones aisladas: Se creó el puesto `POS-BETA-0621` en BETA (`HTTP 201 CREATED`); se confirmó su visibilidad en el catálogo de BETA y su total ausencia en DEMO.
+2. **Recorrido Principal Integrado:**
+   - **Paso 1 (Administración):** Ingreso como `admin.beta@turnoshift.local` en `/acceso`; consulta y verificación de `/app/configuracion`.
+   - **Paso 2 (Puestos, Colaboradores y Excel):** Creación de puestos en `/app/puestos` (`CAF-01`, `OPR-01`). Importación con `invalid.xlsx` en `/app/equipo` rechazada con `HTTP 400 VALIDATION_FAILED` y tabla de errores por fila; importación con archivo válido (`test_valid.xlsx`) aprobada con `HTTP 201 CREATED`, incorporando los códigos de prueba `EMP-TST-3427A` y `EMP-TST-3427B` en el directorio.
+   - **Paso 3 (Aprovisionamiento y Activación de Elena Test en BETA-2026):** En `/app/equipo`, se generó la cuenta de acceso para Elena Test (`EMP-TST-3427A`) con rol `COLABORADOR` y correo `elena.test@turnoshift.local`. Se emitió el enlace de activación en memoria, se navegó a `/setup#token=...`, se configuró la contraseña (mínimo 15 caracteres) con resultado exitoso, y se inició sesión en `/acceso`.
+   - **Paso 4 (Consulta de Mi Horario sin publicación):** Elena Test accedió a `/app/mi-horario` para la semana activa. La interfaz mostró de manera limpia el estado vacío informativo: título *"Horario no publicado"*, descripción *"El horario de trabajo para esta semana aún no ha sido publicado por el equipo de supervisión"*, 0 turnos personales y 0 solicitudes de intercambio.
+   - **Paso 5 (Consulta de Colaborador con Horario y RBAC):** Ingreso con `carlos.mendoza@turnoshift.local` en `DEMO-2026`. Consulta de turnos en `/app/mi-horario` en `America/Lima`. Intento de acceso a `/app/configuracion` redirigido a `/acceso-restringido` (`HTTP 403`).
+   - **Paso 6 (Planificación y Publicación):** Ingreso como `supervisor.demo@turnoshift.local` en `DEMO-2026`. Para la semana del `2027-01-11`, creación de borrador, asignación de turnos a Carlos Mendoza y Mario Casas, validación determinista, reconocimiento de advertencias y publicación atómica oficial (*"Publicación vigente v1"*).
+   - **Paso 7 (Intercambio Supervisado Completo):**
+     - Carlos Mendoza solicita intercambio de su turno del lunes 11 con el turno del martes 12 de Mario Casas (*"Pendiente Compañero"*).
+     - Mario Casas acepta la solicitud en su portal (*"Pendiente Supervisor"*).
+     - Supervisor independiente revisa la solicitud en `/app/intercambios`, valida con simulación del motor y pulsa "Aprobar Intercambio" (*"Aprobada"*).
+     - Horarios actualizados verificados en pantalla: Carlos Mendoza visualiza su nuevo turno del martes 12 de enero; Mario Casas visualiza su nuevo turno del lunes 11 de enero.
+
+---
+
+### C. Funcionalidad no Comprobada y Limitaciones de la Revisión
+1. **Instalación limpia V1 → V20:** La base de datos local `turnoshift_dev` observó la migración incremental `V19 → V20`. No se ejecutó una instalación limpia desde cero (`V1 → V20`) en un contenedor efímero aislado o Testcontainers durante esta sesión para proteger los datos existentes.
+2. **Aprovisionamiento asistido de una nueva organización durante la revisión:** Los endpoints y controladores de operador (`TenantProvisioningController`, etc.) existen en el código y fueron validados en pruebas IT anteriores, pero no se dio de alta una tercera organización en vivo durante esta revisión.
+3. **Login automatizado de `admin.demo`:** La cuenta `admin.demo@turnoshift.local` en `DEMO-2026` cuenta con una contraseña privada elegida por el usuario en una sesión previa; las pruebas de rol administrador se condujeron con `admin.beta` en `BETA-2026`.
+4. **Delimitación de alcance:** Los resultados corresponden a pruebas funcionales integradas y comprobaciones puntuales de aislamiento. **No se declara que la aplicación esté lista para producción ni se afirma haber completado una auditoría de seguridad exhaustiva, pruebas de penetración o ensayos de carga concurrente masiva.**

@@ -48,6 +48,12 @@
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
+        <!-- Correo Electrónico — Invitaciones y notificaciones por correo -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
         <!--
             Spring Boot JDBC Starter — provee DataSource (HikariCP), JdbcTemplate
             y la integración automática de Flyway con el DataSource configurado.
@@ -136,6 +142,18 @@
             <groupId>com.password4j</groupId>
             <artifactId>password4j</artifactId>
             <version>1.8.4</version>
+        </dependency>
+
+        <!--
+            Apache POI OOXML 6.0.0 — procesamiento seguro de hojas de cálculo .xlsx
+            en infraestructura de importación masiva.
+            Requiere Java 17+ (compatible con Java 21).
+            Versión explícita no administrada por BOM de Spring Boot.
+        -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>6.0.0</version>
         </dependency>
 
         <!-- ============================================================
@@ -268,6 +286,27 @@
                         <goals>
                             <goal>integration-test</goal>
                             <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.12</version>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
                         </goals>
                     </execution>
                 </executions>

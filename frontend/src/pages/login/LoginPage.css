@@ -14,7 +14,7 @@
   padding: var(--space-6) var(--space-4);
   position: relative;
   overflow: hidden;
-  background-color: var(--canvas);
+  background-color: transparent;
 }
 
 /* ── Login Card ──────────────────────────────────────────────────────── */
@@ -362,4 +362,71 @@
   margin-top: var(--space-6);
   font-size: var(--text-xs);
   color: var(--muted);
+}
+.login-recovery-trigger {
+  display: block;
+  margin: 12px auto 0;
+  padding: 4px 8px;
+  color: var(--violet-600);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login-recovery-trigger:hover {
+  color: var(--violet-700);
+  text-decoration: underline;
+}
+
+.login-recovery {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--violet-200);
+  border-radius: var(--radius-lg);
+  background: var(--violet-50);
+}
+
+.login-recovery__heading {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.login-recovery > p {
+  margin: 5px 0 12px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.login-recovery__submit {
+  min-height: 40px;
+  padding: 0 16px;
+  color: #fff;
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login-recovery__submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.login-recovery__result {
+  color: var(--ink);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.login-recovery__link {
+  display: block;
+  width: fit-content;
+  margin-top: 10px;
+  color: var(--violet-700);
+  font-weight: 700;
 }

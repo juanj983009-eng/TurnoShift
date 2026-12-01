@@ -1,6 +1,8 @@
 package com.turnoshift.schedule.domain.ports;
 
+import com.turnoshift.schedule.domain.PublishedShiftRecord;
 import com.turnoshift.schedule.domain.validation.BasePublicationSnapshot;
+import com.turnoshift.schedule.domain.validation.EmployeeCertificationSnapshot;
 import com.turnoshift.schedule.domain.validation.EmployeeSnapshot;
 import com.turnoshift.schedule.domain.validation.FrontierShiftsSnapshot;
 import com.turnoshift.schedule.domain.validation.PolicyVersionSnapshot;
@@ -31,5 +33,28 @@ public interface PlanningContextSnapshotPort {
 
     FrontierShiftsSnapshot findFrontierShifts(UUID organizationId, UUID siteId, LocalDate weekStart, ZoneId orgZone, int minRestMinutes);
 
+    default List<PublishedShiftRecord> findCrossSiteCommitments(
+            UUID organizationId,
+            UUID currentSiteId,
+            UUID currentScheduleId,
+            Set<UUID> employeeIds,
+            Instant windowStart,
+            Instant windowEnd
+    ) {
+        return List.of();
+    }
+
     Optional<BasePublicationSnapshot> findBasePublicationSnapshot(UUID organizationId, UUID publicationId);
+
+    default Map<UUID, Set<UUID>> findPositionRequiredCertifications(UUID organizationId, Set<UUID> positionIds) {
+        return Map.of();
+    }
+
+    default Map<UUID, List<EmployeeCertificationSnapshot>> findEmployeeCertificationSnapshots(UUID organizationId, Set<UUID> employeeIds, ZoneId orgZone) {
+        return Map.of();
+    }
+
+    default Map<UUID, String> findCertificationCodes(UUID organizationId, Set<UUID> certificationIds) {
+        return Map.of();
+    }
 }

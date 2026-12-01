@@ -11,10 +11,12 @@ import org.springframework.stereotype.Repository;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -173,6 +175,35 @@ public class JdbcPositionRepository implements PositionRepository {
                     expectedLockVersion
             );
             return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
+        } catch (DataAccessException e) {
+            throw new PositionDataAccessException(e);
+        }
+    }
+
+    @Override
+    public List<Position> findByCodesWithLock(UUID organizationId, Set<String> normalizedCodes) {
+        Objects.requireNonNull(organizationId, "organizationId no puede ser nulo");
+        if (normalizedCodes == null || normalizedCodes.isEmpty()) {
+            return List.of();
+        }
+
+        String inSql = String.join(",", Collections.nCopies(normalizedCodes.size(), "?"));
+        String sql = """
+                SELECT id, organization_id, code, name, is_active, lock_version, created_at, updated_at
+                FROM positions WITH (UPDLOCK, HOLDLOCK)
+                WHERE organization_id = ?
+                  AND code IN (%s)
+                """.formatted(inSql);
+
+        Object[] params = new Object[1 + normalizedCodes.size()];
+        params[0] = organizationId;
+        int idx = 1;
+        for (String code : normalizedCodes) {
+            params[idx++] = code;
+        }
+
+        try {
+            return jdbcTemplate.query(sql, POSITION_ROW_MAPPER, params);
         } catch (DataAccessException e) {
             throw new PositionDataAccessException(e);
         }

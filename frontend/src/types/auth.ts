@@ -8,12 +8,16 @@ export type UserRole = 'ADMINISTRADOR' | 'SUPERVISOR' | 'COLABORADOR';
 export interface SessionUser {
   readonly id: string;
   readonly displayName: string;
+  readonly email?: string | null;
   readonly role: UserRole;
   readonly employeeId: string | null;
+  readonly primarySiteName?: string | null;
+  readonly authorizedSiteNames?: readonly string[];
 }
 
 export interface SessionOrganization {
   readonly id: string;
+  readonly code?: string | null;
   readonly displayName: string;
   readonly timeZone: string;
 }

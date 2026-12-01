@@ -4,14 +4,18 @@
  * Utiliza exclusivamente apiClient y los contratos OpenAPI 3.1.
  */
 
-import { apiClient } from './client';
+import { apiClient, downloadBlob } from './client';
 import { generateIdempotencyKey } from '../utils/idempotency';
 import type {
   EmployeeResponse,
   CreateEmployeeRequest,
   UpdateEmployeeRequest,
   ChangeEmployeeStatusRequest,
-  DeactivationPreviewResponse
+  DeactivationPreviewResponse,
+  ImportEmployeesResponse,
+  CreateEmployeeUserAccountRequest,
+  EmployeeUserAccountResponse,
+  EmployeeUserAccountSummaryResponse
 } from '../types/employee';
 
 export const employeeApi = {
@@ -128,6 +132,93 @@ export const employeeApi = {
         method: 'POST'
       }
     );
+  },
+
+  /**
+   * Descarga la plantilla oficial en formato Excel (.xlsx) con celdas de tipo texto.
+   * GET /api/v1/employees/import/template
+   * Requiere rol ADMINISTRADOR y cookie de sesión.
+   */
+  async downloadImportTemplate(): Promise<void> {
+    return downloadBlob('/employees/import/template', 'plantilla-colaboradores.xlsx');
+  },
+
+  /**
+   * Importa colaboradores de forma atómica a partir de un archivo Excel (.xlsx).
+   * POST /api/v1/employees/import
+   * Requiere rol ADMINISTRADOR, CSRF, Idempotency-Key y multipart/form-data.
+   */
+  async importEmployees(
+    file: File,
+    idempotencyKey: string = generateIdempotencyKey()
+  ): Promise<ImportEmployeesResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    return apiClient<ImportEmployeesResponse>('/employees/import', {
+      method: 'POST',
+      headers: {
+        'Idempotency-Key': idempotencyKey
+      },
+      body: formData
+    });
+  },
+
+  /**
+   * Consulta el resumen de la cuenta de acceso vinculada a un colaborador.
+   * GET /api/v1/employees/{employeeId}/user-account
+   * Requiere rol ADMINISTRADOR y cookie de sesión.
+   */
+  async getUserAccount(employeeId: string): Promise<EmployeeUserAccountSummaryResponse> {
+    return apiClient<EmployeeUserAccountSummaryResponse>(
+      `/employees/${encodeURIComponent(employeeId)}/user-account`,
+      {
+        method: 'GET'
+      }
+    );
+  },
+
+  /**
+   * Crea una cuenta de acceso y emite el enlace de activación inicial.
+   * POST /api/v1/employees/{employeeId}/user-account
+   * Requiere rol ADMINISTRADOR, CSRF e Idempotency-Key.
+   */
+  async createUserAccount(
+    employeeId: string,
+    data: CreateEmployeeUserAccountRequest,
+    idempotencyKey: string = generateIdempotencyKey()
+  ): Promise<EmployeeUserAccountResponse> {
+    return apiClient<EmployeeUserAccountResponse>(
+      `/employees/${encodeURIComponent(employeeId)}/user-account`,
+      {
+        method: 'POST',
+        headers: {
+          'Idempotency-Key': idempotencyKey
+        },
+        body: data
+      }
+    );
+  },
+
+  /**
+   * Reemite un enlace de activación revocando tokens previos pendientes.
+   * POST /api/v1/employees/{employeeId}/user-account/reissue-setup-link
+   * Requiere rol ADMINISTRADOR, CSRF e Idempotency-Key.
+   */
+  async reissueUserAccountLink(
+    employeeId: string,
+    idempotencyKey: string = generateIdempotencyKey(),
+    sendEmail: boolean = true
+  ): Promise<EmployeeUserAccountResponse> {
+    return apiClient<EmployeeUserAccountResponse>(
+      `/employees/${encodeURIComponent(employeeId)}/user-account/reissue-setup-link?sendEmail=${sendEmail}`,
+      {
+        method: 'POST',
+        headers: {
+          'Idempotency-Key': idempotencyKey
+        }
+      }
+    );
   }
 };
 
@@ -138,5 +229,10 @@ export const {
   updateEmployee,
   activateEmployee,
   deactivateEmployee,
-  previewDeactivation
+  previewDeactivation,
+  downloadImportTemplate,
+  importEmployees,
+  getUserAccount,
+  createUserAccount,
+  reissueUserAccountLink
 } = employeeApi;

@@ -6,11 +6,16 @@ import SetupPage from './pages/setup/SetupPage';
 import { AppLayout } from './components/layout/AppLayout';
 import HomePage from './pages/home/HomePage';
 import ForbiddenPage from './pages/forbidden/ForbiddenPage';
-import PlaceholderPage from './pages/placeholders/PlaceholderPage';
 import ConfigurationPage from './pages/configuration/ConfigurationPage';
 import PositionsPage from './pages/positions/PositionsPage';
 import EmployeesPage from './pages/employees/EmployeesPage';
 import UnavailabilitiesPage from './pages/unavailabilities/UnavailabilitiesPage';
+import PlanningPage from './pages/planning/PlanningPage';
+import MySchedulePage from './pages/mySchedule/MySchedulePage';
+import SwapsPage from './pages/swaps/SwapsPage';
+import OpenShiftsPage from './pages/openShifts/OpenShiftsPage';
+import AbsencesPage from './pages/absences/AbsencesPage';
+import AttendancePage from './pages/attendance/AttendancePage';
 import './App.css';
 
 export default function App() {
@@ -129,23 +134,43 @@ export default function App() {
       return <UnavailabilitiesPage />;
     }
 
+    // Ruta /app/planificacion: Para Administradores y Supervisores (I3.1-c)
+    if (normalizedPath === '/app/planificacion') {
+      if (role !== 'ADMINISTRADOR' && role !== 'SUPERVISOR') {
+        return <ForbiddenPage />;
+      }
+      return <PlanningPage />;
+    }
+
+    // Ruta /app/intercambios: Para Administradores y Supervisores (I4 / MVP-07)
+    if (normalizedPath === '/app/intercambios') {
+      if (role !== 'ADMINISTRADOR' && role !== 'SUPERVISOR') {
+        return <ForbiddenPage />;
+      }
+      return <SwapsPage />;
+    }
+
     // Ruta /app/mi-horario: Para Colaboradores o usuarios con employeeId
     if (normalizedPath === '/app/mi-horario') {
       if (role === 'COLABORADOR' || session.user.employeeId) {
-        return (
-          <PlaceholderPage
-            title="Mi Horario Personal"
-            phaseBadge="Portal del Colaborador"
-            description="Consulta tu programación de turnos y registra tus indisponibilidades laborales."
-            plannedFeatures={[
-              'Calendario de turnos asignados por semana y mes',
-              'Registro y seguimiento de solicitudes de indisponibilidad',
-              'Visualización sincronizada con la zona horaria de la organización'
-            ]}
-          />
-        );
+        return <MySchedulePage />;
       }
       return <ForbiddenPage />;
+    }
+
+    // Ruta /app/turnos-abiertos: Para Administradores, Supervisores y Colaboradores
+    if (normalizedPath === '/app/turnos-abiertos') {
+      return <OpenShiftsPage />;
+    }
+
+    // Ruta /app/ausencias y alias /app/solicitudes-ausencia: Para Colaboradores, Supervisores y Administradores
+    if (normalizedPath === '/app/ausencias' || normalizedPath === '/app/solicitudes-ausencia') {
+      return <AbsencesPage />;
+    }
+
+    // Ruta /app/asistencia: Para Colaboradores, Supervisores y Administradores
+    if (normalizedPath === '/app/asistencia') {
+      return <AttendancePage />;
     }
 
     // Ruta no reconocida -> Acceso restringido / 404

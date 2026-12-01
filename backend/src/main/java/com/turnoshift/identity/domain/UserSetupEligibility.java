@@ -28,4 +28,10 @@ public record UserSetupEligibility(
                 && isUserActive
                 && !hasPasswordSet;
     }
+
+    public boolean isEligibleForPasswordReset() {
+        return "ACTIVA".equalsIgnoreCase(orgServiceStatus)
+                && isUserActive
+                && hasPasswordSet;
+    }
 }

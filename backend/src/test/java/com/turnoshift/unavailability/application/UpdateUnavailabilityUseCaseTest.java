@@ -1,5 +1,9 @@
 package com.turnoshift.unavailability.application;
 
+import com.turnoshift.schedule.domain.PublishedShiftRecord;
+import com.turnoshift.schedule.domain.ports.PlanningOperationalLockPort;
+import com.turnoshift.schedule.domain.ports.PublishedAssignmentCommitmentQueryPort;
+import com.turnoshift.schedule.domain.ports.PublishedAssignmentConflictException;
 import com.turnoshift.unavailability.domain.CancellationInfo;
 import com.turnoshift.unavailability.domain.EmployeeUnavailability;
 import com.turnoshift.unavailability.domain.EmployeeUnavailabilityRepository;
@@ -34,6 +38,12 @@ class UpdateUnavailabilityUseCaseTest {
     @Mock
     private EmployeeUnavailabilityRepository repository;
 
+    @Mock
+    private PlanningOperationalLockPort planningOperationalLockPort;
+
+    @Mock
+    private PublishedAssignmentCommitmentQueryPort publishedAssignmentCommitmentQueryPort;
+
     private Clock clock;
     private UpdateUnavailabilityUseCase useCase;
 
@@ -44,7 +54,12 @@ class UpdateUnavailabilityUseCaseTest {
     @BeforeEach
     void setUp() {
         clock = Clock.fixed(now, ZoneOffset.UTC);
-        useCase = new UpdateUnavailabilityUseCase(repository, clock);
+        useCase = new UpdateUnavailabilityUseCase(
+                repository,
+                planningOperationalLockPort,
+                publishedAssignmentCommitmentQueryPort,
+                clock
+        );
     }
 
     @Test
@@ -75,6 +90,39 @@ class UpdateUnavailabilityUseCaseTest {
         assertThat(updated.interval().startsAt()).isEqualTo(newStart);
         assertThat(updated.interval().endsAt()).isEqualTo(newEnd);
         assertThat(updated.reason()).contains(UnavailabilityReason.MEDICO);
+        org.mockito.Mockito.verify(planningOperationalLockPort).acquirePlanningLock(orgId);
+    }
+
+    @Test
+    @DisplayName("Rechaza la actualización si el intervalo solapa con turnos publicados futuros")
+    void rechazaSiSolapaConTurnosPublicadosFuturos() {
+        UUID employeeId = UUID.randomUUID();
+        TimeInterval originalInterval = TimeInterval.of(
+                Instant.parse("2026-10-15T08:00:00Z"),
+                Instant.parse("2026-10-15T16:00:00Z")
+        );
+        EmployeeUnavailability existing = EmployeeUnavailability.reconstruct(
+                unavId, orgId, employeeId, originalInterval,
+                UnavailabilityReason.VACACIONES, null, UUID.randomUUID(),
+                now.minusSeconds(86400), now.minusSeconds(86400), 0L, null
+        );
+        when(repository.findById(orgId, unavId)).thenReturn(Optional.of(existing));
+
+        Instant newStart = Instant.parse("2026-10-16T08:00:00Z");
+        Instant newEnd = Instant.parse("2026-10-16T16:00:00Z");
+
+        PublishedShiftRecord shiftRecord = org.mockito.Mockito.mock(PublishedShiftRecord.class);
+        when(publishedAssignmentCommitmentQueryPort.findFuturePublishedAssignmentsOverlapping(orgId, employeeId, newStart, newEnd))
+                .thenReturn(java.util.List.of(shiftRecord));
+
+        assertThatThrownBy(() -> useCase.execute(
+                orgId, unavId, newStart, newEnd, UnavailabilityReason.MEDICO, "Nueva nota", 0L
+        ))
+                .isInstanceOf(PublishedAssignmentConflictException.class)
+                .hasMessageContaining("turnos ya publicados");
+
+        org.mockito.Mockito.verify(planningOperationalLockPort).acquirePlanningLock(orgId);
+        org.mockito.Mockito.verify(repository, org.mockito.Mockito.never()).update(any(), any(Long.class));
     }
 
     @Test

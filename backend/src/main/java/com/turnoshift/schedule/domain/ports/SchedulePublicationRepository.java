@@ -26,7 +26,11 @@ public interface SchedulePublicationRepository {
 
     int findNextPublicationNumber(UUID organizationId, UUID scheduleId);
 
+    int findNextAssignmentRevisionNumber(UUID organizationId, UUID scheduleId, UUID assignmentId);
+
     List<PublishedShiftRecord> findPublishedShiftsInInterval(UUID organizationId, UUID siteId, Instant from, Instant to);
+
+    List<PublishedShiftRecord> findPublishedShiftsByPublicationId(UUID organizationId, UUID publicationId);
 
     SchedulePublication createPublicationAtomic(
             SchedulePublication publication,

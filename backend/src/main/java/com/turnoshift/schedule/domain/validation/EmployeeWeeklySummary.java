@@ -11,11 +11,24 @@ public record EmployeeWeeklySummary(
         String employeeName,
         int plannedMinutes,
         int thresholdMinutes,
-        boolean exceeded
+        boolean exceeded,
+        int grossPlannedMinutes,
+        int nonComputableBreakMinutes,
+        int netPlannedMinutes
 ) {
 
     public EmployeeWeeklySummary {
         Objects.requireNonNull(employeeId, "employeeId no puede ser nulo");
         Objects.requireNonNull(employeeName, "employeeName no puede ser nulo");
+    }
+
+    public EmployeeWeeklySummary(
+            UUID employeeId,
+            String employeeName,
+            int plannedMinutes,
+            int thresholdMinutes,
+            boolean exceeded
+    ) {
+        this(employeeId, employeeName, plannedMinutes, thresholdMinutes, exceeded, plannedMinutes, 0, plannedMinutes);
     }
 }

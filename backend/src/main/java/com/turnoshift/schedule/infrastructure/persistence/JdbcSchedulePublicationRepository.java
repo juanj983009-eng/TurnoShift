@@ -7,12 +7,15 @@ import com.turnoshift.schedule.domain.PlanningWarningAcknowledgement;
 import com.turnoshift.schedule.domain.PublicationOrigin;
 import com.turnoshift.schedule.domain.PublishedAssignmentRef;
 import com.turnoshift.schedule.domain.PublishedShiftRecord;
+import com.turnoshift.schedule.domain.PlannedBreak;
 import com.turnoshift.schedule.domain.ScheduleConcurrentModificationException;
 import com.turnoshift.schedule.domain.ScheduleDataAccessException;
 import com.turnoshift.schedule.domain.SchedulePublication;
 import com.turnoshift.schedule.domain.ports.SchedulePublicationRepository;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,10 +28,14 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Adaptador JDBC para SchedulePublication, su histórico y la secuencia de publicación atómica en SQL Server 2022.
@@ -37,9 +44,11 @@ import java.util.UUID;
 public class JdbcSchedulePublicationRepository implements SchedulePublicationRepository {
 
     private final JdbcTemplate jdbcTemplate;
+    private final NamedParameterJdbcTemplate namedJdbcTemplate;
 
     public JdbcSchedulePublicationRepository(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = Objects.requireNonNull(jdbcTemplate, "jdbcTemplate no puede ser nulo");
+        this.namedJdbcTemplate = new NamedParameterJdbcTemplate(jdbcTemplate);
     }
 
     @Override
@@ -168,6 +177,21 @@ public class JdbcSchedulePublicationRepository implements SchedulePublicationRep
     }
 
     @Override
+    public int findNextAssignmentRevisionNumber(UUID organizationId, UUID scheduleId, UUID assignmentId) {
+        Objects.requireNonNull(organizationId, "organizationId no puede ser nulo");
+        Objects.requireNonNull(scheduleId, "scheduleId no puede ser nulo");
+        Objects.requireNonNull(assignmentId, "assignmentId no puede ser nulo");
+
+        String sql = "SELECT COALESCE(MAX(revision_number), 0) + 1 FROM assignment_revisions WHERE organization_id = ? AND schedule_id = ? AND assignment_id = ?;";
+        try {
+            Integer next = jdbcTemplate.queryForObject(sql, Integer.class, organizationId, scheduleId, assignmentId);
+            return next != null ? next : 1;
+        } catch (DataAccessException e) {
+            throw new ScheduleDataAccessException("Error al calcular siguiente número de revisión de asignación", e);
+        }
+    }
+
+    @Override
     public List<PublishedShiftRecord> findPublishedShiftsInInterval(UUID organizationId, UUID siteId, Instant from, Instant to) {
         Objects.requireNonNull(organizationId, "organizationId no puede ser nulo");
         Objects.requireNonNull(siteId, "siteId no puede ser nulo");
@@ -195,7 +219,7 @@ public class JdbcSchedulePublicationRepository implements SchedulePublicationRep
                 ORDER BY ar.starts_at;
                 """;
         try {
-            return jdbcTemplate.query(
+            List<PublishedShiftRecord> shifts = jdbcTemplate.query(
                     sql,
                     (rs, rn) -> new PublishedShiftRecord(
                             toUuid(rs.getString("assignment_id")),
@@ -214,9 +238,110 @@ public class JdbcSchedulePublicationRepository implements SchedulePublicationRep
                     OffsetDateTime.ofInstant(to, ZoneOffset.UTC),
                     OffsetDateTime.ofInstant(from, ZoneOffset.UTC)
             );
+            return enrichWithBreaks(organizationId, shifts);
         } catch (DataAccessException e) {
             throw new ScheduleDataAccessException("Error al consultar turnos publicados en intervalo", e);
         }
+    }
+
+    @Override
+    public List<PublishedShiftRecord> findPublishedShiftsByPublicationId(UUID organizationId, UUID publicationId) {
+        Objects.requireNonNull(organizationId, "organizationId no puede ser nulo");
+        Objects.requireNonNull(publicationId, "publicationId no puede ser nulo");
+
+        String sql = """
+                SELECT a.id AS assignment_id, ar.id AS revision_id, ar.employee_id, ar.position_id,
+                       ar.starts_at, ar.ends_at, ar.employee_name_snapshot, ar.position_name_snapshot,
+                       s.id AS schedule_id, s.week_start
+                FROM publication_assignments pa
+                JOIN schedule_publications p
+                  ON pa.organization_id = p.organization_id AND pa.publication_id = p.id
+                JOIN schedules s
+                  ON p.organization_id = s.organization_id AND p.schedule_id = s.id
+                JOIN assignments a
+                  ON pa.organization_id = a.organization_id AND pa.assignment_id = a.id
+                JOIN assignment_revisions ar
+                  ON pa.organization_id = ar.organization_id AND pa.assignment_revision_id = ar.id
+                WHERE p.organization_id = ? AND p.id = ?
+                ORDER BY ar.starts_at;
+                """;
+        try {
+            List<PublishedShiftRecord> shifts = jdbcTemplate.query(
+                    sql,
+                    (rs, rn) -> new PublishedShiftRecord(
+                            toUuid(rs.getString("assignment_id")),
+                            toUuid(rs.getString("revision_id")),
+                            toUuid(rs.getString("employee_id")),
+                            toUuid(rs.getString("position_id")),
+                            toInstant(rs, "starts_at"),
+                            toInstant(rs, "ends_at"),
+                            rs.getString("employee_name_snapshot"),
+                            rs.getString("position_name_snapshot"),
+                            toUuid(rs.getString("schedule_id")),
+                            rs.getDate("week_start").toLocalDate()
+                    ),
+                    organizationId,
+                    publicationId
+            );
+            return enrichWithBreaks(organizationId, shifts);
+        } catch (DataAccessException e) {
+            throw new ScheduleDataAccessException("Error al consultar turnos publicados por publicación", e);
+        }
+    }
+
+    private List<PublishedShiftRecord> enrichWithBreaks(UUID organizationId, List<PublishedShiftRecord> records) {
+        if (records == null || records.isEmpty()) {
+            return Collections.emptyList();
+        }
+        Set<UUID> revisionIds = records.stream()
+                .map(PublishedShiftRecord::assignmentRevisionId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (revisionIds.isEmpty()) {
+            return records;
+        }
+
+        String breaksSql = """
+                SELECT id, assignment_revision_id, break_type, break_start, break_end,
+                       is_computable, reduces_coverage
+                FROM assignment_revision_breaks
+                WHERE organization_id = :orgId AND assignment_revision_id IN (:revIds)
+                ORDER BY break_start;
+                """;
+
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("orgId", organizationId)
+                .addValue("revIds", revisionIds);
+
+        Map<UUID, List<PlannedBreak>> breaksByRevId = new HashMap<>();
+        namedJdbcTemplate.query(breaksSql, params, rs -> {
+            UUID revId = toUuid(rs.getString("assignment_revision_id"));
+            PlannedBreak pb = new PlannedBreak(
+                    toUuid(rs.getString("id")),
+                    rs.getString("break_type"),
+                    toInstant(rs, "break_start"),
+                    toInstant(rs, "break_end"),
+                    rs.getBoolean("is_computable"),
+                    rs.getBoolean("reduces_coverage")
+            );
+            breaksByRevId.computeIfAbsent(revId, k -> new ArrayList<>()).add(pb);
+        });
+
+        return records.stream()
+                .map(r -> new PublishedShiftRecord(
+                        r.assignmentId(),
+                        r.assignmentRevisionId(),
+                        r.employeeId(),
+                        r.positionId(),
+                        r.startsAt(),
+                        r.endsAt(),
+                        r.employeeNameSnapshot(),
+                        r.positionNameSnapshot(),
+                        r.scheduleId(),
+                        r.weekStart(),
+                        breaksByRevId.getOrDefault(r.assignmentRevisionId(), List.of())
+                ))
+                .toList();
     }
 
     @Override
@@ -316,6 +441,13 @@ public class JdbcSchedulePublicationRepository implements SchedulePublicationRep
                         )
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSUTCDATETIME());
                         """;
+                String insertRevBreaksSql = """
+                        INSERT INTO assignment_revision_breaks (
+                            id, organization_id, assignment_revision_id, break_type,
+                            break_start, break_end, is_computable, reduces_coverage, created_at
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, SYSUTCDATETIME());
+                        """;
                 for (AssignmentRevision rev : newRevisions) {
                     jdbcTemplate.update(
                             insertRevSql,
@@ -332,6 +464,21 @@ public class JdbcSchedulePublicationRepository implements SchedulePublicationRep
                             rev.positionNameSnapshot(),
                             rev.createdByUserId()
                     );
+                    if (rev.plannedBreaks() != null && !rev.plannedBreaks().isEmpty()) {
+                        for (PlannedBreak b : rev.plannedBreaks()) {
+                            jdbcTemplate.update(
+                                    insertRevBreaksSql,
+                                    b.id() != null ? b.id() : UUID.randomUUID(),
+                                    rev.organizationId(),
+                                    rev.id(),
+                                    b.breakType(),
+                                    OffsetDateTime.ofInstant(b.breakStart(), ZoneOffset.UTC),
+                                    OffsetDateTime.ofInstant(b.breakEnd(), ZoneOffset.UTC),
+                                    b.isComputable() ? 1 : 0,
+                                    b.reducesCoverage() ? 1 : 0
+                            );
+                        }
+                    }
                 }
             }
 

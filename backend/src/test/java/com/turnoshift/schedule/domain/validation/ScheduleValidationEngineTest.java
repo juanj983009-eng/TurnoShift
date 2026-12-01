@@ -1,6 +1,7 @@
 package com.turnoshift.schedule.domain.validation;
 
 import com.turnoshift.schedule.domain.DraftAssignment;
+import com.turnoshift.schedule.domain.PlannedBreak;
 import com.turnoshift.schedule.domain.PublishedShiftRecord;
 import com.turnoshift.schedule.domain.ShiftInterval;
 import org.junit.jupiter.api.BeforeEach;
@@ -78,6 +79,19 @@ class ScheduleValidationEngineTest {
             Instant startsAt,
             Instant endsAt
     ) {
+        return createAssignment(draftAssignmentId, assignId, baseRevId, empId, posId, startsAt, endsAt, List.of());
+    }
+
+    private DraftAssignment createAssignment(
+            UUID draftAssignmentId,
+            UUID assignId,
+            UUID baseRevId,
+            UUID empId,
+            UUID posId,
+            Instant startsAt,
+            Instant endsAt,
+            List<PlannedBreak> plannedBreaks
+    ) {
         return new DraftAssignment(
                 draftAssignmentId != null ? draftAssignmentId : UUID.randomUUID(),
                 orgId,
@@ -89,7 +103,8 @@ class ScheduleValidationEngineTest {
                 posId != null ? posId : positionId,
                 ShiftInterval.of(startsAt, endsAt),
                 Instant.now(),
-                Instant.now()
+                Instant.now(),
+                plannedBreaks
         );
     }
 
@@ -468,5 +483,169 @@ class ScheduleValidationEngineTest {
 
         assertThat(result.employeeSummaries()).hasSize(1);
         assertThat(result.employeeSummaries().get(0).exceeded()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Pausa planificada que excede los límites del turno emite PLANNED_BREAK_OUTSIDE_SHIFT")
+    void pausaPlanificadaFueraDelTurno_generaErrorBloqueante() {
+        Instant mondayStart = weekStart.atStartOfDay(orgZone).toInstant();
+        Instant shiftStart = mondayStart.plus(Duration.ofHours(8));
+        Instant shiftEnd = mondayStart.plus(Duration.ofHours(16));
+
+        // Pausa que inicia media hora antes del turno
+        PlannedBreak outsideBreak = new PlannedBreak(
+                UUID.randomUUID(),
+                "DESCANSO_PRINCIPAL",
+                shiftStart.minus(Duration.ofMinutes(30)),
+                shiftStart.plus(Duration.ofMinutes(30)),
+                false,
+                true
+        );
+
+        DraftAssignment draftShift = createAssignment(
+                null, null, null, employeeId, positionId, shiftStart, shiftEnd, List.of(outsideBreak)
+        );
+
+        ValidationContext ctx = createContext(policy, null, null, null, null, null, null);
+        ScheduleValidationResult result = ScheduleValidationEngine.validate(ctx, List.of(draftShift));
+
+        assertThat(result.canPublish()).isFalse();
+        assertThat(result.blockingErrors()).anyMatch(e -> e.code() == BlockingErrorCode.PLANNED_BREAK_OUTSIDE_SHIFT);
+    }
+
+    @Test
+    @DisplayName("Pausas planificadas que se solapan entre sí en el mismo turno emiten PLANNED_BREAKS_OVERLAP")
+    void pausasPlanificadasSolapadas_generaErrorBloqueante() {
+        Instant mondayStart = weekStart.atStartOfDay(orgZone).toInstant();
+        Instant shiftStart = mondayStart.plus(Duration.ofHours(8));
+        Instant shiftEnd = mondayStart.plus(Duration.ofHours(16));
+
+        // Pausa 1: 10:00 a 11:00
+        PlannedBreak b1 = new PlannedBreak(
+                UUID.randomUUID(),
+                "DESCANSO_PRINCIPAL",
+                shiftStart.plus(Duration.ofHours(2)),
+                shiftStart.plus(Duration.ofHours(3)),
+                false,
+                true
+        );
+        // Pausa 2: 10:30 a 11:30 (solapada con b1)
+        PlannedBreak b2 = new PlannedBreak(
+                UUID.randomUUID(),
+                "PAUSA_OPERATIVA",
+                shiftStart.plus(Duration.ofHours(2)).plus(Duration.ofMinutes(30)),
+                shiftStart.plus(Duration.ofHours(3)).plus(Duration.ofMinutes(30)),
+                true,
+                false
+        );
+
+        DraftAssignment draftShift = createAssignment(
+                null, null, null, employeeId, positionId, shiftStart, shiftEnd, List.of(b1, b2)
+        );
+
+        ValidationContext ctx = createContext(policy, null, null, null, null, null, null);
+        ScheduleValidationResult result = ScheduleValidationEngine.validate(ctx, List.of(draftShift));
+
+        assertThat(result.canPublish()).isFalse();
+        assertThat(result.blockingErrors()).anyMatch(e -> e.code() == BlockingErrorCode.PLANNED_BREAKS_OVERLAP);
+    }
+
+    @Test
+    @DisplayName("RN-031: Modificar o añadir pausas en un turno publicado ya iniciado emite PAST_SHIFT_MODIFICATION")
+    void modificarPausasDeTurnoPublicadoIniciado_generaPastShiftModification() {
+        Instant mondayStart = weekStart.atStartOfDay(orgZone).toInstant();
+        Instant shiftStart = mondayStart.plus(Duration.ofHours(8));
+        Instant shiftEnd = mondayStart.plus(Duration.ofHours(16));
+        UUID assignId = UUID.randomUUID();
+        UUID revId = UUID.randomUUID();
+
+        // Pausa original en la publicación base: 12:00 a 12:30
+        PlannedBreak originalBreak = new PlannedBreak(
+                UUID.randomUUID(),
+                "DESCANSO_PRINCIPAL",
+                shiftStart.plus(Duration.ofHours(4)),
+                shiftStart.plus(Duration.ofHours(4)).plus(Duration.ofMinutes(30)),
+                false,
+                true
+        );
+
+        PublishedShiftRecord baseRecord = new PublishedShiftRecord(
+                assignId, revId, employeeId, positionId, shiftStart, shiftEnd,
+                "Juan Pérez", "Cajero", scheduleId, weekStart, List.of(originalBreak)
+        );
+        BasePublicationSnapshot basePub = new BasePublicationSnapshot(UUID.randomUUID(), List.of(baseRecord));
+
+        // El turno ya comenzó: now es las 09:00 (1 hora después de shiftStart)
+        Instant testNow = shiftStart.plus(Duration.ofHours(1));
+
+        // Caso A: En el borrador, se modifica la duración de la pausa a 45 min
+        PlannedBreak modifiedBreak = new PlannedBreak(
+                originalBreak.id(),
+                "DESCANSO_PRINCIPAL",
+                originalBreak.breakStart(),
+                originalBreak.breakStart().plus(Duration.ofMinutes(45)),
+                false,
+                true
+        );
+        DraftAssignment modifiedDraft = createAssignment(
+                null, assignId, revId, employeeId, positionId, shiftStart, shiftEnd, List.of(modifiedBreak)
+        );
+
+        ValidationContext ctxMod = createContext(policy, basePub, null, null, null, null, testNow);
+        ScheduleValidationResult resultMod = ScheduleValidationEngine.validate(ctxMod, List.of(modifiedDraft));
+
+        assertThat(resultMod.canPublish()).isFalse();
+        assertThat(resultMod.blockingErrors()).anyMatch(e -> e.code() == BlockingErrorCode.PAST_SHIFT_MODIFICATION);
+
+        // Caso B: Si las pausas y los atributos permanecen estrictamente idénticos, NO hay error PAST_SHIFT_MODIFICATION
+        DraftAssignment identicalDraft = createAssignment(
+                null, assignId, revId, employeeId, positionId, shiftStart, shiftEnd, List.of(originalBreak)
+        );
+        ValidationContext ctxIden = createContext(policy, basePub, null, null, null, null, testNow);
+        ScheduleValidationResult resultIden = ScheduleValidationEngine.validate(ctxIden, List.of(identicalDraft));
+
+        assertThat(resultIden.blockingErrors()).noneMatch(e -> e.code() == BlockingErrorCode.PAST_SHIFT_MODIFICATION);
+    }
+
+    @Test
+    @DisplayName("RN-023: Conserva cálculo semanal sobre duración íntegra y calcula desglose bruto, pausas y neto")
+    void resumenSemanalConPausasNoComputables_conservaCalculoRN023YDetallaMinutosNetos() {
+        Instant mondayStart = weekStart.atStartOfDay(orgZone).toInstant();
+        Instant s1Start = mondayStart.plus(Duration.ofHours(8));
+        Instant s1End = mondayStart.plus(Duration.ofHours(16)); // 480 min
+
+        // Pausa no computable de 60 min y pausa computable de 15 min en turno 1
+        PlannedBreak b1NoComp = new PlannedBreak(
+                UUID.randomUUID(), "DESCANSO_PRINCIPAL",
+                s1Start.plus(Duration.ofHours(3)), s1Start.plus(Duration.ofHours(4)), false, true // 60 min no comp
+        );
+        PlannedBreak b1Comp = new PlannedBreak(
+                UUID.randomUUID(), "PAUSA_OPERATIVA",
+                s1Start.plus(Duration.ofHours(6)), s1Start.plus(Duration.ofHours(6)).plus(Duration.ofMinutes(15)), true, false // 15 min comp
+        );
+        DraftAssignment d1 = createAssignment(null, null, null, employeeId, positionId, s1Start, s1End, List.of(b1NoComp, b1Comp));
+
+        // Turno 2 al día siguiente: 8 horas (480 min) con pausa no computable de 30 min
+        Instant s2Start = mondayStart.plus(Duration.ofHours(32));
+        Instant s2End = mondayStart.plus(Duration.ofHours(40)); // 480 min
+        PlannedBreak b2NoComp = new PlannedBreak(
+                UUID.randomUUID(), "DESCANSO_PRINCIPAL",
+                s2Start.plus(Duration.ofHours(3)), s2Start.plus(Duration.ofHours(3)).plus(Duration.ofMinutes(30)), false, true // 30 min no comp
+        );
+        DraftAssignment d2 = createAssignment(null, null, null, employeeId, positionId, s2Start, s2End, List.of(b2NoComp));
+
+        ValidationContext ctx = createContext(policy, null, null, null, null, null, null);
+        ScheduleValidationResult result = ScheduleValidationEngine.validate(ctx, List.of(d1, d2));
+
+        assertThat(result.employeeSummaries()).hasSize(1);
+        EmployeeWeeklySummary summary = result.employeeSummaries().get(0);
+
+        // RN-023: plannedMinutes se mantiene en 480 + 480 = 960 min
+        assertThat(summary.plannedMinutes()).isEqualTo(960);
+        assertThat(summary.grossPlannedMinutes()).isEqualTo(960);
+        // Pausas no computables: 60 + 30 = 90 min
+        assertThat(summary.nonComputableBreakMinutes()).isEqualTo(90);
+        // Tiempo neto: 960 - 90 = 870 min
+        assertThat(summary.netPlannedMinutes()).isEqualTo(870);
     }
 }

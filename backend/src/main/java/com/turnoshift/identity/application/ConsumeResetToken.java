@@ -58,6 +58,10 @@ public class ConsumeResetToken {
 
     @Transactional
     public TokenConsumptionResult consume(String rawToken) {
+        return consume(rawToken, ResetTokenPurpose.INITIAL_SETUP);
+    }
+
+    public TokenConsumptionResult consume(String rawToken, ResetTokenPurpose purpose) {
         if (rawToken == null || rawToken.isBlank() || rawToken.length() != EXPECTED_TOKEN_LENGTH) {
             return new TokenConsumptionResult.Failure();
         }
@@ -66,7 +70,7 @@ public class ConsumeResetToken {
         Instant now = clock.instant();
 
         Optional<PasswordResetTokenRepository.ConsumedTokenInfo> consumedOpt =
-                repository.consumeToken(tokenHash, ResetTokenPurpose.INITIAL_SETUP, now);
+                repository.consumeToken(tokenHash, purpose, now);
 
         if (consumedOpt.isEmpty()) {
             return new TokenConsumptionResult.Failure();

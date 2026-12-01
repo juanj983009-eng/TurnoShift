@@ -116,3 +116,79 @@ export type PendingEmployeeIntent =
       readonly expectedLockVersion: number;
     };
 
+/**
+ * Respuesta exitosa del endpoint de importación Excel de colaboradores.
+ * POST /api/v1/employees/import
+ */
+export interface ImportEmployeesResponse {
+  readonly importedCount: number;
+}
+
+/**
+ * Error de validación en una fila física del archivo Excel según contrato del backend.
+ * Documento 33 / ImportRowErrorDto: { row, column, code, detail }
+ */
+export interface ImportRowError {
+  readonly row: number;
+  readonly column: string;
+  readonly code: string;
+  readonly detail: string;
+}
+
+/**
+ * Detalle del problema RFC 9457 cuando falla la validación del lote Excel (400 IMPORT_VALIDATION_FAILED).
+ */
+export interface ImportValidationProblemDetail {
+  readonly type: string;
+  readonly title: string;
+  readonly status: number;
+  readonly detail?: string;
+  readonly instance?: string;
+  readonly code?: string;
+  readonly requestId?: string;
+  readonly totalErrorsCount?: number;
+  readonly hasMoreErrors?: boolean;
+  readonly errors?: readonly ImportRowError[];
+}
+
+/**
+ * Solicitud para crear una cuenta de acceso vinculada a un colaborador.
+ * POST /api/v1/employees/{employeeId}/user-account
+ */
+export interface CreateEmployeeUserAccountRequest {
+  readonly email: string;
+  readonly role: 'COLABORADOR' | 'SUPERVISOR';
+  readonly sendEmail?: boolean;
+}
+
+/**
+ * Respuesta al crear cuenta o reemitir enlace de activación.
+ * Contiene el enlace confidencial emitido y el estado de entrega por correo.
+ */
+export interface EmployeeUserAccountResponse {
+  readonly userId: string;
+  readonly employeeId: string;
+  readonly email: string;
+  readonly role: string;
+  readonly setupLink: string;
+  readonly expiresAt: string;
+  readonly emailSent?: boolean;
+  readonly emailDeliveryStatus?: 'SENT' | 'FAILED' | 'NOT_CONFIGURED' | 'NOT_REQUESTED' | string;
+  readonly emailDeliveryMessage?: string;
+}
+
+/**
+ * Resumen de la cuenta de acceso vinculada a un colaborador.
+ * GET /api/v1/employees/{employeeId}/user-account
+ */
+export interface EmployeeUserAccountSummaryResponse {
+  readonly hasAccount: boolean;
+  readonly userId: string | null;
+  readonly employeeId: string;
+  readonly email: string | null;
+  readonly role: string | null;
+  readonly active: boolean | null;
+  readonly hasPasswordSet: boolean | null;
+}
+
+

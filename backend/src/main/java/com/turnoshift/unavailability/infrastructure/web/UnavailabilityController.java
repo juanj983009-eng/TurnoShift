@@ -1,6 +1,8 @@
 package com.turnoshift.unavailability.infrastructure.web;
 
 import com.turnoshift.identity.domain.AuthenticatedIdentity;
+import com.turnoshift.schedule.domain.ports.PlanningOperationBusyException;
+import com.turnoshift.schedule.domain.ports.PublishedAssignmentConflictException;
 import com.turnoshift.security.SecurityProblemHandlers.ProblemDetailDto;
 import com.turnoshift.security.idempotency.BusinessIdempotencyDataAccessException;
 import com.turnoshift.security.idempotency.BusinessIdempotencyResult;
@@ -613,6 +615,41 @@ public class UnavailabilityController {
     @ExceptionHandler(InvalidUnavailabilityDataException.class)
     public ResponseEntity<ProblemDetailDto> handleInvalidData(HttpServletRequest request, InvalidUnavailabilityDataException ex) {
         return validationFailedResponse(request, ex.getMessage());
+    }
+
+    @ExceptionHandler(PublishedAssignmentConflictException.class)
+    public ResponseEntity<ProblemDetailDto> handlePublishedAssignmentConflict(HttpServletRequest request, PublishedAssignmentConflictException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .contentType(PROBLEM_JSON_MEDIA_TYPE)
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(new ProblemDetailDto(
+                        "/problems/published-assignment-conflict",
+                        "Conflicto con turnos publicados vigentes",
+                        HttpStatus.CONFLICT.value(),
+                        ex.getMessage(),
+                        request.getRequestURI(),
+                        "PUBLISHED_ASSIGNMENT_CONFLICT",
+                        UUID.randomUUID().toString(),
+                        List.of()
+                ));
+    }
+
+    @ExceptionHandler(PlanningOperationBusyException.class)
+    public ResponseEntity<ProblemDetailDto> handlePlanningOperationBusy(HttpServletRequest request, PlanningOperationBusyException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .contentType(PROBLEM_JSON_MEDIA_TYPE)
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .header(HttpHeaders.RETRY_AFTER, "1")
+                .body(new ProblemDetailDto(
+                        "/problems/planning-operation-busy",
+                        "Operación de planificación ocupada",
+                        HttpStatus.SERVICE_UNAVAILABLE.value(),
+                        "El recurso de planificación de la organización está ocupado por otra operación concurrente. Intente nuevamente más tarde.",
+                        request.getRequestURI(),
+                        "PLANNING_OPERATION_BUSY",
+                        UUID.randomUUID().toString(),
+                        List.of()
+                ));
     }
 
     // =========================================================================

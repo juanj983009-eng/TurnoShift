@@ -80,6 +80,7 @@ public class SessionRevalidationFilter extends OncePerRequestFilter {
                 || "/api/v1/auth/logout".equals(uri)
                 || "/api/v1/auth/password-reset/inspect".equals(uri)
                 || "/api/v1/auth/password-reset/complete".equals(uri)
+                || "/api/v1/auth/password-reset/request".equals(uri)
                 || "/api/v1/operator/auth/login".equals(uri)
                 || "/api/v1/operator/auth/logout".equals(uri);
     }

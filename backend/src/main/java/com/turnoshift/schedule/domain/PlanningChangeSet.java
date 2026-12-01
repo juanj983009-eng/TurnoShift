@@ -39,7 +39,10 @@ public record PlanningChangeSet(
         if (emptyScheduleConfirmed && (reason == null || reason.isBlank())) {
             throw new ScheduleDomainException("Una publicación vacía confirmada requiere un motivo obligatorio no vacío");
         }
-        if (changeType != PlanningChangeType.APROBACION_INTERCAMBIO && sourceDraftId == null) {
+        if (changeType != PlanningChangeType.APROBACION_INTERCAMBIO
+                && changeType != PlanningChangeType.ADJUDICACION_TURNO_ABIERTO
+                && changeType != PlanningChangeType.APROBACION_CESION
+                && sourceDraftId == null) {
             throw new ScheduleDomainException("sourceDraftId es obligatorio para publicaciones basadas en borrador");
         }
         if (validationSchemaVersion <= 0) {

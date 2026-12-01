@@ -3,11 +3,21 @@
  * Modal accesible para el registro y actualización de puestos de trabajo (HU-06).
  */
 
-import { useState, useEffect, type FormEvent } from 'react';
-import { createPortal } from 'react-dom';
+import { useState, useEffect, useCallback, type FormEvent } from 'react';
 import type { PositionResponse } from '../../types/position';
-import { IconClose, IconLock } from '../../components/common/Icons';
-import positionArt from '../../assets/illustrations/positions-illustration.png';
+import type { CertificationResponse } from '../../types/certification';
+import { certificationApi } from '../../api/certificationApi';
+import { IconClose, IconLock, IconAward } from '../../components/common/Icons';
+import positionArt from '../../assets/illustrations/headers-3d/positions.png';
+import { ModalBackdrop } from '../../components/common/ModalBackdrop';
+
+export interface PositionFormData {
+  readonly code?: string;
+  readonly name: string;
+  readonly selectedCertificationIds?: string[];
+  readonly initialCertificationIds?: string[];
+  readonly expectedRequirementsLockVersion?: number;
+}
 
 interface PositionModalProps {
   readonly isOpen: boolean;
@@ -17,7 +27,7 @@ interface PositionModalProps {
   readonly serverError: string | null;
   readonly codeServerError: string | null;
   readonly onClose: () => void;
-  readonly onSubmit: (data: { code?: string; name: string }) => Promise<void>;
+  readonly onSubmit: (data: PositionFormData) => Promise<void>;
 }
 
 export function PositionModal({
@@ -35,20 +45,57 @@ export function PositionModal({
   const [codeClientError, setCodeClientError] = useState<string | null>(null);
   const [nameClientError, setNameClientError] = useState<string | null>(null);
 
+  // Catálogo de certificaciones y requisitos del puesto
+  const [catalogCerts, setCatalogCerts] = useState<CertificationResponse[]>([]);
+  const [selectedCertIds, setSelectedCertIds] = useState<string[]>([]);
+  const [initialCertIds, setInitialCertIds] = useState<string[]>([]);
+  const [requirementsLockVersion, setRequirementsLockVersion] = useState<number>(0);
+  const [isLoadingRequirements, setIsLoadingRequirements] = useState<boolean>(false);
+  const [requirementsLoadError, setRequirementsLoadError] = useState<string | null>(null);
+  const [requirementsLoaded, setRequirementsLoaded] = useState<boolean>(false);
+
+  // Cargar catálogo de certificaciones y requisitos existentes
+  const loadData = useCallback(async () => {
+    setIsLoadingRequirements(true);
+    setRequirementsLoadError(null);
+    try {
+      const certs = await certificationApi.getCertifications();
+      setCatalogCerts(certs);
+
+      if (mode === 'edit' && position) {
+        setCode(position.code);
+        setName(position.name);
+        const reqs = await certificationApi.getPositionCertifications(position.id);
+        const assignedIds = reqs.requirements.map((r) => r.certificationId);
+        setSelectedCertIds(assignedIds);
+        setInitialCertIds(assignedIds);
+        setRequirementsLockVersion(reqs.lockVersion);
+      } else {
+        setCode('');
+        setName('');
+        setSelectedCertIds([]);
+        setInitialCertIds([]);
+        setRequirementsLockVersion(0);
+      }
+      setRequirementsLoaded(true);
+    } catch {
+      setRequirementsLoadError(
+        'No fue posible cargar el catálogo de certificaciones ni los requisitos del puesto.'
+      );
+      setRequirementsLoaded(false);
+    } finally {
+      setIsLoadingRequirements(false);
+    }
+  }, [mode, position]);
+
   // Sincronizar datos al abrir o cambiar de modo
   useEffect(() => {
     if (!isOpen) return;
 
-    if (mode === 'edit' && position) {
-      setCode(position.code);
-      setName(position.name);
-    } else {
-      setCode('');
-      setName('');
-    }
     setCodeClientError(null);
     setNameClientError(null);
-  }, [isOpen, mode, position]);
+    loadData();
+  }, [isOpen, loadData]);
 
   // Cerrar al pulsar Escape
   useEffect(() => {
@@ -65,6 +112,12 @@ export function PositionModal({
   }, [isOpen, isSubmitting, onClose]);
 
   if (!isOpen) return null;
+
+  const handleToggleCert = (certId: string) => {
+    setSelectedCertIds((prev) =>
+      prev.includes(certId) ? prev.filter((id) => id !== certId) : [...prev, certId]
+    );
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -98,18 +151,30 @@ export function PositionModal({
 
     if (hasError) return;
 
+    if (!requirementsLoaded || requirementsLoadError) {
+      setRequirementsLoadError('Debes reintentar la carga del catálogo y requisitos antes de guardar.');
+      return;
+    }
+
     // Enviar sin modificar ni recortar silenciosamente los valores
     await onSubmit({
       code: mode === 'create' ? code : undefined,
-      name
+      name,
+      selectedCertificationIds: selectedCertIds,
+      initialCertificationIds: initialCertIds,
+      expectedRequirementsLockVersion: requirementsLockVersion
     });
   };
 
   const isEdit = mode === 'edit';
   const effectiveCodeError = codeServerError || codeClientError;
+  const isCodeValid = isEdit || (/^[A-Z0-9-]+$/.test(code) && code.length >= 2 && code.length <= 32);
+  const isNameValid = name.trim().length > 0 && name.length <= 100;
+  const isFormValid = isCodeValid && isNameValid && requirementsLoaded && requirementsLoadError === null;
 
-  return createPortal(
-    <div
+  return (
+    <ModalBackdrop
+      tone="violet"
       className="modal-backdrop"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isSubmitting) {
@@ -119,16 +184,18 @@ export function PositionModal({
       role="presentation"
     >
       <div
-        className="modal-card catalog-dialog"
+        className="modal-card catalog-dialog position-modal-card"
         role="dialog"
         aria-modal="true"
         aria-labelledby="position-modal-title"
       >
-        <div className="modal-header">
-          <img className="catalog-dialog__art" src={positionArt} alt="" />
-          <h2 id="position-modal-title" className="modal-title">
-            {isEdit ? `Editar puesto: ${position?.name}` : 'Nuevo puesto de trabajo'}
-          </h2>
+        <div className="modal-header position-modal-header">
+          <div className="position-modal-header__identity">
+            <img className="catalog-dialog__art" src={positionArt} alt="" />
+            <h2 id="position-modal-title" className="modal-title">
+              {isEdit ? `Editar puesto: ${position?.name}` : 'Nuevo puesto de trabajo'}
+            </h2>
+          </div>
           <button
             type="button"
             className="modal-close-btn"
@@ -136,12 +203,12 @@ export function PositionModal({
             disabled={isSubmitting}
             aria-label="Cerrar modal"
           >
-            <IconClose size={20} />
+            <IconClose size={18} />
           </button>
         </div>
 
         <form className="modal-form" onSubmit={handleSubmit} noValidate>
-          <div className="modal-body">
+          <div className="modal-body position-modal-body">
             {/* Mensaje de error general de servidor */}
             {serverError && (
               <div className="config-banner config-banner--conflict" role="alert">
@@ -149,102 +216,165 @@ export function PositionModal({
               </div>
             )}
 
-            {/* Campo Código */}
-            <div className="config-field">
-              <div className="config-field__header">
-                <label htmlFor="position-code-input" className="config-field__label">
-                  Código identificador
-                </label>
-                {isEdit && (
-                  <span className="config-badge config-badge--lock">
-                    <IconLock size={12} />
-                    <span>Código inmutable</span>
-                  </span>
+            <div className="position-modal__row">
+              {/* Campo Código */}
+              <div className="config-field position-modal-field">
+                <div className="config-field__header">
+                  <label htmlFor="position-code-input" className="config-field__label">
+                    Código del puesto
+                  </label>
+                  {isEdit && (
+                    <span className="config-badge config-badge--lock">
+                      <IconLock size={12} />
+                      <span>Inmutable</span>
+                    </span>
+                  )}
+                </div>
+
+                {isEdit ? (
+                  <input
+                    id="position-code-input"
+                    type="text"
+                    className="config-field__input config-field__input--disabled"
+                    value={code}
+                    readOnly
+                    disabled
+                  />
+                ) : (
+                  <input
+                    id="position-code-input"
+                    type="text"
+                    className={`config-field__input ${effectiveCodeError ? 'config-field__input--error' : ''}`}
+                    value={code}
+                    onChange={(e) => {
+                      setCode(e.target.value);
+                      if (codeClientError) setCodeClientError(null);
+                    }}
+                    placeholder="Ej. CAJ-01"
+                    maxLength={32}
+                    disabled={isSubmitting}
+                    aria-invalid={effectiveCodeError ? 'true' : 'false'}
+                    aria-describedby={effectiveCodeError ? 'code-error' : 'code-helper'}
+                    autoFocus
+                  />
+                )}
+
+                <p id="code-helper" className="config-field__helper" style={{ margin: 0 }}>
+                  {isEdit
+                    ? 'Código inmutable tras la creación.'
+                    : '2–32 caracteres: mayúsculas, números y guiones'}
+                </p>
+
+                {effectiveCodeError && (
+                  <p id="code-error" className="config-field__error" role="alert" style={{ margin: 0 }}>
+                    {effectiveCodeError}
+                  </p>
                 )}
               </div>
 
-              {isEdit ? (
+              {/* Campo Nombre */}
+              <div className="config-field position-modal-field">
+                <div className="config-field__header">
+                  <label htmlFor="position-name-input" className="config-field__label">
+                    Nombre del puesto
+                  </label>
+                </div>
+
                 <input
-                  id="position-code-input"
+                  id="position-name-input"
                   type="text"
-                  className="config-field__input config-field__input--disabled"
-                  value={code}
-                  readOnly
-                  disabled
-                />
-              ) : (
-                <input
-                  id="position-code-input"
-                  type="text"
-                  className={`config-field__input ${effectiveCodeError ? 'config-field__input--error' : ''}`}
-                  value={code}
+                  className={`config-field__input ${nameClientError ? 'config-field__input--error' : ''}`}
+                  value={name}
                   onChange={(e) => {
-                    setCode(e.target.value);
-                    if (codeClientError) setCodeClientError(null);
+                    setName(e.target.value);
+                    if (nameClientError) setNameClientError(null);
                   }}
-                  placeholder="Ej. MED-URG, CAJ-01"
-                  maxLength={32}
+                  placeholder="Ej. Cajero principal"
+                  maxLength={100}
                   disabled={isSubmitting}
-                  aria-invalid={effectiveCodeError ? 'true' : 'false'}
-                  aria-describedby={effectiveCodeError ? 'code-error' : 'code-helper'}
-                  autoFocus
+                  aria-invalid={nameClientError ? 'true' : 'false'}
+                  aria-describedby={nameClientError ? 'name-error' : undefined}
+                  autoFocus={isEdit}
                 />
-              )}
 
-              <p id="code-helper" className="config-field__helper">
-                {isEdit
-                  ? 'El código del puesto es inmutable tras la creación.'
-                  : 'Identificador único (letras mayúsculas, dígitos y guiones). No se convertirá automáticamente.'}
-              </p>
-
-              {effectiveCodeError && (
-                <p id="code-error" className="config-field__error" role="alert">
-                  {effectiveCodeError}
-                </p>
-              )}
+                {nameClientError && (
+                  <p id="name-error" className="config-field__error" role="alert" style={{ margin: 0 }}>
+                    {nameClientError}
+                  </p>
+                )}
+              </div>
             </div>
 
-            {/* Campo Nombre */}
-            <div className="config-field">
-              <div className="config-field__header">
-                <label htmlFor="position-name-input" className="config-field__label">
-                  Nombre descriptivo del puesto
+            {/* Certificaciones */}
+            <div className="position-cert-section">
+              <div className="position-cert-section__header">
+                <label className="config-field__label position-cert-section__title">
+                  <IconAward size={15} />
+                  <span>Certificaciones</span>
                 </label>
+                <p className="position-cert-section__rule">
+                  Las certificaciones seleccionadas deben estar vigentes durante todo el turno
+                </p>
               </div>
 
-              <input
-                id="position-name-input"
-                type="text"
-                className={`config-field__input ${nameClientError ? 'config-field__input--error' : ''}`}
-                value={name}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  if (nameClientError) setNameClientError(null);
-                }}
-                placeholder="Ej. Médico de Urgencias, Cajero Principal"
-                maxLength={100}
-                disabled={isSubmitting}
-                aria-invalid={nameClientError ? 'true' : 'false'}
-                aria-describedby={nameClientError ? 'name-error' : 'name-helper'}
-                autoFocus={isEdit}
-              />
+              {isLoadingRequirements ? (
+                <p className="position-cert-empty">Cargando certificaciones...</p>
+              ) : requirementsLoadError ? (
+                <div className="position-cert-error" role="alert">
+                  <span>{requirementsLoadError}</span>
+                  <button
+                    type="button"
+                    className="positions-btn-secondary position-cert-retry"
+                    onClick={loadData}
+                  >
+                    Reintentar carga
+                  </button>
+                </div>
+              ) : catalogCerts.length === 0 ? (
+                <p className="position-cert-empty">No hay certificaciones registradas</p>
+              ) : (
+                <div
+                  className="position-cert-list"
+                  role="group"
+                  aria-label="Seleccionar certificaciones obligatorias para el puesto"
+                >
+                  {catalogCerts.map((cert) => {
+                    const isSelected = selectedCertIds.includes(cert.id);
+                    const isInactive = !cert.active;
+                    const isDisabled = isInactive && !isSelected;
 
-              <p id="name-helper" className="config-field__helper">
-                Título del puesto visible en cuadrantes de turno y asignaciones.
-              </p>
-
-              {nameClientError && (
-                <p id="name-error" className="config-field__error" role="alert">
-                  {nameClientError}
-                </p>
+                    return (
+                      <label
+                        key={cert.id}
+                        className={`position-cert-item ${isSelected ? 'position-cert-item--selected' : ''} ${isDisabled ? 'position-cert-item--disabled' : ''}`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          disabled={isDisabled || isSubmitting}
+                          onChange={() => handleToggleCert(cert.id)}
+                        />
+                        <span className="position-cert-item__label">
+                          <strong>{cert.name}</strong>
+                          <span className="position-cert-item__code">{cert.code}</span>
+                          {isInactive && (
+                            <span className={`position-cert-item__badge ${isSelected ? 'position-cert-item__badge--warn' : ''}`}>
+                              {isSelected ? 'Inactiva · conservada' : 'Inactiva'}
+                            </span>
+                          )}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
               )}
             </div>
           </div>
 
-          <div className="modal-footer">
+          <div className="modal-footer position-modal-footer">
             <button
               type="button"
-              className="modal-btn-cancel"
+              className="modal-btn-cancel position-modal__btn"
               onClick={onClose}
               disabled={isSubmitting}
             >
@@ -252,13 +382,14 @@ export function PositionModal({
             </button>
             <button
               type="submit"
-              className="positions-btn-primary"
-              disabled={isSubmitting}
+              className="modal-btn-primary position-modal__btn"
+              disabled={isSubmitting || isLoadingRequirements || !isFormValid}
+              title={requirementsLoadError ? 'Reintenta la carga del catálogo antes de guardar' : undefined}
             >
               {isSubmitting ? (
                 <>
                   <span className="config-btn-spinner" aria-hidden="true" />
-                  <span>Guardando...</span>
+                  <span>{isEdit ? 'Guardando…' : 'Creando…'}</span>
                 </>
               ) : (
                 <span>{isEdit ? 'Guardar cambios' : 'Crear puesto'}</span>
@@ -267,7 +398,6 @@ export function PositionModal({
           </div>
         </form>
       </div>
-    </div>,
-    document.body
+    </ModalBackdrop>
   );
 }

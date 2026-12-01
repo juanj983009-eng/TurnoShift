@@ -1,6 +1,7 @@
 package com.turnoshift.policy.infrastructure.web;
 
 import com.turnoshift.identity.domain.AuthenticatedIdentity;
+import com.turnoshift.schedule.domain.ports.PlanningOperationBusyException;
 import com.turnoshift.identity.infrastructure.web.FieldErrorDto;
 import com.turnoshift.policy.application.ActivatePolicyCommand;
 import com.turnoshift.policy.application.ActivatePolicyUseCase;
@@ -424,6 +425,25 @@ public class PolicyController {
                         "La política actual cambió mientras se preparaba la previsualización.",
                         request.getRequestURI(),
                         "POLICY_CONCURRENT_MODIFICATION",
+                        UUID.randomUUID().toString(),
+                        List.of()
+                ));
+    }
+
+
+    @ExceptionHandler(PlanningOperationBusyException.class)
+    public ResponseEntity<ProblemDetailDto> handlePlanningOperationBusy(HttpServletRequest request, PlanningOperationBusyException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .contentType(PROBLEM_JSON_MEDIA_TYPE)
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .header(HttpHeaders.RETRY_AFTER, "1")
+                .body(new ProblemDetailDto(
+                        "/problems/planning-operation-busy",
+                        "Operación de planificación ocupada",
+                        HttpStatus.SERVICE_UNAVAILABLE.value(),
+                        "El recurso de planificación de la organización está ocupado por otra operación concurrente. Intente nuevamente más tarde.",
+                        request.getRequestURI(),
+                        "PLANNING_OPERATION_BUSY",
                         UUID.randomUUID().toString(),
                         List.of()
                 ));

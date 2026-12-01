@@ -37,7 +37,8 @@ import {
   type UnavailabilityModalSubmitPayload
 } from './UnavailabilityModal';
 import { UnavailabilityCancelModal } from './UnavailabilityCancelModal';
-import calendarArt from '../../assets/illustrations/absence-calendar.png';
+import calendarArt from '../../assets/illustrations/headers-3d/unavailability.png';
+import periodSummaryArt from '../../assets/illustrations/headers-3d/period-summary.png';
 import './UnavailabilitiesPage.css';
 
 type WindowPresetDays = 30 | 60 | 90;
@@ -810,7 +811,7 @@ export default function UnavailabilitiesPage() {
             /* Sin indisponibilidades en la ventana */
             <div className="unavailabilities-empty-card">
               <div className="unavailabilities-empty-icon" aria-hidden="true">
-                <img src={calendarArt} alt="" />
+                <IconCalendar size={24} />
               </div>
               <h2 className="unavailabilities-empty-title">Sin indisponibilidades en este periodo</h2>
               <p className="unavailabilities-empty-text">
@@ -992,8 +993,13 @@ export default function UnavailabilitiesPage() {
       {!isLoading && !loadError && filteredItems.length === 0 && <p className="absence-register__footer">0 registros para los filtros seleccionados</p>}
       </section>
       <aside className="absence-context" aria-labelledby="absence-context-title">
-        <h2 id="absence-context-title">Resumen del periodo</h2>
-        <img src={calendarArt} alt="" className="absence-context__art" />
+        <div className="absence-context__heading">
+          <div>
+            <h2 id="absence-context-title">Resumen del periodo</h2>
+            <p>Indisponibilidades en el periodo consultado.</p>
+          </div>
+          <img src={periodSummaryArt} alt="" className="absence-context__art" />
+        </div>
         <dl>
           <div><dt><span className="absence-dot absence-dot--active" />Activas</dt><dd>{isLoading || loadError ? '—' : unavailabilities.filter(item => !item.cancelled).length}</dd></div>
           <div><dt><span className="absence-dot" />Canceladas</dt><dd>{!includeCancelled ? 'No incluidas' : isLoading || loadError ? '—' : unavailabilities.filter(item => item.cancelled).length}</dd></div>

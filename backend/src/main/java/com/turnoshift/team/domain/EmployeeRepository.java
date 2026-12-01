@@ -2,6 +2,7 @@ package com.turnoshift.team.domain;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 public interface EmployeeRepository {
@@ -21,4 +22,8 @@ public interface EmployeeRepository {
     int getMaxActiveEmployees(UUID organizationId);
 
     void acquireOrganizationLicenseLock(UUID organizationId);
+
+    Set<String> findExistingCodes(UUID organizationId, Set<String> normalizedCodes);
+
+    void batchInsert(List<Employee> employees);
 }

@@ -58,17 +58,32 @@ public class UnavailabilityConfiguration {
     public CreateUnavailabilityUseCase createUnavailabilityUseCase(
             EmployeeUnavailabilityRepository repository,
             EmployeeValidationPort unavailabilityEmployeeValidationPort,
+            com.turnoshift.schedule.domain.ports.PlanningOperationalLockPort planningOperationalLockPort,
+            com.turnoshift.schedule.domain.ports.PublishedAssignmentCommitmentQueryPort commitmentQueryPort,
             Clock clock
     ) {
-        return new CreateUnavailabilityUseCase(repository, unavailabilityEmployeeValidationPort, clock);
+        return new CreateUnavailabilityUseCase(
+                repository,
+                unavailabilityEmployeeValidationPort,
+                planningOperationalLockPort,
+                commitmentQueryPort,
+                clock
+        );
     }
 
     @Bean
     public UpdateUnavailabilityUseCase updateUnavailabilityUseCase(
             EmployeeUnavailabilityRepository repository,
+            com.turnoshift.schedule.domain.ports.PlanningOperationalLockPort planningOperationalLockPort,
+            com.turnoshift.schedule.domain.ports.PublishedAssignmentCommitmentQueryPort commitmentQueryPort,
             Clock clock
     ) {
-        return new UpdateUnavailabilityUseCase(repository, clock);
+        return new UpdateUnavailabilityUseCase(
+                repository,
+                planningOperationalLockPort,
+                commitmentQueryPort,
+                clock
+        );
     }
 
     @Bean

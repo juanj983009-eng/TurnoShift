@@ -138,6 +138,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/password-reset/inspect").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/password-reset/complete").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/auth/password-reset/request").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/operator/auth/login").permitAll()
 
                 // Rutas exclusivas del operador de plataforma (ROLE_PLATFORM_OPERATOR)
@@ -158,12 +159,55 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/organization/configuration/display-name",
                                                    "/api/v1/organization/configuration/active-site/name").hasAuthority("ROLE_ADMINISTRADOR")
 
+                // Rutas de catálogo de certificaciones y requisitos por puesto (Bloque 2 - Entrega 2.2)
+                .requestMatchers(HttpMethod.GET,   "/api/v1/organization/certifications",
+                                                   "/api/v1/organization/certifications/**").hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERVISOR")
+                .requestMatchers(HttpMethod.POST,  "/api/v1/organization/certifications").hasAuthority("ROLE_ADMINISTRADOR")
+                .requestMatchers(HttpMethod.PUT,   "/api/v1/organization/certifications/**").hasAuthority("ROLE_ADMINISTRADOR")
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/organization/certifications/**").hasAuthority("ROLE_ADMINISTRADOR")
+                .requestMatchers(HttpMethod.GET,   "/api/v1/organization/positions/*/certification-requirements").hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERVISOR")
+                .requestMatchers(HttpMethod.PUT,   "/api/v1/organization/positions/*/certification-requirements").hasAuthority("ROLE_ADMINISTRADOR")
+
                 // Rutas de indisponibilidades (HU-08 / I2.4)
                 .requestMatchers(HttpMethod.GET,   "/api/v1/employees/*/unavailabilities",
                                                    "/api/v1/unavailabilities",
                                                    "/api/v1/unavailabilities/**").hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERVISOR")
                 .requestMatchers(HttpMethod.POST,  "/api/v1/employees/*/unavailabilities").hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERVISOR")
                 .requestMatchers("/api/v1/unavailabilities", "/api/v1/unavailabilities/**").hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERVISOR")
+
+                // Rutas de importación de colaboradores desde Excel (Fase 3 - solo ADMINISTRADOR)
+                // OBLIGATORIO: La regla GET de plantilla debe preceder a la regla general de empleados que permite consultar al SUPERVISOR.
+                .requestMatchers(HttpMethod.GET,  "/api/v1/employees/import/template").hasAuthority("ROLE_ADMINISTRADOR")
+                .requestMatchers(HttpMethod.POST, "/api/v1/employees/import").hasAuthority("ROLE_ADMINISTRADOR")
+
+                // Rutas de cuentas de acceso de colaboradores (solo ADMINISTRADOR)
+                // OBLIGATORIO: Debe preceder a la regla general de GET /employees/** que permite consultar al SUPERVISOR.
+                .requestMatchers("/api/v1/employees/*/user-account", "/api/v1/employees/*/user-account/**").hasAuthority("ROLE_ADMINISTRADOR")
+
+                // Rutas de sedes accesibles para el usuario (Multisede Entrega 1.3 - ADMINISTRADOR y SUPERVISOR)
+                .requestMatchers(HttpMethod.GET, "/api/v1/organization/accessible-sites").hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERVISOR")
+
+                // Rutas de administración de sedes y autorizaciones (Multisede Entrega 1.2 - solo ADMINISTRADOR)
+                // OBLIGATORIO: Debe preceder a las reglas generales de GET /employees/** y /organization/**
+                .requestMatchers("/api/v1/organization/sites", "/api/v1/organization/sites/**").hasAuthority("ROLE_ADMINISTRADOR")
+                .requestMatchers(HttpMethod.GET, "/api/v1/organization/supervisors").hasAuthority("ROLE_ADMINISTRADOR")
+                .requestMatchers("/api/v1/organization/supervisors/*/site-scopes", "/api/v1/organization/supervisors/*/site-scopes/**").hasAuthority("ROLE_ADMINISTRADOR")
+                .requestMatchers("/api/v1/employees/*/site-authorizations", "/api/v1/employees/*/site-authorizations/**").hasAuthority("ROLE_ADMINISTRADOR")
+
+                // Rutas de disponibilidad recurrente semanal (Lunes a Domingo)
+                .requestMatchers(HttpMethod.GET, "/api/v1/me/weekly-availability").hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERVISOR", "ROLE_COLABORADOR")
+                .requestMatchers(HttpMethod.PUT, "/api/v1/me/weekly-availability").hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERVISOR", "ROLE_COLABORADOR")
+                .requestMatchers(HttpMethod.GET, "/api/v1/employees/*/weekly-availability").hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERVISOR")
+
+                // Rutas de acreditaciones personales de colaboradores (Bloque 2 - Entrega 2.3)
+                // OBLIGATORIO: Debe preceder a la regla general de GET /employees/** para permitir consulta a COLABORADOR sobre sus propias acreditaciones.
+                .requestMatchers(HttpMethod.GET,   "/api/v1/my/certifications").hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERVISOR", "ROLE_COLABORADOR")
+                .requestMatchers(HttpMethod.GET,   "/api/v1/employees/*/certifications",
+                                                   "/api/v1/employees/*/certifications/**").hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERVISOR", "ROLE_COLABORADOR")
+                .requestMatchers(HttpMethod.POST,  "/api/v1/employees/*/certifications",
+                                                   "/api/v1/employees/*/certifications/*/revoke").hasAuthority("ROLE_ADMINISTRADOR")
+                .requestMatchers(HttpMethod.PUT,   "/api/v1/employees/*/certifications/*/validity").hasAuthority("ROLE_ADMINISTRADOR")
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/employees/*/certifications/*/validity").hasAuthority("ROLE_ADMINISTRADOR")
 
                 // Rutas de colaboradores / empleados (HU-02)
                 .requestMatchers(HttpMethod.GET,   "/api/v1/employees", "/api/v1/employees/**").hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERVISOR")
@@ -174,6 +218,18 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET,   "/api/v1/policies/current", "/api/v1/policies/history").hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERVISOR")
                 .requestMatchers(HttpMethod.POST,  "/api/v1/policies/preview", "/api/v1/policies/activate").hasAuthority("ROLE_ADMINISTRADOR")
                 .requestMatchers("/api/v1/policies/**").hasAuthority("ROLE_ADMINISTRADOR")
+
+                // Rutas de planificación de turnos y borradores (I3.1-c - solo ADMINISTRADOR y SUPERVISOR)
+                .requestMatchers("/api/v1/schedules", "/api/v1/schedules/**").hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERVISOR")
+                .requestMatchers("/api/v1/schedule-drafts", "/api/v1/schedule-drafts/**").hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERVISOR")
+
+                // Rutas de consulta personal de turnos y notificaciones (I3.1-c - cualquier rol empresarial con colaborador vinculado)
+                .requestMatchers(HttpMethod.GET, "/api/v1/my/schedule", "/api/v1/my/schedule/**").hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERVISOR", "ROLE_COLABORADOR")
+                .requestMatchers("/api/v1/my/notifications", "/api/v1/my/notifications/**").hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERVISOR", "ROLE_COLABORADOR")
+
+                // Rutas de asistencia (I4+)
+                .requestMatchers(HttpMethod.GET, "/api/v1/attendance/records", "/api/v1/attendance").hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERVISOR")
+                .requestMatchers("/api/v1/attendance/**", "/api/v1/me/attendance/**").hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERVISOR", "ROLE_COLABORADOR")
 
                 // Rutas empresariales generales (evita acceso cruzado accidental de operadores)
                 .requestMatchers("/api/v1/**").hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERVISOR", "ROLE_COLABORADOR")
@@ -191,6 +247,13 @@ public class SecurityConfig {
                 cookieSecure
         );
         http.addFilterBefore(sessionRevalidationFilter, org.springframework.security.web.access.intercept.AuthorizationFilter.class);
+
+        // -- Cabeceras de seguridad HTTP (OWASP ASVS) -------------------------
+        http.headers(headers -> headers
+                .contentSecurityPolicy(csp -> csp
+                        .policyDirectives("default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'")
+                )
+        );
 
         // -- Manejadores de errores: 401 y 403 como Problem+JSON ---------------
         http.exceptionHandling(ex -> ex

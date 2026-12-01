@@ -94,6 +94,7 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
       try {
         const json = await response.json();
         problem = {
+          ...json,
           type: typeof json.type === 'string' ? json.type : '/problems/http-error',
           title: typeof json.title === 'string' ? json.title : (response.statusText || 'Error en la solicitud'),
           status: typeof json.status === 'number' ? json.status : response.status,
@@ -101,7 +102,9 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
           instance: typeof json.instance === 'string' ? json.instance : undefined,
           code: typeof json.code === 'string' ? json.code : undefined,
           requestId: typeof json.requestId === 'string' ? json.requestId : undefined,
-          errors: Array.isArray(json.errors) ? json.errors : undefined
+          errors: Array.isArray(json.errors) ? json.errors : undefined,
+          totalErrorsCount: typeof json.totalErrorsCount === 'number' ? json.totalErrorsCount : undefined,
+          hasMoreErrors: typeof json.hasMoreErrors === 'boolean' ? json.hasMoreErrors : undefined
         };
       } catch {
         problem = {
@@ -133,4 +136,90 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
   }
 
   return (await response.text()) as unknown as T;
+}
+
+/**
+ * Descarga un archivo binario (Blob) desde el endpoint especificado.
+ *
+ * Utiliza credentials: 'include' para enviar cookies de sesión.
+ * Si el servidor responde con error HTTP (no-ok), parsea el Problem Details
+ * y lanza un ApiProblemError. Si la respuesta es exitosa, obtiene el Blob,
+ * extrae el nombre sugerido de la cabecera Content-Disposition (si existe)
+ * o usa fallbackFilename, y activa la descarga automática en el navegador.
+ */
+export async function downloadBlob(endpoint: string, fallbackFilename: string): Promise<void> {
+  const url = endpoint.startsWith('http') || endpoint.startsWith('/api')
+    ? endpoint
+    : `${BASE_API_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: 'GET',
+      credentials: 'include',
+      headers: {
+        Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/problem+json, */*'
+      }
+    });
+  } catch {
+    throw ApiProblemError.createNetworkError();
+  }
+
+  if (!response.ok) {
+    let problem: ProblemDetails;
+    const contentType = response.headers.get('content-type') ?? '';
+
+    if (contentType.includes('application/problem+json') || contentType.includes('application/json')) {
+      try {
+        const json = await response.json();
+        problem = {
+          type: typeof json.type === 'string' ? json.type : '/problems/http-error',
+          title: typeof json.title === 'string' ? json.title : (response.statusText || 'Error al descargar archivo'),
+          status: typeof json.status === 'number' ? json.status : response.status,
+          detail: typeof json.detail === 'string' ? json.detail : undefined,
+          instance: typeof json.instance === 'string' ? json.instance : undefined,
+          code: typeof json.code === 'string' ? json.code : undefined,
+          requestId: typeof json.requestId === 'string' ? json.requestId : undefined,
+          errors: Array.isArray(json.errors) ? json.errors : undefined,
+          totalErrorsCount: typeof json.totalErrorsCount === 'number' ? json.totalErrorsCount : undefined,
+          hasMoreErrors: typeof json.hasMoreErrors === 'boolean' ? json.hasMoreErrors : undefined
+        };
+      } catch {
+        problem = {
+          type: '/problems/http-error',
+          title: response.statusText || 'Error al descargar archivo',
+          status: response.status,
+          detail: 'No se pudo interpretar el cuerpo de error devuelto por el servidor.'
+        };
+      }
+    } else {
+      problem = {
+        type: '/problems/http-error',
+        title: response.statusText || 'Error al descargar archivo',
+        status: response.status,
+        detail: 'El servidor devolvió una respuesta no estructurada al intentar descargar el archivo.'
+      };
+    }
+
+    throw new ApiProblemError(problem);
+  }
+
+  const blob = await response.blob();
+  let filename = fallbackFilename;
+  const disposition = response.headers.get('content-disposition');
+  if (disposition && disposition.includes('filename=')) {
+    const match = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+    if (match && match[1]) {
+      filename = match[1].replace(/['"]/g, '').trim();
+    }
+  }
+
+  const blobUrl = window.URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = blobUrl;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  window.URL.revokeObjectURL(blobUrl);
 }

@@ -6,5 +6,7 @@ package com.turnoshift.schedule.domain;
 public enum PublicationOrigin {
     INICIAL,
     REVISION,
-    INTERCAMBIO
+    INTERCAMBIO,
+    TURNO_ABIERTO,
+    CESION
 }

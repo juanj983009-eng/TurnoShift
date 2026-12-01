@@ -30,4 +30,6 @@ public interface AppUserPasswordRepository {
             String passwordHash,
             Instant now
     );
+
+    boolean resetPassword(UUID organizationId, UUID userId, String passwordHash, Instant now);
 }

@@ -6,7 +6,8 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import type { PositionResponse } from '../../types/position';
-import { IconClose, IconAlertTriangle } from '../../components/common/Icons';
+import { IconClose, IconAlertTriangle, IconBriefcase } from '../../components/common/Icons';
+import { ModalBackdrop, ModalHeaderIcon } from '../../components/common/ModalBackdrop';
 
 interface PositionStatusModalProps {
   readonly isOpen: boolean;
@@ -43,7 +44,7 @@ export function PositionStatusModal({
   const isDeactivating = position.isActive;
 
   return createPortal(
-    <div
+    <ModalBackdrop tone={isDeactivating ? 'coral' : 'teal'}
       className="modal-backdrop"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isSubmitting) {
@@ -59,9 +60,14 @@ export function PositionStatusModal({
         aria-labelledby="status-modal-title"
       >
         <div className="modal-header">
+        <div className="modal-header__heading">
+          <ModalHeaderIcon>
+            <IconBriefcase size={18} />
+          </ModalHeaderIcon>
           <h2 id="status-modal-title" className="modal-title">
             {isDeactivating ? 'Desactivar puesto de trabajo' : 'Activar puesto de trabajo'}
           </h2>
+        </div>
           <button
             type="button"
             className="modal-close-btn"
@@ -139,7 +145,7 @@ export function PositionStatusModal({
           </button>
         </div>
       </div>
-    </div>,
+    </ModalBackdrop>,
     document.body
   );
 }

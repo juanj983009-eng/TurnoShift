@@ -9,6 +9,7 @@ import com.turnoshift.policy.domain.PolicyThresholds;
 import com.turnoshift.policy.domain.PolicyValidationException;
 import com.turnoshift.policy.domain.PolicyVersion;
 import com.turnoshift.policy.domain.ValidationFingerprint;
+import com.turnoshift.schedule.domain.ports.PlanningOperationalLockPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,9 @@ class ActivatePolicyUseCaseTest {
     @Mock
     private PolicyRepository policyRepository;
 
+    @Mock
+    private PlanningOperationalLockPort planningOperationalLockPort;
+
     private ActivatePolicyUseCase useCase;
 
     private final UUID orgId = UUID.randomUUID();
@@ -46,7 +50,7 @@ class ActivatePolicyUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        useCase = new ActivatePolicyUseCase(policyRepository);
+        useCase = new ActivatePolicyUseCase(policyRepository, planningOperationalLockPort);
     }
 
     @Test
@@ -76,8 +80,9 @@ class ActivatePolicyUseCaseTest {
         assertThat(result.effectiveAt()).isEqualTo(sqlServerEffectiveAt);
         assertThat(result.createdAt()).isEqualTo(sqlServerCreatedAt);
 
-        // Verificación estricta de orden transaccional: lock -> insert -> update pointer
-        InOrder inOrder = inOrder(policyRepository);
+        // Verificación estricta de orden transaccional: lock L2 -> lock L3 -> insert -> update pointer
+        InOrder inOrder = inOrder(planningOperationalLockPort, policyRepository);
+        inOrder.verify(planningOperationalLockPort).acquirePlanningLock(orgId);
         inOrder.verify(policyRepository).acquirePolicyLock(orgId);
         inOrder.verify(policyRepository).findCurrentPolicyVersionId(orgId);
         inOrder.verify(policyRepository).findNextVersionNumber(orgId);
@@ -109,7 +114,8 @@ class ActivatePolicyUseCaseTest {
         assertThat(result).isSameAs(persistedV2);
         assertThat(result.versionNumber()).isEqualTo(2);
 
-        InOrder inOrder = inOrder(policyRepository);
+        InOrder inOrder = inOrder(planningOperationalLockPort, policyRepository);
+        inOrder.verify(planningOperationalLockPort).acquirePlanningLock(orgId);
         inOrder.verify(policyRepository).acquirePolicyLock(orgId);
         inOrder.verify(policyRepository).insertPolicyVersion(new NewPolicyVersion(orgId, 2, thresholds, userId, reason));
         inOrder.verify(policyRepository).updateCurrentPolicyVersion(orgId, newId, previousPolicyId);

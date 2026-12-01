@@ -1,5 +1,8 @@
 package com.turnoshift.team.application;
 
+import com.turnoshift.schedule.domain.ports.PlanningOperationalLockPort;
+import com.turnoshift.schedule.domain.ports.PublishedAssignmentCommitmentQueryPort;
+import com.turnoshift.schedule.domain.ports.PublishedAssignmentConflictException;
 import com.turnoshift.team.domain.Employee;
 import com.turnoshift.team.domain.EmployeeNotFoundException;
 import com.turnoshift.team.domain.EmployeeOptimisticLockException;
@@ -39,6 +42,12 @@ class UpdateEmployeeUseCaseTest {
     @Mock
     private PositionRepository positionRepository;
 
+    @Mock
+    private PlanningOperationalLockPort planningOperationalLockPort;
+
+    @Mock
+    private PublishedAssignmentCommitmentQueryPort publishedAssignmentCommitmentQueryPort;
+
     private Clock clock;
     private UpdateEmployeeUseCase useCase;
 
@@ -51,7 +60,13 @@ class UpdateEmployeeUseCaseTest {
     @BeforeEach
     void setUp() {
         clock = Clock.fixed(now, ZoneOffset.UTC);
-        useCase = new UpdateEmployeeUseCase(employeeRepository, positionRepository, clock);
+        useCase = new UpdateEmployeeUseCase(
+                employeeRepository,
+                positionRepository,
+                planningOperationalLockPort,
+                publishedAssignmentCommitmentQueryPort,
+                clock
+        );
     }
 
     @Test
@@ -162,5 +177,22 @@ class UpdateEmployeeUseCaseTest {
         assertThat(result.displayName()).isEqualTo("Nombre");
         assertThat(result.positionId()).isEqualTo(nuevoPosId);
         verify(employeeRepository).update(any(), eq(0L));
+    }
+
+    @Test
+    @DisplayName("Cambio de puesto bloqueado si el colaborador tiene turnos publicados futuros")
+    void cambioDePuestoBloqueadoPorTurnosPublicadosFuturos() {
+        Employee existing = new Employee(empId, orgId, "EMP-01", "Nombre", posId, siteId, true, 0L, now, now);
+        UUID nuevoPosId = UUID.randomUUID();
+
+        when(employeeRepository.findById(orgId, empId)).thenReturn(Optional.of(existing));
+        when(publishedAssignmentCommitmentQueryPort.hasFuturePublishedAssignmentsForEmployeeAndPosition(orgId, empId, posId, now)).thenReturn(true);
+
+        assertThatThrownBy(() -> useCase.execute(orgId, empId, null, nuevoPosId, 0L))
+                .isInstanceOf(PublishedAssignmentConflictException.class)
+                .hasMessageContaining("turnos publicados vigentes");
+
+        verify(planningOperationalLockPort).acquirePlanningLock(orgId);
+        verify(employeeRepository, never()).update(any(), any(Long.class));
     }
 }

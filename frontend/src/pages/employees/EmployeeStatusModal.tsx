@@ -8,7 +8,8 @@ import { createPortal } from 'react-dom';
 import type { EmployeeResponse, DeactivationPreviewResponse } from '../../types/employee';
 import { employeeApi } from '../../api/employeeApi';
 import { ApiProblemError } from '../../types/api';
-import { IconClose, IconAlertTriangle, IconRefresh, IconCheck } from '../../components/common/Icons';
+import { IconClose, IconAlertTriangle, IconRefresh, IconCheck, IconUsers } from '../../components/common/Icons';
+import { ModalBackdrop, ModalHeaderIcon } from '../../components/common/ModalBackdrop';
 
 interface EmployeeStatusModalProps {
   readonly isOpen: boolean;
@@ -95,7 +96,7 @@ export function EmployeeStatusModal({
   const isBlocked = isDeactivating && (isPreviewLoading || !!previewError || previewData?.canDeactivate === false);
 
   return createPortal(
-    <div
+    <ModalBackdrop tone={employee.active ? 'coral' : 'teal'}
       className="modal-backdrop"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isSubmitting) {
@@ -111,9 +112,14 @@ export function EmployeeStatusModal({
         aria-labelledby="employee-status-modal-title"
       >
         <div className="modal-header">
+        <div className="modal-header__heading">
+          <ModalHeaderIcon>
+            <IconUsers size={18} />
+          </ModalHeaderIcon>
           <h2 id="employee-status-modal-title" className="modal-title">
             {isDeactivating ? 'Desactivar colaborador' : 'Activar colaborador'}
           </h2>
+        </div>
           <button
             type="button"
             className="modal-close-btn"
@@ -241,7 +247,7 @@ export function EmployeeStatusModal({
           )}
         </div>
       </div>
-    </div>,
+    </ModalBackdrop>,
     document.body
   );
 }

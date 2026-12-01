@@ -3,6 +3,7 @@ package com.turnoshift.identity.application;
 import com.turnoshift.identity.domain.PasswordBlocklist;
 import com.turnoshift.identity.domain.PasswordPolicy;
 import com.turnoshift.identity.domain.PasswordSetupResult;
+import com.turnoshift.identity.domain.ResetTokenPurpose;
 import com.turnoshift.identity.domain.ViolacionPolitica;
 import com.turnoshift.identity.infrastructure.security.Argon2PasswordService;
 import org.springframework.stereotype.Service;
@@ -50,6 +51,10 @@ public class CompleteInitialPasswordSetup {
      * @return {@link PasswordSetupResult} indicando éxito, token inválido o violación de política
      */
     public PasswordSetupResult complete(String rawToken, String newPassword) {
+        return complete(rawToken, newPassword, ResetTokenPurpose.INITIAL_SETUP);
+    }
+
+    public PasswordSetupResult complete(String rawToken, String newPassword, ResetTokenPurpose purpose) {
         // 1. Descarte rápido de formato de token (sin tocar política ni base de datos)
         if (rawToken == null || rawToken.isBlank() || rawToken.length() != EXPECTED_TOKEN_LENGTH) {
             return new PasswordSetupResult.InvalidToken();
@@ -69,7 +74,7 @@ public class CompleteInitialPasswordSetup {
 
         // 4. Ejecución de la transacción de base de datos (consumo de token, persistencia y revocación)
         try {
-            return transactionApplier.apply(rawToken, passwordHash, now);
+            return transactionApplier.apply(rawToken, passwordHash, now, purpose);
         } catch (InitialPasswordSetupConditionFailedException e) {
             // La transacción hizo rollback porque las condiciones de usuario/organización no se cumplieron
             return new PasswordSetupResult.InvalidToken();

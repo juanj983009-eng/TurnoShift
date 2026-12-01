@@ -20,7 +20,7 @@ import java.util.Optional;
  * <ul>
  *   <li>El formato sintáctico del secreto en texto plano es correcto (43 caracteres Base64 URL-safe).</li>
  *   <li>Existe en base de datos bajo su hash SHA-256.</li>
- *   <li>Su propósito es {@code INITIAL_SETUP} (PASSWORD_RESET no está habilitado en este corte).</li>
+ *   <li>Su propósito y el estado de contraseña del usuario son compatibles.</li>
  *   <li>No ha sido consumido ni revocado previamente.</li>
  *   <li>No ha expirado (expires_at > instante actual).</li>
  *   <li>El usuario destinatario permanece activo (is_active = 1).</li>
@@ -62,11 +62,6 @@ public class InspectResetToken {
         TokenInspectionCandidate candidate = candidateOpt.get();
         Instant now = clock.instant();
 
-        // En este subincremento únicamente se admite INITIAL_SETUP
-        if (candidate.purpose() != ResetTokenPurpose.INITIAL_SETUP) {
-            return new TokenInspectionResult.Invalid();
-        }
-
         if (candidate.consumedAt() != null || candidate.revokedAt() != null) {
             return new TokenInspectionResult.Invalid();
         }
@@ -75,7 +70,11 @@ public class InspectResetToken {
             return new TokenInspectionResult.Invalid();
         }
 
-        if (!candidate.isUserActive() || candidate.hasPasswordSet()) {
+        boolean passwordStateMatchesPurpose = switch (candidate.purpose()) {
+            case INITIAL_SETUP -> !candidate.hasPasswordSet();
+            case PASSWORD_RESET -> candidate.hasPasswordSet();
+        };
+        if (!candidate.isUserActive() || !passwordStateMatchesPurpose) {
             return new TokenInspectionResult.Invalid();
         }
 

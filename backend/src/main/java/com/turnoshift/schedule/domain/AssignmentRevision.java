@@ -1,6 +1,7 @@
 package com.turnoshift.schedule.domain;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -19,7 +20,8 @@ public record AssignmentRevision(
         String employeeNameSnapshot,
         String positionNameSnapshot,
         UUID createdByUserId,
-        Instant createdAt
+        Instant createdAt,
+        List<PlannedBreak> plannedBreaks
 ) {
 
     public AssignmentRevision {
@@ -41,6 +43,39 @@ public record AssignmentRevision(
         if (positionNameSnapshot == null || positionNameSnapshot.isBlank()) {
             throw new ScheduleDomainException("positionNameSnapshot no puede ser nulo ni en blanco");
         }
+
+        plannedBreaks = (plannedBreaks == null) ? List.of() : List.copyOf(plannedBreaks);
+    }
+
+    public AssignmentRevision(
+            UUID id,
+            UUID organizationId,
+            UUID scheduleId,
+            UUID assignmentId,
+            int revisionNumber,
+            UUID employeeId,
+            UUID positionId,
+            ShiftInterval interval,
+            String employeeNameSnapshot,
+            String positionNameSnapshot,
+            UUID createdByUserId,
+            Instant createdAt
+    ) {
+        this(
+                id,
+                organizationId,
+                scheduleId,
+                assignmentId,
+                revisionNumber,
+                employeeId,
+                positionId,
+                interval,
+                employeeNameSnapshot,
+                positionNameSnapshot,
+                createdByUserId,
+                createdAt,
+                List.of()
+        );
     }
 
     public Instant startsAt() {

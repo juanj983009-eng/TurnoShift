@@ -157,12 +157,12 @@ class CompleteInitialPasswordSetupTest {
     @Test
     @DisplayName("Consumo de token fallido devuelve InvalidToken sin intentar actualizar app_users")
     void consumoTokenFalla_devuelveInvalidToken_sinModificarAppUsers() {
-        when(consumeResetToken.consume(validToken)).thenReturn(new TokenConsumptionResult.Failure());
+        when(consumeResetToken.consume(validToken, ResetTokenPurpose.INITIAL_SETUP)).thenReturn(new TokenConsumptionResult.Failure());
 
         PasswordSetupResult result = useCase.complete(validToken, validPassword);
 
         assertThat(result).isInstanceOf(PasswordSetupResult.InvalidToken.class);
-        verify(consumeResetToken).consume(validToken);
+        verify(consumeResetToken).consume(validToken, ResetTokenPurpose.INITIAL_SETUP);
         verify(userPasswordRepository, never()).setInitialPassword(any(), any(), any(), any());
         verify(tokenRepository, never()).revokeUnconsumedTokens(any(), any(), any(), any());
     }
@@ -170,7 +170,7 @@ class CompleteInitialPasswordSetupTest {
     @Test
     @DisplayName("Flujo exitoso: codifica con Argon2, persiste hash y auth_version, revoca tokens restantes y devuelve Success")
     void flujoExitoso_codificaArgon2_persiste_revocaTokensRestantes_devuelveSuccess() {
-        when(consumeResetToken.consume(validToken)).thenReturn(
+        when(consumeResetToken.consume(validToken, ResetTokenPurpose.INITIAL_SETUP)).thenReturn(
                 new TokenConsumptionResult.Success(orgId, userId, ResetTokenPurpose.INITIAL_SETUP)
         );
         when(userPasswordRepository.setInitialPassword(eq(orgId), eq(userId), eq("$argon2id$v=19$dummyhash"), any()))
@@ -180,7 +180,7 @@ class CompleteInitialPasswordSetupTest {
 
         assertThat(result).isInstanceOf(PasswordSetupResult.Success.class);
         verify(passwordService).codificar(validPassword);
-        verify(consumeResetToken).consume(validToken);
+        verify(consumeResetToken).consume(validToken, ResetTokenPurpose.INITIAL_SETUP);
         verify(userPasswordRepository).setInitialPassword(orgId, userId, "$argon2id$v=19$dummyhash", clock.instant());
         verify(tokenRepository).revokeUnconsumedTokens(orgId, userId, ResetTokenPurpose.INITIAL_SETUP, clock.instant());
     }
@@ -188,7 +188,7 @@ class CompleteInitialPasswordSetupTest {
     @Test
     @DisplayName("Fallo al actualizar app_users fuerza rollback (0 filas afectadas) y el caso de uso devuelve InvalidToken")
     void actualizacionAppUsersFalla_devuelveInvalidToken() {
-        when(consumeResetToken.consume(validToken)).thenReturn(
+        when(consumeResetToken.consume(validToken, ResetTokenPurpose.INITIAL_SETUP)).thenReturn(
                 new TokenConsumptionResult.Success(orgId, userId, ResetTokenPurpose.INITIAL_SETUP)
         );
         when(userPasswordRepository.setInitialPassword(any(), any(), any(), any()))
@@ -197,7 +197,7 @@ class CompleteInitialPasswordSetupTest {
         PasswordSetupResult result = useCase.complete(validToken, validPassword);
 
         assertThat(result).isInstanceOf(PasswordSetupResult.InvalidToken.class);
-        verify(consumeResetToken).consume(validToken);
+        verify(consumeResetToken).consume(validToken, ResetTokenPurpose.INITIAL_SETUP);
         verify(userPasswordRepository).setInitialPassword(any(), any(), any(), any());
         // No debe revocar tokens si falló la actualización del usuario
         verify(tokenRepository, never()).revokeUnconsumedTokens(any(), any(), any(), any());
@@ -206,7 +206,7 @@ class CompleteInitialPasswordSetupTest {
     @Test
     @DisplayName("Error técnico de JDBC propaga PasswordSetupDataAccessException")
     void errorJdbc_propagaPasswordSetupDataAccessException() {
-        when(consumeResetToken.consume(validToken)).thenReturn(
+        when(consumeResetToken.consume(validToken, ResetTokenPurpose.INITIAL_SETUP)).thenReturn(
                 new TokenConsumptionResult.Success(orgId, userId, ResetTokenPurpose.INITIAL_SETUP)
         );
         when(userPasswordRepository.setInitialPassword(any(), any(), any(), any()))

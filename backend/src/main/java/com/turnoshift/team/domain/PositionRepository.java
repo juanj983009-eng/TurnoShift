@@ -2,6 +2,7 @@ package com.turnoshift.team.domain;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 public interface PositionRepository {
@@ -15,4 +16,6 @@ public interface PositionRepository {
     void insert(Position position);
 
     Optional<Position> update(Position updatedPosition, long expectedLockVersion);
+
+    List<Position> findByCodesWithLock(UUID organizationId, Set<String> normalizedCodes);
 }

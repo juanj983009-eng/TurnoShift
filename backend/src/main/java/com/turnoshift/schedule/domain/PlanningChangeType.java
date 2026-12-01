@@ -6,5 +6,7 @@ package com.turnoshift.schedule.domain;
 public enum PlanningChangeType {
     PUBLICACION_BORRADOR,
     REVISION_PUBLICACION,
-    APROBACION_INTERCAMBIO
+    APROBACION_INTERCAMBIO,
+    ADJUDICACION_TURNO_ABIERTO,
+    APROBACION_CESION
 }

@@ -26,6 +26,8 @@ public interface PasswordResetRateLimiter {
      */
     RateLimitResult tryAcquireComplete(String ipAddress);
 
+    RateLimitResult tryAcquireRequest(String ipAddress);
+
     /**
      * Restablece el contador de completado para la IP dada tras una operación exitosa.
      *

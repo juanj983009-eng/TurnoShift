@@ -142,12 +142,16 @@ public class JdbcPublishedAssignmentCommitmentAdapter implements PublishedAssign
                        ar.employee_name_snapshot,
                        ar.position_name_snapshot,
                        s.id AS schedule_id,
-                       s.week_start
+                       s.week_start,
+                       s.site_id,
+                       st.name AS site_name
                 FROM publication_assignments pa
                 JOIN schedule_publications p
                   ON pa.organization_id = p.organization_id AND pa.publication_id = p.id
                 JOIN schedules s
                   ON p.organization_id = s.organization_id AND p.schedule_id = s.id
+                LEFT JOIN sites st
+                  ON s.organization_id = st.organization_id AND s.site_id = st.id
                 JOIN assignment_revisions ar
                   ON pa.organization_id = ar.organization_id AND pa.assignment_revision_id = ar.id
                 WHERE s.organization_id = ?
@@ -186,7 +190,9 @@ public class JdbcPublishedAssignmentCommitmentAdapter implements PublishedAssign
                 rs.getString("employee_name_snapshot"),
                 rs.getString("position_name_snapshot"),
                 toUuid(rs.getString("schedule_id")),
-                rs.getDate("week_start").toLocalDate()
+                rs.getDate("week_start").toLocalDate(),
+                toUuid(rs.getString("site_id")),
+                rs.getString("site_name")
         );
     }
 

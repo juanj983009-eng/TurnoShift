@@ -10,10 +10,12 @@
   display: flex;
   position: relative;
   overflow: hidden;
-  background-color: var(--canvas);
+  background-color: rgba(243, 240, 255, 0.52);
+  -webkit-backdrop-filter: blur(14px) saturate(115%);
+  backdrop-filter: blur(14px) saturate(115%);
   border: 1px solid rgba(255, 255, 255, 0.78);
   border-radius: 30px;
-  box-shadow: 0 24px 56px rgba(32, 25, 78, 0.16), 0 3px 12px rgba(32, 25, 78, 0.06);
+  box-shadow: 0 22px 52px rgba(62, 50, 128, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.75);
 }
 
 .app-layout__backdrop {
@@ -40,7 +42,9 @@
   min-width: 0;
   min-height: 0;
   box-sizing: border-box;
-  padding: var(--space-8) var(--workspace-gutter);
+  padding: var(--space-5) var(--workspace-gutter) var(--space-8);
+  scroll-padding-top: 20px;
+  scroll-padding-bottom: 20px;
   max-width: 1360px;
   width: 100%;
   margin: 0 auto;
@@ -104,5 +108,101 @@
   .app-layout__content {
     padding-top: var(--space-5);
     padding-bottom: var(--space-5);
+  }
+}
+
+/* ── Reflejo decorativo de vidrio en esquinas ──────────────────────────────── */
+.app-layout__corner-sheen {
+  display: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 35;
+}
+
+@media (min-width: 769px) and (hover: hover) and (pointer: fine) {
+  .app-layout__corner-sheen {
+    display: block;
+  }
+
+  .app-layout__corner-fold {
+    position: absolute;
+    width: 74px;
+    height: 74px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease, transform 200ms ease;
+  }
+
+  .app-layout__corner-fold--tl {
+    top: 0;
+    left: 0;
+    border-top-left-radius: 30px;
+    border-bottom-right-radius: 56px;
+    background:
+      radial-gradient(circle at 0% 0%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.22) 38%, rgba(255, 255, 255, 0) 68%),
+      radial-gradient(circle at 38% 38%, rgba(124, 102, 220, 0.16) 0%, rgba(124, 102, 220, 0) 72%);
+    box-shadow:
+      inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.85),
+      8px 8px 18px -8px rgba(108, 86, 206, 0.28);
+    transform: translate(-3px, -3px) scale(0.94);
+  }
+
+  .app-layout__corner-fold--tr {
+    top: 0;
+    right: 0;
+    border-top-right-radius: 30px;
+    border-bottom-left-radius: 56px;
+    background:
+      radial-gradient(circle at 100% 0%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.22) 38%, rgba(255, 255, 255, 0) 68%),
+      radial-gradient(circle at 62% 38%, rgba(124, 102, 220, 0.16) 0%, rgba(124, 102, 220, 0) 72%);
+    box-shadow:
+      inset -1.5px 1.5px 0 rgba(255, 255, 255, 0.85),
+      -8px 8px 18px -8px rgba(108, 86, 206, 0.28);
+    transform: translate(3px, -3px) scale(0.94);
+  }
+
+  .app-layout__corner-fold--bl {
+    bottom: 0;
+    left: 0;
+    border-bottom-left-radius: 30px;
+    border-top-right-radius: 56px;
+    background:
+      radial-gradient(circle at 0% 100%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.22) 38%, rgba(255, 255, 255, 0) 68%),
+      radial-gradient(circle at 38% 62%, rgba(124, 102, 220, 0.16) 0%, rgba(124, 102, 220, 0) 72%);
+    box-shadow:
+      inset 1.5px -1.5px 0 rgba(255, 255, 255, 0.85),
+      8px -8px 18px -8px rgba(108, 86, 206, 0.28);
+    transform: translate(-3px, 3px) scale(0.94);
+  }
+
+  .app-layout__corner-fold--br {
+    bottom: 0;
+    right: 0;
+    border-bottom-right-radius: 30px;
+    border-top-left-radius: 56px;
+    background:
+      radial-gradient(circle at 100% 100%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.22) 38%, rgba(255, 255, 255, 0) 68%),
+      radial-gradient(circle at 62% 62%, rgba(124, 102, 220, 0.16) 0%, rgba(124, 102, 220, 0) 72%);
+    box-shadow:
+      inset -1.5px -1.5px 0 rgba(255, 255, 255, 0.85),
+      -8px -8px 18px -8px rgba(108, 86, 206, 0.28);
+    transform: translate(3px, 3px) scale(0.94);
+  }
+
+  .app-layout__corner-sheen[data-corner='top-left'] .app-layout__corner-fold--tl,
+  .app-layout__corner-sheen[data-corner='top-right'] .app-layout__corner-fold--tr,
+  .app-layout__corner-sheen[data-corner='bottom-left'] .app-layout__corner-fold--bl,
+  .app-layout__corner-sheen[data-corner='bottom-right'] .app-layout__corner-fold--br {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-layout__corner-sheen {
+    display: none;
   }
 }

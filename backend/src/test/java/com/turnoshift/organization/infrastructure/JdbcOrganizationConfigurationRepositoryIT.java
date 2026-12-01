@@ -97,9 +97,9 @@ class JdbcOrganizationConfigurationRepositoryIT {
 
         jdbc.update("""
                 INSERT INTO sites (
-                    organization_id, id, code, name, is_active, lock_version
+                    organization_id, id, code, name, is_active, is_primary, lock_version
                 ) VALUES (
-                    ?, ?, ?, 'Sede Alfa Central', 1, 0
+                    ?, ?, ?, 'Sede Alfa Central', 1, 1, 0
                 )
                 """, orgA, siteA, siteACode);
 
@@ -116,9 +116,9 @@ class JdbcOrganizationConfigurationRepositoryIT {
 
         jdbc.update("""
                 INSERT INTO sites (
-                    organization_id, id, code, name, is_active, lock_version
+                    organization_id, id, code, name, is_active, is_primary, lock_version
                 ) VALUES (
-                    ?, ?, ?, 'Sede Beta Norte', 1, 0
+                    ?, ?, ?, 'Sede Beta Norte', 1, 1, 0
                 )
                 """, orgB, siteB, siteBCode);
     }
@@ -274,5 +274,32 @@ class JdbcOrganizationConfigurationRepositoryIT {
         Map<String, Object> siteBRow = jdbc.queryForMap("SELECT name, lock_version FROM sites WHERE id = ?", siteB);
         assertThat(siteBRow.get("name")).isEqualTo("Sede Beta Norte");
         assertThat(((Number) siteBRow.get("lock_version")).longValue()).isEqualTo(0L);
+    }
+
+    @Test
+    @DisplayName("7. Compatibilidad multisede: findActiveSiteByOrganizationId resuelve determinísticamente la sede principal activa")
+    void findActiveSite_resuelveSedePrincipalActiva_cuandoExisteSegundaSedeActiva() {
+        UUID secondSiteId = UUID.randomUUID();
+        String secondSiteCode = "SITE-SEC-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase(Locale.ROOT);
+
+        // Insertar una segunda sede activa (pero no principal: is_primary = 0) en Org A
+        jdbc.update("""
+                INSERT INTO sites (
+                    organization_id, id, code, name, is_active, is_primary, lock_version
+                ) VALUES (
+                    ?, ?, ?, 'Segunda Sede Activa', 1, 0, 0
+                )
+                """, orgA, secondSiteId, secondSiteCode);
+
+        // findActiveSiteByOrganizationId debe devolver determinísticamente la sede principal (siteA)
+        Optional<ActiveSiteView> resolvedSite = repository.findActiveSiteByOrganizationId(orgA);
+        assertThat(resolvedSite).isPresent();
+        assertThat(resolvedSite.get().id()).isEqualTo(siteA);
+        assertThat(resolvedSite.get().code()).isEqualTo(siteACode);
+
+        // findActiveSiteByOrganizationIdWithLock también devuelve estrictamente la sede principal
+        Optional<ActiveSiteView> resolvedWithLock = repository.findActiveSiteByOrganizationIdWithLock(orgA);
+        assertThat(resolvedWithLock).isPresent();
+        assertThat(resolvedWithLock.get().id()).isEqualTo(siteA);
     }
 }

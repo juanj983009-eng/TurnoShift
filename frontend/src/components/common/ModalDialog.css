@@ -1,0 +1,129 @@
+/* ==========================================================================
+   TurnoShift — Centralized Modal Header Tones & Backdrop Utilities
+   ========================================================================== */
+
+[data-modal-tone='violet'] {
+  --modal-tone-strong: rgba(109, 93, 246, 0.16);
+  --modal-tone-soft: rgba(237, 233, 254, 0.55);
+  --modal-icon-bg: #eeedff;
+  --modal-icon-color: #5d5fef;
+}
+
+[data-modal-tone='blue'] {
+  --modal-tone-strong: rgba(37, 99, 235, 0.15);
+  --modal-tone-soft: rgba(219, 234, 254, 0.55);
+  --modal-icon-bg: #dbeafe;
+  --modal-icon-color: #1d4ed8;
+}
+
+[data-modal-tone='teal'] {
+  --modal-tone-strong: rgba(13, 148, 136, 0.15);
+  --modal-tone-soft: rgba(204, 251, 241, 0.55);
+  --modal-icon-bg: #ccfbf1;
+  --modal-icon-color: #0f766e;
+}
+
+[data-modal-tone='amber'] {
+  --modal-tone-strong: rgba(217, 119, 6, 0.16);
+  --modal-tone-soft: rgba(254, 243, 199, 0.60);
+  --modal-icon-bg: #fef3c7;
+  --modal-icon-color: #b45309;
+}
+
+[data-modal-tone='coral'] {
+  --modal-tone-strong: rgba(225, 29, 72, 0.14);
+  --modal-tone-soft: rgba(255, 228, 230, 0.58);
+  --modal-icon-bg: #ffe4e6;
+  --modal-icon-color: #be123c;
+}
+
+.modal-header__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+  background-color: var(--modal-icon-bg, #eeedff);
+  color: var(--modal-icon-color, #5d5fef);
+  flex-shrink: 0;
+}
+
+.modal-header__heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+[data-modal-tone] :is(
+  .modal-header,
+  .planning-modal__header,
+  .planning-modal-header,
+  .planning-template-modal__header,
+  .sites-modal__header,
+  .break-types-modal__header,
+  .rotation-modal__header,
+  .catalog-dialog__header,
+  .catalog-dialog-header,
+  .attendance-modal__header,
+  .start-break-modal__header
+) {
+  background: radial-gradient(
+    circle at 8% 12%,
+    var(--modal-tone-strong, rgba(109, 93, 246, 0.16)) 0%,
+    var(--modal-tone-soft, rgba(237, 233, 254, 0.55)) 38%,
+    #ffffff 78%
+  );
+  color: var(--ink, #141831);
+}
+
+[data-modal-tone] :is(
+  .modal-header,
+  .planning-modal__header,
+  .planning-modal-header,
+  .planning-template-modal__header,
+  .sites-modal__header,
+  .break-types-modal__header,
+  .rotation-modal__header,
+  .catalog-dialog__header,
+  .catalog-dialog-header,
+  .attendance-modal__header,
+  .start-break-modal__header
+) :is(h1, h2, h3, h4, .modal-title, .sites-modal__title) {
+  color: var(--ink, #141831);
+}
+
+[data-modal-tone] :is(
+  .modal-header,
+  .planning-modal__header,
+  .planning-modal-header,
+  .planning-template-modal__header,
+  .sites-modal__header,
+  .break-types-modal__header,
+  .rotation-modal__header,
+  .catalog-dialog__header,
+  .catalog-dialog-header,
+  .attendance-modal__header,
+  .start-break-modal__header
+) :is(button[aria-label*='Cerrar'], button[aria-label*='cerrar'], .modal-close, .planning-shift-pill__action-btn) {
+  background-color: #ffffff;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  color: var(--ink-secondary, #334155);
+}
+
+[data-modal-tone] :is(
+  .modal-header,
+  .planning-modal__header,
+  .planning-modal-header,
+  .planning-template-modal__header,
+  .sites-modal__header,
+  .break-types-modal__header,
+  .rotation-modal__header,
+  .catalog-dialog__header,
+  .catalog-dialog-header,
+  .attendance-modal__header,
+  .start-break-modal__header
+) :is(button[aria-label*='Cerrar'], button[aria-label*='cerrar'], .modal-close, .planning-shift-pill__action-btn):focus-visible {
+  outline: 2px solid var(--violet-600, #5d5fef);
+  outline-offset: 2px;
+}

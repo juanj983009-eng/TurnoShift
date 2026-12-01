@@ -12,10 +12,13 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -240,6 +243,7 @@ public class JdbcEmployeeRepository implements EmployeeRepository {
 
         String resourceName = "TurnoShift:Employees:Org:" + organizationId;
         String sql = """
+                IF @@TRANCOUNT = 0 BEGIN TRANSACTION;
                 DECLARE @res INT;
                 EXEC @res = sp_getapplock
                     @Resource = ?,
@@ -254,6 +258,103 @@ public class JdbcEmployeeRepository implements EmployeeRepository {
         try {
             jdbcTemplate.update(sql, resourceName);
         } catch (DataAccessException e) {
+            throw new EmployeeDataAccessException(e);
+        }
+    }
+
+    @Override
+    public Set<String> findExistingCodes(UUID organizationId, Set<String> normalizedCodes) {
+        Objects.requireNonNull(organizationId, "organizationId no puede ser nulo");
+        if (normalizedCodes == null || normalizedCodes.isEmpty()) {
+            return Set.of();
+        }
+
+        String inSql = String.join(",", Collections.nCopies(normalizedCodes.size(), "?"));
+        String sql = """
+                SELECT code
+                FROM employees WITH (HOLDLOCK)
+                WHERE organization_id = ?
+                  AND code IN (%s)
+                """.formatted(inSql);
+
+        Object[] params = new Object[1 + normalizedCodes.size()];
+        params[0] = organizationId;
+        int idx = 1;
+        for (String code : normalizedCodes) {
+            params[idx++] = code;
+        }
+
+        try {
+            List<String> found = jdbcTemplate.query(sql, (rs, rowNum) -> rs.getString("code"), params);
+            return new HashSet<>(found);
+        } catch (DataAccessException e) {
+            throw new EmployeeDataAccessException(e);
+        }
+    }
+
+    @Override
+    public void batchInsert(List<Employee> employees) {
+        Objects.requireNonNull(employees, "employees no puede ser nulo");
+        if (employees.isEmpty()) {
+            return;
+        }
+
+        String sql = """
+                INSERT INTO employees (
+                    id, organization_id, code, display_name, position_id, site_id,
+                    is_active, lock_version, created_at, updated_at
+                )
+                VALUES (
+                    ?, ?, ?, ?, ?, ?, ?, ?, SYSUTCDATETIME(), SYSUTCDATETIME()
+                );
+                """;
+
+        try {
+            int[][] result = jdbcTemplate.batchUpdate(
+                    sql,
+                    employees,
+                    100,
+                    (ps, emp) -> {
+                        ps.setObject(1, emp.id());
+                        ps.setObject(2, emp.organizationId());
+                        ps.setString(3, emp.code());
+                        ps.setString(4, emp.displayName());
+                        ps.setObject(5, emp.positionId());
+                        ps.setObject(6, emp.siteId());
+                        ps.setBoolean(7, emp.isActive());
+                        ps.setLong(8, emp.lockVersion());
+                    }
+            );
+
+            if (result == null) {
+                throw new EmployeeDataAccessException("Resultado nulo retornado por batchUpdate al insertar colaboradores.");
+            }
+
+            int totalProcessed = 0;
+            for (int[] batch : result) {
+                if (batch == null) {
+                    throw new EmployeeDataAccessException("Lote nulo en resultado de batchUpdate al insertar colaboradores.");
+                }
+                totalProcessed += batch.length;
+                for (int updateCount : batch) {
+                    if (updateCount != 1 && updateCount != java.sql.Statement.SUCCESS_NO_INFO) {
+                        throw new EmployeeDataAccessException(
+                                "Fallo en la persistencia del lote de colaboradores: resultado de inserción inesperado (updateCount=" + updateCount + ")"
+                        );
+                    }
+                }
+            }
+
+            if (totalProcessed != employees.size()) {
+                throw new EmployeeDataAccessException(
+                        "Fallo en la persistencia del lote de colaboradores: la cantidad de resultados (" + totalProcessed
+                                + ") no coincide con el lote enviado (" + employees.size() + ")"
+                );
+            }
+        } catch (DataAccessException e) {
+            if (isUniqueCodeViolation(e)) {
+                throw new EmployeeDataAccessException("Violación de restricción única de código de colaborador durante la inserción masiva", e);
+            }
             throw new EmployeeDataAccessException(e);
         }
     }

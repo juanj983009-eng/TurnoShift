@@ -32,4 +32,16 @@ public interface ScheduleDraftRepository {
     void deleteAssignment(UUID organizationId, UUID draftId, UUID assignmentId, long expectedDraftLockVersion);
 
     void deleteAssignmentsByDraftId(UUID organizationId, UUID draftId, long expectedDraftLockVersion);
+
+    /**
+     * Inserta en lote las asignaciones proyectadas por el motor de rotaciones con origin = 'ROTATION'
+     * y sus pausas intrajornada, actualizando la versión de bloqueo del borrador.
+     */
+    void insertRotationAssignments(UUID organizationId, UUID draftId, List<DraftAssignment> assignments, long expectedDraftLockVersion);
+
+    /**
+     * Inserta en lote las asignaciones generadas por el motor de asignación asistida con origin = 'ASSISTED'
+     * y sus pausas intrajornada, actualizando la versión de bloqueo del borrador de manera atómica.
+     */
+    void insertAssistedAssignments(UUID organizationId, UUID draftId, List<DraftAssignment> assignments, long expectedDraftLockVersion);
 }

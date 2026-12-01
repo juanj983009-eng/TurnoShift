@@ -1,0 +1,307 @@
+/**
+ * TurnoShift — Vacation Balance Widget Styles
+ */
+
+.vacation-widget {
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: var(--radius-lg, 12px);
+  padding: var(--space-4, 16px) var(--space-5, 20px);
+  margin-bottom: var(--space-5, 20px);
+  box-shadow: var(--shadow-sm, 0 1px 2px 0 rgba(0, 0, 0, 0.05));
+}
+
+.vacation-widget__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3, 12px);
+  margin-bottom: var(--space-4, 16px);
+  padding-bottom: var(--space-3, 12px);
+  border-bottom: 1px solid var(--border-light, #f3f4f6);
+}
+
+.vacation-widget__title-box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 12px);
+}
+
+.vacation-widget__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-md, 8px);
+  background: #eff6ff;
+  color: #2563eb;
+  flex-shrink: 0;
+}
+
+.vacation-widget__title {
+  margin: 0;
+  font-size: var(--text-base, 15px);
+  font-weight: 600;
+  color: var(--ink, #111827);
+}
+
+.vacation-widget__subtitle {
+  margin: 2px 0 0 0;
+  font-size: var(--text-xs, 12px);
+  color: var(--ink-secondary, #6b7280);
+}
+
+.vacation-widget__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+}
+
+.vacation-widget__year-selector {
+  display: inline-flex;
+  background: var(--surface-raised, #f3f4f6);
+  padding: 2px;
+  border-radius: var(--radius-md, 8px);
+  border: 1px solid var(--border, #e5e7eb);
+}
+
+.vacation-widget__year-btn {
+  background: transparent;
+  border: none;
+  font-size: var(--text-xs, 12px);
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 6px;
+  color: var(--ink-secondary, #4b5563);
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.vacation-widget__year-btn:hover {
+  color: var(--ink, #111827);
+}
+
+.vacation-widget__year-btn--active {
+  background: var(--surface, #ffffff);
+  color: #1d4ed8;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.vacation-widget__refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid var(--border, #e5e7eb);
+  color: var(--ink-secondary, #4b5563);
+  padding: 6px;
+  border-radius: var(--radius-md, 8px);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.vacation-widget__refresh-btn:hover:not(:disabled) {
+  background: var(--surface-raised, #f3f4f6);
+  color: var(--ink, #111827);
+}
+
+.vacation-widget__refresh-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.vacation-btn__spinner--active {
+  animation: vacationSpin 1s linear infinite;
+}
+
+@keyframes vacationSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vacation-widget__loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  padding: var(--space-4, 16px);
+  background: #f9fafb;
+  border-radius: var(--radius-md, 8px);
+  font-size: var(--text-xs, 12px);
+  color: var(--ink-secondary, #6b7280);
+}
+
+.vacation-widget__error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3, 12px);
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-md, 8px);
+  color: #991b1b;
+  font-size: var(--text-xs, 12px);
+}
+
+.vacation-widget__error-content {
+  flex: 1;
+}
+
+.vacation-widget__error-text {
+  margin: 0 0 6px 0;
+  font-weight: 500;
+}
+
+.vacation-widget__retry-btn {
+  background: #ffffff;
+  border: 1px solid #f87171;
+  color: #b91c1c;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.vacation-widget__retry-btn:hover {
+  background: #fee2e2;
+}
+
+.vacation-widget__not-configured {
+  background: #fffbeb;
+  border: 1px solid #fef3c7;
+  border-radius: var(--radius-md, 8px);
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+}
+
+.vacation-widget__not-configured-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  margin-bottom: 6px;
+}
+
+.vacation-widget__badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+
+.vacation-widget__badge--warning {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.vacation-widget__year-tag {
+  font-size: 11px;
+  color: var(--ink-secondary, #6b7280);
+  font-weight: 500;
+}
+
+.vacation-widget__not-configured-desc {
+  margin: 0;
+  font-size: var(--text-xs, 12px);
+  color: #78350f;
+  line-height: 1.4;
+}
+
+/* Grilla de Métricas */
+.vacation-widget__metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3, 12px);
+}
+
+.vacation-metric-card {
+  background: var(--surface-raised, #f9fafb);
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: var(--radius-md, 8px);
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vacation-metric-card:hover {
+  border-color: #cbd5e1;
+}
+
+.vacation-metric-card--highlight {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.vacation-metric-card__label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary, #6b7280);
+  margin-bottom: 4px;
+}
+
+.vacation-metric-card--highlight .vacation-metric-card__label {
+  color: #166534;
+}
+
+.vacation-metric-card__value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.vacation-metric-card__value {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink, #111827);
+  line-height: 1.1;
+  font-feature-settings: 'tnum' 1;
+}
+
+.vacation-metric-card--highlight .vacation-metric-card__value {
+  color: #15803d;
+}
+
+.vacation-metric-card__unit {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-secondary, #6b7280);
+}
+
+.vacation-metric-card__hint {
+  font-size: 11px;
+  color: var(--ink-secondary, #6b7280);
+  margin-top: 2px;
+}
+
+.vacation-metric-status--ok {
+  color: #15803d;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.vacation-metric-status--zero {
+  color: #b45309;
+  font-weight: 500;
+}
+
+.vacation-metric-status--pending {
+  color: #2563eb;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}

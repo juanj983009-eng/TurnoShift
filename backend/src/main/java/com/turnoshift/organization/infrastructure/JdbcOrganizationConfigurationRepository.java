@@ -64,7 +64,27 @@ public class JdbcOrganizationConfigurationRepository implements OrganizationConf
                 SELECT id, code, name, lock_version
                 FROM sites
                 WHERE organization_id = ?
-                  AND is_active = 1;
+                  AND is_active = 1
+                  AND is_primary = 1;
+                """;
+        try {
+            List<ActiveSiteView> results = jdbcTemplate.query(sql, SITE_ROW_MAPPER, organizationId);
+            return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
+        } catch (DataAccessException e) {
+            throw new OrganizationConfigurationDataAccessException(e);
+        }
+    }
+
+    @Override
+    public Optional<ActiveSiteView> findActiveSiteByOrganizationIdWithLock(UUID organizationId) {
+        Objects.requireNonNull(organizationId, "organizationId no puede ser nulo");
+
+        String sql = """
+                SELECT id, code, name, lock_version
+                FROM sites WITH (UPDLOCK, HOLDLOCK)
+                WHERE organization_id = ?
+                  AND is_active = 1
+                  AND is_primary = 1;
                 """;
         try {
             List<ActiveSiteView> results = jdbcTemplate.query(sql, SITE_ROW_MAPPER, organizationId);
@@ -131,6 +151,7 @@ public class JdbcOrganizationConfigurationRepository implements OrganizationConf
                        inserted.lock_version
                 WHERE organization_id = ?
                   AND is_active = 1
+                  AND is_primary = 1
                   AND lock_version = ?;
                 """;
         try {

@@ -7,8 +7,14 @@ import {
   IconSettings,
   IconBriefcase,
   IconCalendar,
+  IconCalendarOff,
+  IconCirclePlus,
+  IconClock,
+  IconAttendance,
+  IconRefresh,
   IconLogout,
-  IconClose
+  IconClose,
+  IconFile
 } from '../common/Icons';
 import './AppSidebar.css';
 
@@ -54,26 +60,47 @@ export function AppSidebar({ isOpen = false, onClose }: AppSidebarProps) {
   if (role === 'ADMINISTRADOR') {
     navItems.push(
       { to: '/app/inicio', label: 'Inicio', icon: <IconHome size={18} /> },
-      { to: '/app/configuracion', label: 'Configuración', icon: <IconSettings size={18} /> },
+      { to: '/app/planificacion', label: 'Planificación', icon: <IconClock size={18} /> },
+      { to: '/app/asistencia', label: 'Asistencia', icon: <IconAttendance size={18} /> },
+      { to: '/app/turnos-abiertos', label: 'Turnos abiertos', icon: <IconCirclePlus size={18} /> },
+      { to: '/app/ausencias', label: 'Ausencias', icon: <IconFile size={18} /> },
+      { to: '/app/intercambios', label: 'Intercambios', icon: <IconRefresh size={18} /> },
+      { to: '/app/indisponibilidades', label: 'Indisponibilidades', icon: <IconCalendarOff size={18} /> },
       { to: '/app/puestos', label: 'Puestos', icon: <IconBriefcase size={18} /> },
       { to: '/app/equipo', label: 'Equipo', icon: <IconUsers size={18} /> },
-      { to: '/app/indisponibilidades', label: 'Indisponibilidades', icon: <IconCalendar size={18} /> }
+      { to: '/app/configuracion', label: 'Configuración', icon: <IconSettings size={18} /> }
     );
   } else if (role === 'SUPERVISOR') {
     navItems.push(
       { to: '/app/inicio', label: 'Inicio', icon: <IconHome size={18} /> },
+      { to: '/app/planificacion', label: 'Planificación', icon: <IconClock size={18} /> },
+      { to: '/app/asistencia', label: 'Asistencia', icon: <IconAttendance size={18} /> },
+      { to: '/app/turnos-abiertos', label: 'Turnos abiertos', icon: <IconCirclePlus size={18} /> },
+      { to: '/app/ausencias', label: 'Ausencias', icon: <IconFile size={18} /> },
+      { to: '/app/intercambios', label: 'Intercambios', icon: <IconRefresh size={18} /> },
+      { to: '/app/indisponibilidades', label: 'Indisponibilidades', icon: <IconCalendarOff size={18} /> },
       { to: '/app/puestos', label: 'Puestos', icon: <IconBriefcase size={18} />, tag: 'Consulta' },
-      { to: '/app/equipo', label: 'Equipo', icon: <IconUsers size={18} />, tag: 'Consulta' },
-      { to: '/app/indisponibilidades', label: 'Indisponibilidades', icon: <IconCalendar size={18} /> }
+      { to: '/app/equipo', label: 'Equipo', icon: <IconUsers size={18} />, tag: 'Consulta' }
     );
   } else if (role === 'COLABORADOR') {
+    navItems.push(
+      { to: '/app/mi-horario', label: 'Mi horario', icon: <IconCalendar size={18} /> },
+      { to: '/app/asistencia', label: 'Mi asistencia', icon: <IconAttendance size={18} /> },
+      { to: '/app/turnos-abiertos', label: 'Turnos abiertos', icon: <IconCirclePlus size={18} /> },
+      { to: '/app/ausencias', label: 'Mis ausencias', icon: <IconFile size={18} /> }
+    );
+  }
+
+  // Si un Administrador o Supervisor está vinculado a un perfil de colaborador, añadir "Mi horario"
+  if (role !== 'COLABORADOR' && session.user.employeeId) {
     navItems.push(
       { to: '/app/mi-horario', label: 'Mi horario', icon: <IconCalendar size={18} /> }
     );
   }
 
   const isItemActive = (path: string): boolean => {
-    return currentPath === path || currentPath.startsWith(path + '/');
+    const cleanCurrent = currentPath.split('?')[0].split('#')[0];
+    return cleanCurrent === path || cleanCurrent.startsWith(path + '/');
   };
 
   return (

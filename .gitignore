@@ -45,5 +45,6 @@ coverage/
 .docker/
 docker-data/
 
-# Archivos de respaldo locales
+# Archivos de respaldo y temporales de pruebas
 *.bak
+frontend/tests/.tmp_*

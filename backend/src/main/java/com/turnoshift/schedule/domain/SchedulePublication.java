@@ -45,7 +45,7 @@ public record SchedulePublication(
         } else {
             if (previousPublicationId == null || origin == PublicationOrigin.INICIAL) {
                 throw new ScheduleDomainException(
-                        "Publicaciones mayores a 1 deben tener previousPublicationId no nulo y origin REVISION o INTERCAMBIO"
+                        "Publicaciones mayores a 1 deben tener previousPublicationId no nulo y origin REVISION, INTERCAMBIO o TURNO_ABIERTO"
                 );
             }
         }

@@ -35,8 +35,13 @@ public class TransactionalInitialPasswordSetupApplier {
 
     @Transactional(propagation = Propagation.REQUIRED)
     public PasswordSetupResult apply(String rawToken, String passwordHash, Instant now) {
+        return apply(rawToken, passwordHash, now, ResetTokenPurpose.INITIAL_SETUP);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRED)
+    public PasswordSetupResult apply(String rawToken, String passwordHash, Instant now, ResetTokenPurpose purpose) {
         // 1. Consumir el token atómicamente
-        TokenConsumptionResult consumptionResult = consumeResetToken.consume(rawToken);
+        TokenConsumptionResult consumptionResult = consumeResetToken.consume(rawToken, purpose);
         if (consumptionResult instanceof TokenConsumptionResult.Failure) {
             return new PasswordSetupResult.InvalidToken();
         }
@@ -44,12 +49,14 @@ public class TransactionalInitialPasswordSetupApplier {
         TokenConsumptionResult.Success success = (TokenConsumptionResult.Success) consumptionResult;
 
         // 2. Persistir password_hash e incrementar auth_version bajo condiciones atómicas
-        boolean updated = appUserPasswordRepository.setInitialPassword(
+        boolean updated = purpose == ResetTokenPurpose.INITIAL_SETUP
+                ? appUserPasswordRepository.setInitialPassword(
                 success.organizationId(),
                 success.userId(),
                 passwordHash,
                 now
-        );
+        ) : appUserPasswordRepository.resetPassword(
+                success.organizationId(), success.userId(), passwordHash, now);
 
         if (!updated) {
             // Forzar rollback para que el token consumido previamente no quede marcado como consumido
@@ -60,9 +67,12 @@ public class TransactionalInitialPasswordSetupApplier {
         tokenRepository.revokeUnconsumedTokens(
                 success.organizationId(),
                 success.userId(),
-                ResetTokenPurpose.INITIAL_SETUP,
+                purpose,
                 now
         );
+        if (purpose == ResetTokenPurpose.PASSWORD_RESET) {
+            tokenRepository.revokeUnconsumedTokens(success.organizationId(), success.userId(), ResetTokenPurpose.INITIAL_SETUP, now);
+        }
 
         return new PasswordSetupResult.Success();
     }

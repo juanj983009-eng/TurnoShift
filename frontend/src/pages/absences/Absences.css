@@ -1,0 +1,1005 @@
+/* ==========================================================================
+   TurnoShift — Absence Requests (Solicitudes de Ausencia) Styles
+   Diseño coherente con Puestos, Equipo y Turnos Abiertos.
+   Identidad índigo/lila, modales centrados, filtros balanceados y alertas.
+   ========================================================================== */
+
+.absences-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+  animation: absences-enter 200ms ease-out both;
+}
+
+.absences-page .vacation-widget__not-configured { background: #f7f6ff; border-color: #e2defb; }
+.absences-page .vacation-widget__badge--warning { background: #eeedff; border-color: #d6d1ff; color: #5145b5; }
+.absences-page .vacation-widget__not-configured-desc { color: #59617a; }
+
+@keyframes absences-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── Encabezado Institucional ────────────────────────────────────────────── */
+
+.absences__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.absences__header-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+.absences__eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.absences__title {
+  font-family: var(--font-brand);
+  font-size: clamp(24px, 2.2vw, 30px);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  margin: 0;
+}
+
+.absences__subtitle {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+  margin: 0;
+}
+
+.absences__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+/* Botones Principales y Secundarios del Módulo */
+.absences-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--ease-fast);
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.absences-btn--primary {
+  background-color: var(--accent);
+  color: var(--white);
+  border: 1px solid transparent;
+  box-shadow: 0 3px 8px rgba(93, 95, 239, 0.2);
+}
+
+.absences-btn--primary:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+  box-shadow: 0 4px 12px rgba(93, 95, 239, 0.28);
+}
+
+.absences-btn--secondary {
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--ink);
+  box-shadow: var(--shadow-xs);
+}
+
+.absences-btn--secondary:hover:not(:disabled) {
+  background-color: var(--surface-hover, #fafafc);
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+.absences-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.absences-btn:focus-visible {
+  outline: 2px solid var(--violet-600);
+  outline-offset: 2px;
+}
+
+.absences-btn__spinner--active {
+  animation: absences-spin 1s linear infinite;
+}
+
+@keyframes absences-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Feedback Banner ─────────────────────────────────────────────────────── */
+
+.absences-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: var(--shadow-xs);
+}
+
+.absences-feedback--success {
+  background: var(--color-success-bg, #ecfdf5);
+  border: 1px solid var(--color-success-border, #a7f3d0);
+  color: var(--color-success-text, #065f46);
+}
+
+.absences-feedback--error {
+  background: var(--color-danger-bg, #fff1f2);
+  border: 1px solid var(--color-danger-border, #fecdd3);
+  color: var(--color-danger-text, #9f1239);
+}
+
+/* ── Barra de Herramientas: Filtros y Buscador ──────────────────────────── */
+
+.absences-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.absences__filters-bar,
+.absences-toolbar__filters {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.absences__filter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  transition: all var(--ease-fast);
+  box-shadow: var(--shadow-xs);
+  user-select: none;
+  white-space: nowrap;
+}
+
+.absences__filter-btn:hover:not(.absences__filter-btn--active) {
+  color: var(--ink);
+  background: var(--surface-hover, #fafafc);
+  border-color: var(--border-strong);
+}
+
+.absences__filter-btn--active {
+  background: #ededfc;
+  color: #4338ca;
+  border-color: #a5b4fc;
+  box-shadow: var(--shadow-xs);
+  font-weight: 700;
+}
+
+.absences__filter-btn:focus-visible {
+  outline: 2px solid var(--violet-600);
+  outline-offset: 2px;
+}
+
+/* Contadores redondeados con semántica independiente del color */
+.absences__filter-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  transition: all var(--ease-fast);
+}
+
+.absences__filter-count--all {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--ink-secondary);
+}
+
+.absences__filter-count--pending {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.absences__filter-count--approved {
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
+.absences__filter-count--rejected {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+
+.absences__filter-count--cancelled {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.absences__filter-btn--active .absences__filter-count--all {
+  background: var(--violet-600);
+  color: #ffffff;
+}
+
+.absences__filter-btn--active .absences__filter-count--pending {
+  background: #d97706;
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.absences__filter-btn--active .absences__filter-count--approved {
+  background: #059669;
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.absences__filter-btn--active .absences__filter-count--rejected {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.absences__filter-btn--active .absences__filter-count--cancelled {
+  background: #475569;
+  color: #ffffff;
+  border-color: transparent;
+}
+
+/* ── Buscador: Sin doble borde ni efecto de doble línea ─────────────────── */
+
+.absences-toolbar__search,
+.absences-search-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: min(240px, 100%);
+  max-width: 320px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin-left: auto;
+  box-sizing: border-box;
+}
+
+.absences-search-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--muted-light, #94a3b8);
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.absences__search-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 32px 0 36px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  color: var(--ink);
+  background-color: var(--surface);
+  transition: border-color var(--ease-fast), box-shadow var(--ease-fast);
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.absences__search-input:focus {
+  outline: none;
+  border-color: var(--violet-600);
+  box-shadow: 0 0 0 3px rgba(93, 95, 239, 0.15);
+}
+
+.absences-search-clear {
+  position: absolute;
+  right: 8px;
+  background: none;
+  border: none;
+  color: var(--muted-light, #94a3b8);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  transition: color var(--ease-fast);
+}
+
+.absences-search-clear:hover {
+  color: var(--ink);
+}
+
+/* ── Tarjetas y Cuadrícula de Ausencias ─────────────────────────────────── */
+
+.absences-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: var(--space-4);
+}
+
+.absence-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  gap: 12px;
+  box-shadow: var(--shadow-xs);
+  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+}
+
+.absence-card:hover {
+  border-color: #c9caff;
+  box-shadow: 0 6px 18px rgba(93, 95, 239, 0.08);
+}
+
+.absence-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 12px;
+}
+
+.absence-card__user-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.absence-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.absence-card__user-name {
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.absence-card__user-code {
+  display: inline-flex;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  background-color: var(--surface-secondary, #f1f5f9);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+}
+
+.absence-card__reason-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 600;
+  background: #ededfc;
+  color: #4f46b5;
+  border: 1px solid #dedffa;
+  width: fit-content;
+}
+
+/* Badges de Estado con Indicador Integrado */
+.absence-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.absence-badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.badge-warning,
+.absence-badge--pending {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.badge-success,
+.absence-badge--approved {
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
+.badge-error,
+.absence-badge--rejected {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+
+.badge-neutral,
+.absence-badge--cancelled {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+/* Contenedor de Fechas y Período */
+.absence-card__dates {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 14px;
+  background: #f5f3ff;
+  border-radius: var(--radius-md);
+  border: 1px solid #e4e0ff;
+}
+
+.absence-card__date-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.absence-card__date-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.absence-card__date-icon {
+  color: var(--accent);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.absence-card__breakdown-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11px;
+}
+
+.absence-card__breakdown-label {
+  color: var(--ink-secondary, #475569);
+  font-weight: 500;
+}
+
+.absence-card__breakdown-pill {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.absence-card__explanation {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.absence-card__explanation-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.absence-card__explanation-text {
+  margin: 0;
+  font-size: 13px;
+  font-style: normal;
+  line-height: 1.5;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.absence-card__review-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: #fafaf9;
+  border: 1px dashed var(--border-subtle);
+  color: var(--muted);
+}
+
+.absence-card__review-comment {
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.absence-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.absence-card__time-info {
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.absence-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Botones de acción en tarjetas */
+.absence-card-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  box-sizing: border-box;
+  cursor: pointer;
+  transition: all var(--ease-fast);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.absence-card-btn:focus-visible {
+  outline: 2px solid var(--violet-600);
+  outline-offset: 2px;
+}
+
+.absence-card-btn--primary {
+  background-color: var(--accent);
+  color: #ffffff;
+  border: 1px solid transparent;
+}
+
+.absence-card-btn--primary:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+}
+
+.absence-card-btn--reject {
+  background-color: #ffffff;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+}
+
+.absence-card-btn--reject:hover:not(:disabled) {
+  background-color: #fff1f2;
+  border-color: #f87171;
+}
+
+.absence-card-btn--cancel {
+  background-color: #ffffff;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+.absence-card-btn--cancel:hover:not(:disabled) {
+  background-color: #fef2f2;
+  border-color: #f87171;
+}
+
+/* ── Alerta de Conflicto de Turnos Publicados ────────────────────────────── */
+
+.absence-conflict-alert {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 14px 16px;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  border-radius: var(--radius-md);
+  color: #881337;
+}
+
+.absence-conflict-alert__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 13px;
+  color: #9f1239;
+}
+
+.absence-conflict-alert__text {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #4c0519;
+  margin: 0;
+}
+
+/* ── Estado Vacío (Empty State) Pulido y Equilibrado ─────────────────────── */
+
+.absences-empty {
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  box-shadow: var(--shadow-xs);
+}
+
+.absences-empty__icon {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-md);
+  background-color: var(--violet-100);
+  color: var(--violet-600);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--space-1);
+}
+
+.absences-empty__title {
+  font-family: var(--font-brand);
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+}
+
+.absences-empty__desc {
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  color: var(--muted);
+  max-width: 480px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.absences-empty__action {
+  margin-top: var(--space-2);
+}
+
+/* Soporte para selector legacy en pruebas */
+.absences-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  text-align: center;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  gap: var(--space-3);
+  box-shadow: var(--shadow-xs);
+}
+
+.absences-empty-state__icon {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-md);
+  background-color: var(--violet-100);
+  color: var(--violet-600);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--space-1);
+}
+
+.absences-empty-state__title {
+  font-family: var(--font-brand);
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+}
+
+.absences-empty-state__desc {
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  color: var(--muted);
+  max-width: 480px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* ── Modales de Solicitudes de Ausencia ─────────────────────────────────── */
+
+.modal-card.catalog-dialog--md {
+  width: min(520px, calc(100vw - 32px));
+  max-width: 520px;
+}
+
+.modal-card.catalog-dialog--sm {
+  width: min(460px, calc(100vw - 32px));
+  max-width: 460px;
+}
+
+.catalog-dialog .modal-close-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--ease-fast);
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.catalog-dialog .modal-close-btn:hover:not(:disabled) {
+  background-color: var(--stone-100);
+  color: var(--ink);
+}
+
+.catalog-dialog .modal-close-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.catalog-dialog .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.catalog-dialog .form-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.catalog-dialog .form-input,
+.catalog-dialog .form-select,
+.catalog-dialog .form-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--ink);
+  background: #ffffff;
+  transition: border-color var(--ease-fast), box-shadow var(--ease-fast);
+}
+
+.catalog-dialog .form-input:focus,
+.catalog-dialog .form-select:focus,
+.catalog-dialog .form-textarea:focus {
+  outline: none;
+  border-color: var(--violet-600);
+  box-shadow: 0 0 0 3px rgba(93, 95, 239, 0.15);
+}
+
+.catalog-dialog .form-required {
+  color: #dc2626;
+}
+
+.catalog-dialog .catalog-dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.catalog-dialog .catalog-dialog__header-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.catalog-dialog .catalog-dialog__header-title h2 {
+  font-family: var(--font-brand);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+  letter-spacing: -0.025em;
+}
+
+.catalog-dialog .catalog-dialog__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background-color: var(--violet-100);
+  color: var(--violet-600);
+  flex-shrink: 0;
+}
+
+.catalog-dialog .catalog-dialog__close-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--ease-fast);
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.catalog-dialog .catalog-dialog__close-btn:hover:not(:disabled) {
+  background-color: var(--stone-100);
+  color: var(--ink);
+}
+
+.catalog-dialog .catalog-dialog__form {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  max-height: calc(100dvh - 160px);
+  overscroll-behavior: contain;
+}
+
+.catalog-dialog .catalog-dialog__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 10px;
+  margin-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+/* ── Adaptaciones Responsivas ────────────────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .absences__header {
+    gap: 12px;
+  }
+
+  .absences__header-art {
+    width: 68px;
+    height: 68px;
+  }
+
+  .absences-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .absences-toolbar__search,
+  .absences-search-wrapper {
+    max-width: 100%;
+    margin-left: 0;
+  }
+
+  .absences-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .absences-page { gap: 16px; }
+  .absences__header-actions { gap: 8px; }
+  .absences-toolbar { gap: 8px; }
+  .absences-toolbar__search, .absences-search-wrapper { width: 100%; }
+
+  .absence-card__footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .absence-card__actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .absence-card-btn {
+    flex: 1;
+  }
+}

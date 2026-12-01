@@ -23,6 +23,8 @@
 .positions-row-icon { display: grid; place-items: center; width: 34px; height: 36px; border-radius: 9px; color: var(--accent); background: #f1f1fe; flex-shrink: 0; }
 .positions-workspace .positions-status-badge { font-size: 10px; white-space: nowrap; border-radius: 10px; padding: 5px 8px; }
 .positions-workspace .positions-status-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.positions-workspace .positions-status-badge--active { color: #246e58; background: #e9f7f1; border-color: #b8e2d3; }
+.positions-workspace .positions-status-badge--inactive { color: #a73535; background: #fff1f1; border-color: #fecaca; }
 .positions-workspace .positions-actions-cell { display: table-cell; text-align: right; white-space: nowrap; }
 .positions-workspace .positions-btn-edit { background: #f1f1fe; color: #4f46b5; border-color: transparent; margin-right: 6px; border-radius: 8px; padding: 6px 9px; }
 .positions-workspace .positions-btn-toggle { padding: 6px 9px; border-radius: 8px; }

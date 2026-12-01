@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, type FormEvent } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useRouter } from '../../components/routing/Router';
 import { ApiProblemError } from '../../types/api';
+import { authApi } from '../../api/authApi';
 import './LoginPage.css';
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -179,6 +180,11 @@ export default function LoginPage() {
   const [generalError, setGeneralError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(false);
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
+  const [recoveryLoading, setRecoveryLoading] = useState(false);
+  const [recoveryMessage, setRecoveryMessage] = useState<string | null>(null);
+  const [recoveryLink, setRecoveryLink] = useState<string | null>(null);
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
 
   const orgCodeRef = useRef<HTMLInputElement>(null);
 
@@ -268,6 +274,33 @@ export default function LoginPage() {
       }
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleRecoverySubmit(e: FormEvent) {
+    e.preventDefault();
+    if (recoveryLoading) return;
+    setRecoveryLoading(true);
+    setRecoveryError(null);
+    setRecoveryMessage(null);
+    setRecoveryLink(null);
+    try {
+      const result = await authApi.requestPasswordReset({
+        organizationCode: orgCode,
+        email
+      });
+      setRecoveryMessage(result.message);
+      setRecoveryLink(result.resetLink || null);
+    } catch (err) {
+      if (err instanceof ApiProblemError && (err.status === 429 || err.code === 'RATE_LIMITED')) {
+        setRecoveryError('Demasiadas solicitudes. Espera un momento e inténtalo otra vez.');
+      } else if (err instanceof ApiProblemError && err.status === 400) {
+        setRecoveryError('Revisa el código de organización y el correo.');
+      } else {
+        setRecoveryError('No se pudo procesar la solicitud. Inténtalo nuevamente.');
+      }
+    } finally {
+      setRecoveryLoading(false);
     }
   }
 
@@ -420,7 +453,39 @@ export default function LoginPage() {
               'Ingresar a TurnoShift'
             )}
           </button>
+          <button
+            type="button"
+            className="login-recovery-trigger"
+            onClick={() => {
+              setRecoveryOpen((open) => !open);
+              setRecoveryMessage(null);
+              setRecoveryError(null);
+              setRecoveryLink(null);
+            }}
+          >
+            ¿Olvidaste tu contraseña?
+          </button>
         </form>
+
+        {recoveryOpen && (
+          <form className="login-recovery" onSubmit={handleRecoverySubmit}>
+            <div className="login-recovery__heading">Recuperar acceso</div>
+            <p>Ingresa el código de organización y el correo asociado a tu cuenta.</p>
+            {recoveryError && <div className="login-error" role="alert">{recoveryError}</div>}
+            {recoveryMessage ? (
+              <div className="login-recovery__result" role="status">
+                {recoveryMessage}
+                {recoveryLink && (
+                  <a href={recoveryLink} className="login-recovery__link">Abrir enlace de recuperación</a>
+                )}
+              </div>
+            ) : (
+              <button className="login-recovery__submit" type="submit" disabled={recoveryLoading || !orgCode.trim() || !email.trim()}>
+                {recoveryLoading ? 'Preparando enlace…' : 'Continuar'}
+              </button>
+            )}
+          </form>
+        )}
       </div>
 
       {/* ── Pie de Página Sobrio y Honesto ─────────────────────── */}
@@ -430,3 +495,4 @@ export default function LoginPage() {
     </div>
   );
 }
+

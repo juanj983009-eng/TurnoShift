@@ -23,10 +23,12 @@ public class InMemoryPasswordResetRateLimiter implements PasswordResetRateLimite
 
     public static final int DEFAULT_INSPECT_MAX_ATTEMPTS = 10;
     public static final int DEFAULT_COMPLETE_MAX_ATTEMPTS = 5;
+    public static final int DEFAULT_REQUEST_MAX_ATTEMPTS = 5;
     public static final Duration DEFAULT_WINDOW_DURATION = Duration.ofSeconds(60);
 
     private final int inspectMaxAttempts;
     private final int completeMaxAttempts;
+    private final int requestMaxAttempts;
     private final Duration windowDuration;
     private final Clock clock;
     private final ConcurrentMap<String, IpAttemptTracker> attempts = new ConcurrentHashMap<>();
@@ -48,6 +50,7 @@ public class InMemoryPasswordResetRateLimiter implements PasswordResetRateLimite
         }
         this.inspectMaxAttempts = inspectMaxAttempts;
         this.completeMaxAttempts = completeMaxAttempts;
+        this.requestMaxAttempts = DEFAULT_REQUEST_MAX_ATTEMPTS;
         this.windowDuration = Objects.requireNonNull(windowDuration, "windowDuration no puede ser nulo");
         this.clock = Objects.requireNonNull(clock, "clock no puede ser nulo");
     }
@@ -62,6 +65,12 @@ public class InMemoryPasswordResetRateLimiter implements PasswordResetRateLimite
     public RateLimitResult tryAcquireComplete(String ipAddress) {
         validateIp(ipAddress);
         return tryAcquireKey("COMPLETE:" + ipAddress, completeMaxAttempts);
+    }
+
+    @Override
+    public RateLimitResult tryAcquireRequest(String ipAddress) {
+        validateIp(ipAddress);
+        return tryAcquireKey("REQUEST:" + ipAddress, requestMaxAttempts);
     }
 
     @Override

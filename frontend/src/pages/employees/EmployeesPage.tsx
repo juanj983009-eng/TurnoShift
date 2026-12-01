@@ -3,7 +3,7 @@
  * Directorio de colaboradores, filtros y mutaciones seguras con control de concurrencia e idempotencia.
  */
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { Fragment, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { employeeApi } from '../../api/employeeApi';
 import { positionApi } from '../../api/positionApi';
@@ -19,7 +19,14 @@ import type { PositionResponse } from '../../types/position';
 import type { ActiveSiteView } from '../../types/organization';
 import { EmployeeModal, type EmployeeModalFormData } from './EmployeeModal';
 import { EmployeeStatusModal } from './EmployeeStatusModal';
-import teamArt from '../../assets/illustrations/team-workspace.png';
+import { EmployeeImportModal } from './EmployeeImportModal';
+import { EmployeeUserAccountModal } from './EmployeeUserAccountModal';
+import { EmployeeCertificationsModal } from './EmployeeCertificationsModal';
+import { EmployeeVacationModal } from './EmployeeVacationModal';
+import { EmployeeRotationModal } from './EmployeeRotationModal';
+import { ComplianceImpactModal } from '../../components/common/ComplianceImpactModal';
+import type { ComplianceImpact } from '../../types/certification';
+import teamArt from '../../assets/illustrations/headers-3d/team.png';
 import {
   IconUsers,
   IconSearch,
@@ -30,7 +37,10 @@ import {
   IconEdit,
   IconCheck,
   IconCalendar,
-  IconArrowRight
+  IconArrowRight,
+  IconUpload,
+  IconLock,
+  IconAward
 } from '../../components/common/Icons';
 import { Link } from '../../components/routing/Router';
 import './EmployeesPage.css';
@@ -59,6 +69,7 @@ export default function EmployeesPage() {
   const [statusFilter, setStatusFilter] = useState<EmployeeStatusFilter>('all');
   const [positionFilter, setPositionFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [expandedEmployeeId, setExpandedEmployeeId] = useState<string | null>(null);
 
   // ── Estado de Carga y Error ─────────────────────────────────────────────
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -96,6 +107,41 @@ export default function EmployeesPage() {
   const [statusTargetEmployee, setStatusTargetEmployee] = useState<EmployeeResponse | null>(null);
   const [isSubmittingStatus, setIsSubmittingStatus] = useState<boolean>(false);
   const [statusServerError, setStatusServerError] = useState<string | null>(null);
+
+  // Modal de importación Excel (Fase 5)
+  const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
+
+  // Modal de cuenta de acceso (HU-01 / HU-07)
+  const [isAccountModalOpen, setIsAccountModalOpen] = useState<boolean>(false);
+  const [accountTargetEmployee, setAccountTargetEmployee] = useState<EmployeeResponse | null>(null);
+
+  // Modal de acreditaciones y habilitaciones (Bloque 2)
+  const [isCertModalOpen, setIsCertModalOpen] = useState<boolean>(false);
+  const [certTargetEmployee, setCertTargetEmployee] = useState<EmployeeResponse | null>(null);
+  const [complianceImpactForModal, setComplianceImpactForModal] = useState<ComplianceImpact | null>(null);
+
+  const handleOpenCertModal = (emp: EmployeeResponse) => {
+    setCertTargetEmployee(emp);
+    setIsCertModalOpen(true);
+  };
+
+  // Modal de saldo de vacaciones e historial (Bloque 4)
+  const [isVacationModalOpen, setIsVacationModalOpen] = useState<boolean>(false);
+  const [vacationTargetEmployee, setVacationTargetEmployee] = useState<EmployeeResponse | null>(null);
+
+  const handleOpenVacationModal = (emp: EmployeeResponse) => {
+    setVacationTargetEmployee(emp);
+    setIsVacationModalOpen(true);
+  };
+
+  // Modal de ciclos rotativos (Bloque 6)
+  const [isRotationModalOpen, setIsRotationModalOpen] = useState<boolean>(false);
+  const [rotationTargetEmployee, setRotationTargetEmployee] = useState<EmployeeResponse | null>(null);
+
+  const handleOpenRotationModal = (emp: EmployeeResponse) => {
+    setRotationTargetEmployee(emp);
+    setIsRotationModalOpen(true);
+  };
 
   // ── Referencia de Intención de Idempotencia (conservada ante error de red) ──
   const pendingIntentRef = useRef<PendingEmployeeIntent | null>(null);
@@ -213,6 +259,23 @@ export default function EmployeesPage() {
     setStatusTargetEmployee(emp);
     setStatusServerError(null);
     setIsStatusModalOpen(true);
+  };
+
+  const handleOpenImportModal = () => {
+    if (!isAdmin) return;
+    setIsImportModalOpen(true);
+  };
+
+  const handleOpenAccountModal = (emp: EmployeeResponse) => {
+    if (!isAdmin) return;
+    setAccountTargetEmployee(emp);
+    setIsAccountModalOpen(true);
+  };
+
+  const handleImportSuccess = async (importedCount: number) => {
+    setConflictMessage(null);
+    await loadData();
+    setSuccessMessage(`Se importaron exitosamente ${importedCount} colaborador(es) en la organización.`);
   };
 
   // ── Envío de Alta o Edición ─────────────────────────────────────────────
@@ -508,14 +571,24 @@ export default function EmployeesPage() {
             <span>Indisponibilidades</span>
           </Link>
           {isAdmin && (
-            <button
-              type="button"
-              className="employees-btn-primary"
-              onClick={handleOpenCreateModal}
-            >
-              <IconPlus size={16} />
-              <span>Nuevo colaborador</span>
-            </button>
+            <>
+              <button
+                type="button"
+                className="employees-btn-secondary"
+                onClick={handleOpenImportModal}
+              >
+                <IconUpload size={16} />
+                <span>Importar desde Excel</span>
+              </button>
+              <button
+                type="button"
+                className="employees-btn-primary"
+                onClick={handleOpenCreateModal}
+              >
+                <IconPlus size={16} />
+                <span>Nuevo colaborador</span>
+              </button>
+            </>
           )}
         </div>
       </header>
@@ -561,12 +634,35 @@ export default function EmployeesPage() {
       <div className="employees-workspace__columns">
       <section className="employees-directory" aria-label="Directorio del equipo">
       <div className="employees-toolbar">
+        {/* Búsqueda en Memoria */}
+        <div className="employees-toolbar__search">
+          <IconSearch size={16} className="employees-search-icon" aria-hidden="true" />
+          <input
+            type="text"
+            className="employees-search-input"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Buscar por código o nombre..."
+            aria-label="Buscar colaboradores por código o nombre"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              className="employees-search-clear"
+              onClick={() => setSearchQuery('')}
+              aria-label="Limpiar búsqueda"
+            >
+              ×
+            </button>
+          )}
+        </div>
         <div className="employees-toolbar__controls">
           {/* Filtro por Estado */}
           <div className="employees-toolbar__filters" role="group" aria-label="Filtro de estado de colaboradores">
             <button
               type="button"
               className={`employees-filter-btn ${statusFilter === 'all' ? 'employees-filter-btn--active' : ''}`}
+              aria-pressed={statusFilter === 'all'}
               onClick={() => setStatusFilter('all')}
             >
               Todos
@@ -574,6 +670,7 @@ export default function EmployeesPage() {
             <button
               type="button"
               className={`employees-filter-btn ${statusFilter === 'active' ? 'employees-filter-btn--active' : ''}`}
+              aria-pressed={statusFilter === 'active'}
               onClick={() => setStatusFilter('active')}
             >
               Activos
@@ -581,6 +678,7 @@ export default function EmployeesPage() {
             <button
               type="button"
               className={`employees-filter-btn ${statusFilter === 'inactive' ? 'employees-filter-btn--active' : ''}`}
+              aria-pressed={statusFilter === 'inactive'}
               onClick={() => setStatusFilter('inactive')}
             >
               Inactivos
@@ -605,28 +703,6 @@ export default function EmployeesPage() {
           </div>
         </div>
 
-        {/* Búsqueda en Memoria */}
-        <div className="employees-toolbar__search">
-          <IconSearch size={16} className="employees-search-icon" aria-hidden="true" />
-          <input
-            type="text"
-            className="employees-search-input"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar por código o nombre..."
-            aria-label="Buscar colaboradores por código o nombre"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              className="employees-search-clear"
-              onClick={() => setSearchQuery('')}
-              aria-label="Limpiar búsqueda"
-            >
-              ×
-            </button>
-          )}
-        </div>
       </div>
 
       {/* ── Estado de Carga ──────────────────────────────────────────────── */}
@@ -715,77 +791,106 @@ export default function EmployeesPage() {
                 <table className="employees-table" aria-label="Directorio de colaboradores">
                   <thead>
                     <tr>
-                      <th scope="col" style={{ width: isAdmin ? '32%' : '35%' }}>Colaborador</th>
-                      <th scope="col" style={{ width: '25%' }}>Puesto</th>
-                      <th scope="col" style={{ width: '23%' }}>Sede</th>
-                      <th scope="col" style={{ width: isAdmin ? '10%' : '17%' }}>Estado</th>
-                      {isAdmin && (
-                        <th scope="col" style={{ width: '10%', textAlign: 'right' }}>
-                          Acciones
-                        </th>
-                      )}
+                      <th scope="col">Colaborador</th>
+                      <th scope="col">Puesto</th>
+                      <th scope="col">Sede</th>
+                      <th scope="col">Estado</th>
+                      <th scope="col">
+                        Acciones
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredEmployees.map((emp) => (
-                      <tr key={emp.id}>
-                        <td className="employees-collab-cell">
-                          <div className="employees-collab-info">
-                            <div className="employees-avatar" aria-hidden="true">
-                              {getInitials(emp.displayName)}
+                      <Fragment key={emp.id}>
+                        <tr>
+                          <td className="employees-collab-cell">
+                            <div className="employees-collab-info">
+                              <div className="employees-avatar" aria-hidden="true">
+                                {getInitials(emp.displayName)}
+                              </div>
+                              <div className="employees-collab-text">
+                                <span className="employees-display-name">{emp.displayName}</span>
+                                <span className="employees-code-badge">{emp.code}</span>
+                                <span className="employees-mobile-meta">
+                                  {resolvePositionName(emp.positionId)} · {resolveSiteName(emp.siteId)}
+                                </span>
+                              </div>
                             </div>
-                            <div className="employees-collab-text">
-                              <span className="employees-display-name">{emp.displayName}</span>
-                              <span className="employees-code-badge">{emp.code}</span>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="employees-position-cell">
-                          {resolvePositionName(emp.positionId)}
-                        </td>
-                        <td className="employees-site-cell">
-                          <span className="employees-site-name">
-                            <IconBuilding size={14} className="employees-site-icon" aria-hidden="true" />
-                            <span>{resolveSiteName(emp.siteId)}</span>
-                          </span>
-                        </td>
-                        <td>
-                          <span
-                            className={`employees-status-badge ${
-                              emp.active
-                                ? 'employees-status-badge--active'
-                                : 'employees-status-badge--inactive'
-                            }`}
-                          >
-                            {emp.active ? 'Activo' : 'Inactivo'}
-                          </span>
-                        </td>
-                        {isAdmin && (
+                          </td>
+                          <td className="employees-position-cell">
+                            {resolvePositionName(emp.positionId)}
+                          </td>
+                          <td className="employees-site-cell">
+                            <span className="employees-site-name">
+                              <IconBuilding size={14} className="employees-site-icon" aria-hidden="true" />
+                              <span>{resolveSiteName(emp.siteId)}</span>
+                            </span>
+                          </td>
+                          <td>
+                            <span
+                              className={`employees-status-badge ${
+                                emp.active
+                                  ? 'employees-status-badge--active'
+                                  : 'employees-status-badge--inactive'
+                              }`}
+                            >
+                              {emp.active ? 'Activo' : 'Inactivo'}
+                            </span>
+                          </td>
                           <td className="employees-actions-cell">
                             <button
                               type="button"
-                              className="employees-btn-edit"
-                              onClick={() => handleOpenEditModal(emp)}
-                              aria-label={`Editar colaborador ${emp.code}`}
+                              className="employees-row-trigger"
+                              aria-label={`Acciones de ${emp.displayName}`}
+                              aria-expanded={expandedEmployeeId === emp.id}
+                              aria-controls={expandedEmployeeId === emp.id ? `employee-actions-${emp.id}` : undefined}
+                              onClick={() => setExpandedEmployeeId(expandedEmployeeId === emp.id ? null : emp.id)}
                             >
-                              <IconEdit size={14} />
-                              <span>Editar</span>
-                            </button>
-                            <button
-                              type="button"
-                              className={`employees-btn-toggle ${
-                                emp.active
-                                  ? 'employees-btn-toggle--deactivate'
-                                  : 'employees-btn-toggle--activate'
-                              }`}
-                              onClick={() => handleOpenStatusModal(emp)}
-                              aria-label={`${emp.active ? 'Desactivar' : 'Activar'} colaborador ${emp.code}`}
-                            >
-                              <span>{emp.active ? 'Desactivar' : 'Activar'}</span>
+                              <span>Acciones</span>
+                              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
                             </button>
                           </td>
+                        </tr>
+                        {expandedEmployeeId === emp.id && (
+                          <tr className="employees-row-details" id={`employee-actions-${emp.id}`}>
+                            <td colSpan={5}>
+                              <div className="employees-row-actions" role="group" aria-label={`Gestionar a ${emp.displayName}`}>
+                                {isAdmin && (
+                                  <button type="button" className="employees-btn-edit" onClick={() => handleOpenEditModal(emp)}>
+                                    <IconEdit size={15} /> Editar datos
+                                  </button>
+                                )}
+                                <button type="button" className="employees-btn-access" onClick={() => handleOpenCertModal(emp)}>
+                                  <IconAward size={15} /> Acreditaciones
+                                </button>
+                                <button type="button" className="employees-btn-access" onClick={() => handleOpenVacationModal(emp)}>
+                                  <IconCalendar size={15} /> Vacaciones
+                                </button>
+                                <button type="button" className="employees-btn-access" onClick={() => handleOpenRotationModal(emp)}>
+                                  <IconRefresh size={15} /> Rotaciones
+                                </button>
+                                {isAdmin && (
+                                  <>
+                                    <button type="button" className="employees-btn-access" onClick={() => handleOpenAccountModal(emp)}>
+                                      <IconLock size={15} /> Cuenta de acceso
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className={`employees-btn-toggle employees-btn-toggle--${emp.active ? 'deactivate' : 'activate'}`}
+                                      onClick={() => handleOpenStatusModal(emp)}
+                                    >
+                                      {emp.active ? 'Desactivar' : 'Activar'}
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
                         )}
-                      </tr>
+                      </Fragment>
                     ))}
                   </tbody>
                 </table>
@@ -795,7 +900,7 @@ export default function EmployeesPage() {
         </>
       )}
 
-      {!isLoading && !loadError && <p className="employees-directory__footer">Mostrando {filteredEmployees.length} colaboradores</p>}
+      {!isLoading && !loadError && <p className="employees-directory__footer" role="status">{filteredEmployees.length} {filteredEmployees.length === 1 ? 'colaborador' : 'colaboradores'}</p>}
       </section>
       <aside className="employees-context" aria-labelledby="team-context-title">
         <img src={teamArt} alt="" className="employees-context__art" />
@@ -832,6 +937,75 @@ export default function EmployeesPage() {
         onClose={() => setIsStatusModalOpen(false)}
         onConfirm={handleConfirmStatusChange}
       />
+
+      {/* Modal de Importación Excel (Fase 5) */}
+      {isAdmin && (
+        <EmployeeImportModal
+          isOpen={isImportModalOpen}
+          onClose={() => setIsImportModalOpen(false)}
+          onSuccess={handleImportSuccess}
+        />
+      )}
+
+      {/* Modal de Cuenta de Acceso Inicial (HU-01 / HU-07) */}
+      {isAdmin && (
+        <EmployeeUserAccountModal
+          isOpen={isAccountModalOpen}
+          employee={accountTargetEmployee}
+          onClose={() => {
+            setIsAccountModalOpen(false);
+            setAccountTargetEmployee(null);
+          }}
+        />
+      )}
+
+      {/* Modal de Acreditaciones y Habilitaciones (Bloque 2) */}
+      <EmployeeCertificationsModal
+        isOpen={isCertModalOpen}
+        employee={certTargetEmployee}
+        isAdmin={isAdmin}
+        onClose={() => {
+          setIsCertModalOpen(false);
+          setCertTargetEmployee(null);
+        }}
+        onImpactDetected={(impact) => setComplianceImpactForModal(impact)}
+      />
+
+      <ComplianceImpactModal
+        isOpen={complianceImpactForModal !== null}
+        impact={complianceImpactForModal}
+        onClose={() => setComplianceImpactForModal(null)}
+      />
+
+      {/* Modal de Saldo de Vacaciones y Libro Mayor (Bloque 4) */}
+      {isVacationModalOpen && vacationTargetEmployee && (
+        <EmployeeVacationModal
+          isOpen={isVacationModalOpen}
+          employee={vacationTargetEmployee}
+          isAdmin={isAdmin}
+          isSupervisor={isSupervisor}
+          timeZone={session?.organization?.timeZone}
+          onClose={() => {
+            setIsVacationModalOpen(false);
+            setVacationTargetEmployee(null);
+          }}
+        />
+      )}
+
+      {/* Modal de Ciclos Rotativos (Bloque 6) */}
+      {isRotationModalOpen && rotationTargetEmployee && (
+        <EmployeeRotationModal
+          isOpen={isRotationModalOpen}
+          employee={rotationTargetEmployee}
+          isAdmin={isAdmin}
+          isSupervisor={isSupervisor}
+          timeZone={session?.organization?.timeZone}
+          onClose={() => {
+            setIsRotationModalOpen(false);
+            setRotationTargetEmployee(null);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -1,0 +1,732 @@
+/* ==========================================================================
+   TurnoShift — Operational Policies Styles (HU-06 / I2.3)
+   Estilos para la gestión de políticas operativas, previsualización y versiones.
+   ========================================================================== */
+
+.policy-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.policy-card__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.policy-card__icon-box {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-md);
+  background-color: #ede9fe;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.policy-card__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.policy-card__title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.policy-card__title {
+  font-family: var(--font-brand);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.policy-card__description {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.45;
+}
+
+/* ── Badges de Estado de Política ───────────────────────────────────────── */
+
+.policy-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 12px;
+  line-height: 1;
+}
+
+.policy-badge--active {
+  background-color: #e9f7f1;
+  color: #246e58;
+  border: 1px solid #b8e2d3;
+}
+
+.policy-badge--version {
+  background-color: #f3f4f6;
+  color: #374151;
+  border: 1px solid #e5e7eb;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+}
+
+.policy-badge--readonly {
+  background-color: #f5f3ff;
+  color: #5b21b6;
+  border: 1px solid #ddd6fe;
+}
+
+.policy-badge--pending {
+  background-color: #fffbeb;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.policy-badge--historical {
+  background-color: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+/* ── Panel de Valores Vigentes ──────────────────────────────────────────── */
+
+.policy-current-display {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: var(--radius-md);
+  padding: 14px;
+}
+
+.policy-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.policy-stat__label {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.policy-stat__value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.policy-stat__value {
+  font-family: var(--font-brand);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.policy-stat__human {
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.policy-stat__meta {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 8px;
+  margin-top: 4px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.policy-stat__meta strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ── Formulario de Propuesta de Nueva Versión ───────────────────────────── */
+
+.policy-form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.policy-form-section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.policy-form-section__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0;
+}
+
+.policy-form-section__subtitle {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 2px 0 0 0;
+}
+
+.policy-inputs-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.policy-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.policy-input-group__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.policy-input-group__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.policy-input-group__human {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.policy-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.policy-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 42px 0 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  color: var(--ink);
+  background-color: var(--surface);
+  transition: border-color var(--ease-fast);
+}
+
+.policy-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(109, 40, 217, 0.15);
+}
+
+.policy-input--error {
+  border-color: #ef4444;
+}
+
+.policy-input--disabled {
+  background-color: var(--surface-subtle);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.policy-input-unit {
+  position: absolute;
+  right: 12px;
+  font-size: 11px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.policy-input-helper {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 0;
+}
+
+.policy-input-error {
+  font-size: 11px;
+  color: #ef4444;
+  margin: 0;
+}
+
+/* ── Acciones de Propuesta ──────────────────────────────────────────────── */
+
+.policy-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.policy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--ease-fast), border-color var(--ease-fast), opacity var(--ease-fast);
+  border: 1px solid transparent;
+}
+
+.policy-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.policy-btn--secondary {
+  background-color: #f5f3ff;
+  border-color: #ddd6fe;
+  color: var(--accent-hover);
+}
+
+.policy-btn--secondary:hover:not(:disabled) {
+  background-color: #ede9fe;
+}
+
+.policy-btn--primary {
+  background-color: var(--accent);
+  color: white;
+}
+
+.policy-btn--primary:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+}
+
+/* ── Caja de Previsualización de Impacto ────────────────────────────────── */
+
+.policy-preview-box {
+  background-color: #faf5ff;
+  border: 1px solid #e9d5ff;
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: config-enter 150ms ease-out both;
+}
+
+.policy-preview-box__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.policy-preview-box__title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #581c87;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.policy-preview-box__fp {
+  font-size: 10px;
+  font-family: var(--font-mono, monospace);
+  color: #7e22ce;
+  background-color: #f3e8ff;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.policy-deltas-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.policy-delta-card {
+  background-color: white;
+  border: 1px solid #e9d5ff;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.policy-delta-card__label {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.policy-delta-card__comparison {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-family: var(--font-brand);
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.policy-delta-card__from {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.policy-delta-card__arrow {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.policy-delta-card__to {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.policy-delta-card__values {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.policy-delta-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.policy-delta-pill--increase {
+  background-color: #ecfdf5;
+  color: #047857;
+}
+
+.policy-delta-pill--decrease {
+  background-color: #fff7ed;
+  color: #c2410c;
+}
+
+.policy-delta-pill--same {
+  background-color: #f3f4f6;
+  color: #4b5563;
+}
+
+/* ── Avisos y Bloqueos de Previsualización ──────────────────────────────── */
+
+.policy-callout {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.policy-callout--warning {
+  background-color: #fffbeb;
+  border: 1px solid #fef3c7;
+  color: #92400e;
+}
+
+.policy-callout--blocker {
+  background-color: #fef2f2;
+  border: 1px solid #fee2e2;
+  color: #991b1b;
+}
+
+.policy-callout__list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* ── Campo de Motivo de Activación ──────────────────────────────────────── */
+
+.policy-reason-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed #d8b4fe;
+}
+
+.policy-reason-group__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.policy-reason-group__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #581c87;
+}
+
+.policy-reason-group__counter {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.policy-textarea {
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 10px;
+  border: 1px solid #d8b4fe;
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  color: var(--ink);
+  background-color: white;
+  resize: vertical;
+  line-height: 1.4;
+  font-family: inherit;
+}
+
+.policy-textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(109, 40, 217, 0.15);
+}
+
+.policy-textarea--error {
+  border-color: #ef4444;
+}
+
+/* ── Historial de Versiones ────────────────────────────────────────────── */
+
+.policy-history-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.policy-history-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  padding: 4px 6px;
+  margin: 0 -6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  transition: color var(--ease-fast), background-color var(--ease-fast);
+}
+
+.policy-history-toggle:hover {
+  color: var(--accent-hover);
+  background: #f8fafc;
+}
+
+.policy-history-toggle:focus-visible {
+  outline: 2px solid var(--violet-600);
+  outline-offset: 2px;
+}
+
+.policy-history-toggle__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.policy-history-chevron {
+  color: var(--muted);
+  transition: transform 160ms ease;
+  flex-shrink: 0;
+}
+
+.policy-history-chevron--open {
+  transform: rotate(180deg);
+}
+
+.policy-history-list-wrapper {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.policy-history-empty {
+  padding: 12px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.policy-history-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.policy-history-item + .policy-history-item {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.policy-history-item--active {
+  background-color: #faf8ff;
+}
+
+.policy-history-item__trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--ease-fast);
+}
+
+.policy-history-item__trigger:hover {
+  background-color: rgba(93, 95, 239, 0.05);
+}
+
+.policy-history-item__trigger:focus-visible {
+  outline: 2px solid var(--violet-600);
+  outline-offset: -2px;
+}
+
+.policy-history-item__summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1;
+}
+
+.policy-history-item__date {
+  font-size: 11.5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.policy-history-item__body {
+  padding: 0 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: config-enter 120ms ease-out both;
+}
+
+.policy-history-item__rules {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 9px 10px;
+  background: #f8fafc;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+}
+
+.policy-history-item__rule {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.policy-history-item__rule-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.policy-history-item__rule-value {
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.policy-history-item__rule-value small {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.policy-history-item__reason {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.policy-history-item__reason-text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* ── Responsive ────────────────────────────────────────────────────────── */
+
+@media (max-width: 640px) {
+  .policy-current-display,
+  .policy-inputs-grid,
+  .policy-deltas-grid,
+  .policy-history-item__rules {
+    grid-template-columns: 1fr;
+  }
+
+  .policy-actions-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .policy-btn {
+    width: 100%;
+  }
+}

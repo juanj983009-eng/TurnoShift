@@ -21,6 +21,9 @@ public interface PasswordResetTokenRepository {
      */
     Optional<UserSetupEligibility> findEligibilityForEmission(UUID organizationId, UUID userId);
 
+    /** Busca una cuenta activa y con contraseña usando el código y correo normalizados. */
+    Optional<UserSetupEligibility> findEligibilityForPasswordReset(String normalizedOrgCode, String normalizedEmail);
+
     /**
      * Revoca todos los tokens no consumidos y no revocados para la combinación (organizationId, userId, purpose).
      */

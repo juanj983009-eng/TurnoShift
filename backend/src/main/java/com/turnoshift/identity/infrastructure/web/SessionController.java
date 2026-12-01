@@ -5,12 +5,14 @@ import com.turnoshift.security.SecurityProblemHandlers.ProblemDetailDto;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.context.SecurityContextHolderStrategy;
@@ -47,14 +49,24 @@ public class SessionController {
 
     private final ObjectMapper objectMapper;
     private final boolean cookieSecure;
+    private final JdbcTemplate jdbcTemplate;
     private final SecurityContextHolderStrategy securityContextHolderStrategy =
             SecurityContextHolder.getContextHolderStrategy();
 
     public SessionController(
             ObjectMapper objectMapper,
             @Value("${server.servlet.session.cookie.secure:true}") boolean cookieSecure) {
+        this(objectMapper, cookieSecure, null);
+    }
+
+    @Autowired
+    public SessionController(
+            ObjectMapper objectMapper,
+            @Value("${server.servlet.session.cookie.secure:true}") boolean cookieSecure,
+            JdbcTemplate jdbcTemplate) {
         this.objectMapper = Objects.requireNonNull(objectMapper, "objectMapper no puede ser nulo");
         this.cookieSecure = cookieSecure;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     /**
@@ -70,12 +82,60 @@ public class SessionController {
             return sessionRequiredResponse(httpRequest);
         }
 
-        SessionResponse responseBody = SessionResponse.from(identity);
+        SessionResponse responseBody = buildSessionResponse(identity);
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(responseBody);
+    }
+
+    private SessionResponse buildSessionResponse(AuthenticatedIdentity identity) {
+        if (jdbcTemplate == null) {
+            return SessionResponse.from(identity);
+        }
+        String orgCode = jdbcTemplate.query(
+                "SELECT code FROM organizations WHERE id = ?",
+                rs -> rs.next() ? rs.getString("code") : null,
+                identity.organizationId()
+        );
+        String primarySiteName = null;
+        List<String> authorizedSites = List.of();
+        if (identity.employeeId() != null) {
+            primarySiteName = jdbcTemplate.query(
+                    "SELECT s.name FROM employees e JOIN sites s ON s.id = e.site_id WHERE e.organization_id = ? AND e.id = ?",
+                    rs -> rs.next() ? rs.getString("name") : null,
+                    identity.organizationId(), identity.employeeId()
+            );
+            authorizedSites = jdbcTemplate.query(
+                    "SELECT s.name FROM employee_site_authorizations esa JOIN sites s ON s.id = esa.site_id WHERE s.organization_id = ? AND esa.employee_id = ? AND s.is_active = 1 ORDER BY s.is_primary DESC, s.name ASC",
+                    (rs, rowNum) -> rs.getString("name"),
+                    identity.organizationId(), identity.employeeId()
+            );
+        } else if ("SUPERVISOR".equalsIgnoreCase(identity.role())) {
+            primarySiteName = jdbcTemplate.query(
+                    "SELECT TOP 1 s.name FROM supervisor_site_scopes sss JOIN sites s ON s.id = sss.site_id WHERE sss.organization_id = ? AND sss.user_id = ? AND s.is_active = 1 AND s.is_primary = 1",
+                    rs -> rs.next() ? rs.getString("name") : null,
+                    identity.organizationId(), identity.userId()
+            );
+            authorizedSites = jdbcTemplate.query(
+                    "SELECT s.name FROM supervisor_site_scopes sss JOIN sites s ON s.id = sss.site_id WHERE sss.organization_id = ? AND sss.user_id = ? AND s.is_active = 1 ORDER BY s.is_primary DESC, s.name ASC",
+                    (rs, rowNum) -> rs.getString("name"),
+                    identity.organizationId(), identity.userId()
+            );
+        } else if ("ADMINISTRADOR".equalsIgnoreCase(identity.role())) {
+            primarySiteName = jdbcTemplate.query(
+                    "SELECT TOP 1 name FROM sites WHERE organization_id = ? AND is_active = 1 AND is_primary = 1",
+                    rs -> rs.next() ? rs.getString("name") : null,
+                    identity.organizationId()
+            );
+            authorizedSites = jdbcTemplate.query(
+                    "SELECT name FROM sites WHERE organization_id = ? AND is_active = 1 ORDER BY is_primary DESC, name ASC",
+                    (rs, rowNum) -> rs.getString("name"),
+                    identity.organizationId()
+            );
+        }
+        return SessionResponse.from(identity, orgCode, primarySiteName, authorizedSites);
     }
 
     /**

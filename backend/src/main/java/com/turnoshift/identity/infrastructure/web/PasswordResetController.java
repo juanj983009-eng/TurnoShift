@@ -5,6 +5,7 @@ import com.turnoshift.identity.application.InspectResetToken;
 import com.turnoshift.identity.domain.PasswordBlocklistUnavailableException;
 import com.turnoshift.identity.domain.PasswordSetupDataAccessException;
 import com.turnoshift.identity.domain.PasswordSetupResult;
+import com.turnoshift.identity.domain.ResetTokenPurpose;
 import com.turnoshift.identity.domain.TokenDataAccessException;
 import com.turnoshift.identity.domain.TokenInspectionResult;
 import com.turnoshift.identity.domain.ViolacionPolitica;
@@ -228,18 +229,20 @@ public class PasswordResetController {
         }
 
         // 6. Pre-inspección rápida: descartar tokens no utilizables antes de HIBP y cómputo Argon2id
+        ResetTokenPurpose purpose;
         try {
             TokenInspectionResult inspection = inspectResetToken.inspect(token);
             if (inspection instanceof TokenInspectionResult.Invalid) {
                 return resetLinkInvalidResponse(httpRequest);
             }
+            purpose = ((TokenInspectionResult.Valid) inspection).purpose();
         } catch (TokenDataAccessException e) {
             return serviceUnavailableResponse(httpRequest);
         }
 
         // 7. Completado de configuración inicial
         try {
-            PasswordSetupResult setupResult = completeInitialPasswordSetup.complete(token, newPassword);
+            PasswordSetupResult setupResult = completeInitialPasswordSetup.complete(token, newPassword, purpose);
 
             if (setupResult instanceof PasswordSetupResult.Success) {
                 rateLimiter.resetComplete(clientIp);

@@ -35,6 +35,16 @@ public class JdbcAppUserPasswordRepository implements AppUserPasswordRepository 
               AND o.service_status = 'ACTIVA'
             """;
 
+    private static final String UPDATE_RESET_PASSWORD_SQL = """
+            UPDATE u
+            SET u.password_hash = ?, u.password_changed_at = ?,
+                u.auth_version = u.auth_version + 1, u.updated_at = ?
+            FROM app_users u
+            JOIN organizations o ON u.organization_id = o.id
+            WHERE u.organization_id = ? AND u.id = ? AND u.is_active = 1
+              AND u.password_hash IS NOT NULL AND o.service_status = 'ACTIVA'
+            """;
+
     private final JdbcTemplate jdbcTemplate;
 
     public JdbcAppUserPasswordRepository(JdbcTemplate jdbcTemplate) {
@@ -43,6 +53,15 @@ public class JdbcAppUserPasswordRepository implements AppUserPasswordRepository 
 
     @Override
     public boolean setInitialPassword(UUID organizationId, UUID userId, String passwordHash, Instant now) {
+        return updatePassword(UPDATE_INITIAL_PASSWORD_SQL, organizationId, userId, passwordHash, now);
+    }
+
+    @Override
+    public boolean resetPassword(UUID organizationId, UUID userId, String passwordHash, Instant now) {
+        return updatePassword(UPDATE_RESET_PASSWORD_SQL, organizationId, userId, passwordHash, now);
+    }
+
+    private boolean updatePassword(String sql, UUID organizationId, UUID userId, String passwordHash, Instant now) {
         Objects.requireNonNull(organizationId, "organizationId no puede ser nulo");
         Objects.requireNonNull(userId, "userId no puede ser nulo");
         Objects.requireNonNull(passwordHash, "passwordHash no puede ser nulo");
@@ -58,7 +77,7 @@ public class JdbcAppUserPasswordRepository implements AppUserPasswordRepository 
 
         try {
             int rowsUpdated = jdbcTemplate.update(
-                    UPDATE_INITIAL_PASSWORD_SQL,
+                    sql,
                     passwordHash,
                     timestamp,
                     timestamp,

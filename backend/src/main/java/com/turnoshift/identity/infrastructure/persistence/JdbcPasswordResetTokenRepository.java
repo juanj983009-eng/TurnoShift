@@ -60,6 +60,14 @@ public class JdbcPasswordResetTokenRepository implements PasswordResetTokenRepos
               AND u.id = ?
             """;
 
+    private static final String SELECT_RESET_ELIGIBILITY_SQL = """
+            SELECT u.organization_id, u.id AS user_id, o.service_status AS org_service_status,
+                   u.is_active, u.password_hash
+            FROM app_users u WITH (UPDLOCK, HOLDLOCK)
+            JOIN organizations o WITH (UPDLOCK, HOLDLOCK) ON u.organization_id = o.id
+            WHERE o.code = ? AND u.normalized_email = ?
+            """;
+
     private static final String REVOKE_UNCONSUMED_SQL = """
             UPDATE password_reset_tokens
             SET revoked_at = ?
@@ -112,7 +120,8 @@ public class JdbcPasswordResetTokenRepository implements PasswordResetTokenRepos
               AND prt.revoked_at IS NULL
               AND prt.expires_at > ?
               AND u.is_active = 1
-              AND u.password_hash IS NULL
+              AND ((? = 'INITIAL_SETUP' AND u.password_hash IS NULL)
+                   OR (? = 'PASSWORD_RESET' AND u.password_hash IS NOT NULL))
               AND o.service_status = 'ACTIVA'
             """;
 
@@ -171,6 +180,21 @@ public class JdbcPasswordResetTokenRepository implements PasswordResetTokenRepos
                 return Optional.ofNullable(results.get(0));
             }
             return Optional.empty();
+        } catch (DataAccessException e) {
+            throw new TokenDataAccessException(e);
+        }
+    }
+
+    @Override
+    public Optional<UserSetupEligibility> findEligibilityForPasswordReset(String normalizedOrgCode, String normalizedEmail) {
+        if (normalizedOrgCode == null || normalizedOrgCode.isBlank()
+                || normalizedEmail == null || normalizedEmail.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            List<UserSetupEligibility> results = jdbcTemplate.query(
+                    SELECT_RESET_ELIGIBILITY_SQL, eligibilityRowMapper, normalizedOrgCode, normalizedEmail);
+            return results.size() == 1 ? Optional.ofNullable(results.get(0)) : Optional.empty();
         } catch (DataAccessException e) {
             throw new TokenDataAccessException(e);
         }
@@ -265,7 +289,9 @@ public class JdbcPasswordResetTokenRepository implements PasswordResetTokenRepos
                     consumedAtOdt,
                     tokenHash,
                     purpose.name(),
-                    consumedAtOdt
+                    consumedAtOdt,
+                    purpose.name(),
+                    purpose.name()
             );
 
             if (rowsUpdated != 1) {

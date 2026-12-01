@@ -5,6 +5,7 @@ import com.turnoshift.policy.domain.PolicyConcurrentModificationException;
 import com.turnoshift.policy.domain.PolicyRepository;
 import com.turnoshift.policy.domain.PolicyVersion;
 import com.turnoshift.policy.domain.ValidationFingerprint;
+import com.turnoshift.schedule.domain.ports.PlanningOperationalLockPort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,15 +18,23 @@ import java.util.UUID;
 public class ActivatePolicyUseCase {
 
     private final PolicyRepository policyRepository;
+    private final PlanningOperationalLockPort planningOperationalLockPort;
 
-    public ActivatePolicyUseCase(PolicyRepository policyRepository) {
+    public ActivatePolicyUseCase(
+            PolicyRepository policyRepository,
+            PlanningOperationalLockPort planningOperationalLockPort
+    ) {
         this.policyRepository = Objects.requireNonNull(policyRepository, "policyRepository no puede ser nulo");
+        this.planningOperationalLockPort = Objects.requireNonNull(planningOperationalLockPort, "planningOperationalLockPort no puede ser nulo");
     }
 
     public PolicyVersion activate(ActivatePolicyCommand command) {
         Objects.requireNonNull(command, "command no puede ser nulo");
 
-        // 1. Candado exclusivo a nivel de aplicación por organización
+        // 1. Candado operativo exclusivo de planificación (Lock L2) antes de candado de política (Lock L3)
+        planningOperationalLockPort.acquirePlanningLock(command.organizationId());
+
+        // 2. Candado exclusivo a nivel de aplicación por organización para política
         policyRepository.acquirePolicyLock(command.organizationId());
 
         // 2. Verificación estricta de la huella de validación canónica

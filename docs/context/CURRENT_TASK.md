@@ -1,8 +1,30 @@
 # TAREA ACTUAL — TURNOSHIFT
 
-## Estado: I3 EN CURSO — Subincrementos I3.1-a (Persistencia y migraciones) e I3.1-b (Dominio, validación y persistencia JDBC) COMPLETADOS; Siguiente trabajo: diseño técnico de I3.1-c — Casos de uso, idempotencia, candado operativo sp_getapplock y API HTTP.
+## Estado: Bloque 6 (Patrones y Ciclos Rotativos Configurables) — Entregas 6.1, 6.2, 6.3 y 6.4 COMPLETADAS. Siguiente hito: Bloque 7.
 
-I0, I1 e I2 están **COMPLETADOS** (2026-09-25). El incremento **I3 — Planificación de turnos** se encuentra **EN CURSO** (2026-10-29). Sus dos primeras subfases, **I3.1-a — Persistencia y migraciones** y **I3.1-b — Dominio, validación y persistencia JDBC**, han sido **COMPLETADAS** y verificadas con 32 pruebas aprobadas. Siguiente trabajo: **diseño técnico de I3.1-c (Casos de uso transaccionales, idempotencia, candado operativo `sp_getapplock` por organización, integración con I2 y controladores REST)**. Los cambios son locales, sin commit.
+El Bloque 6 ha sido completado en su totalidad según las directrices del Documento 42:
+- **Entrega 6.1 (Persistencia de Rotaciones):**
+  - Migración `V42__rotation_patterns_and_subscriptions.sql` con tablas `rotation_patterns`, `rotation_pattern_days`, `rotation_pattern_day_breaks`, `employee_rotation_subscriptions` y columna `draft_assignments.origin`.
+  - Integridad referencial compuesta para aislamiento multi-tenant y por sede.
+- **Entrega 6.2 (Dominio y Proyección en Memoria):**
+  - Modelado de patrones, pausas relativas y suscripciones con validación de ciclos consecutivos y desfase.
+  - `RotationCycleCalculator` con aritmética modular euclidiana y fechas civiles.
+  - `RotationProjectionEngine` con zona horaria institucional, resolución de turnos nocturnos (`endDayOffset = 1`), pausas relativas, gestión de transiciones horarias DST y preservación estricta `PRESERVE_EXISTING`.
+- **Entrega 6.3 (Casos de Uso, Idempotencia, Huella Estable y API REST):**
+  - Casos de uso de catálogo y suscripción con validación de no solapamiento de vigencias activas.
+  - Calculador de huella determinista SHA-256 (`PreviewFingerprintCalculator`) canónico sin UUIDs efímeros ni timestamps.
+  - Endpoints REST en `RotationPatternController`, `RotationSubscriptionController` y `RotationPlanningController` (`/preview`, `/apply`).
+  - Ejecutor idempotente `ApplyRotationProjectionIdempotentCommand`.
+  - Especificación OpenAPI 3.1 actualizada con tag `rotations`.
+- **Entrega 6.4 (Interfaz de Usuario y Guardias de Validación bajo Candado):**
+  - **Configuración (`/app/configuracion`):** Sección `RotationPatternsSection` con catálogo y editor visual interactivo de ciclos de $N$ días, alternancia trabajo/descanso, horarios, turnos nocturnos (+1 día), puestos y pausas intrajornada relativas.
+  - **Equipo (`/app/equipo`):** Modal `EmployeeRotationModal` para consulta de historial, asignación a ciclo rotativo (patrón, sede, anclaje civil, desfase, vigencia desde/hasta y puesto opcional) y retiro de suscripciones, respetando RBAC y alcances territoriales.
+  - **Planificación (`/app/planificacion`):** Botón "Proyectar rotación" en barra de herramientas del borrador activo y modal `RotationProjectionModal` con previsualización determinista (`PRESERVE_EXISTING`), métricas, alertas operativas (bloqueantes y advertencias), pestañas de turnos proyectados y preservados, botón de aplicación condicionado a `canApply === true`, y gestión de 409 con solicitud explícita de re-previsualización.
+  - **Guardia de Validación bajo Candado en Backend:** `ApplyRotationProjectionUseCase` comprueba `!currentProposal.validationResult().canPublish()` tras recalcular bajo el candado; si existen errores bloqueantes, lanza `RotationProjectionBlockedException`, mapeada a HTTP 409 Problem Details conservando el borrador intacto.
+  - **Verificación Completa:**
+    - `npm run build` en `frontend/` (`tsc -b && vite build`) completado con éxito (0 errores).
+    - 8 pruebas de integración SQL Server reales en `RotationPlanningIntegrationSqlServerIT` pasando limpiamente, incluyendo la prueba focalizada de rechazo por errores bloqueantes bajo el candado y el recorrido aislado completo Catálogo → Suscripción → Previsualización → Aplicación.
+    - Datos de demo intactos. Sin Git. Detenido antes del Bloque 7.
 
 ---
 
@@ -857,43 +879,77 @@ I0, I1 e I2 están **COMPLETADOS** (2026-09-25). El incremento **I3 — Planific
      - `Tests run: 32, Failures: 0, Errors: 0, Skipped: 0`
      - `BUILD SUCCESS` (duración `07:50 min`).
 
-6. **Delimitación estricta de alcance:**
-   - **I3 sigue EN CURSO.**
-   - Las subfases `I3.1-a` e `I3.1-b` están COMPLETADAS.
-   - Aún no existen casos de uso de aplicación, idempotencia HTTP (`BusinessIdempotentOperationExecutor`), adquisición del candado transaccional `TurnoShift_OrgPlanning_<organizationId>` (`sp_getapplock`), controladores REST, endpoints en `docs/api/openapi.yaml` ni frontend de planificación (F5/F6).
+6. **Estado de I3.1-c, Planner UI y Mi Horario (COMPLETADOS e integrados):**
+   - Casos de uso transaccionales implementados en `com.turnoshift.schedule.application` (`CreateScheduleDraftUseCase`, `AddDraftAssignmentUseCase`, `UpdateDraftAssignmentUseCase`, `RemoveDraftAssignmentUseCase`, `DiscardScheduleDraftUseCase`, `ValidateScheduleDraftUseCase`, `PreviewSchedulePublicationUseCase`, `PublishScheduleDraftUseCase`).
+   - Deduplicación idempotente (`SchedulePlanningIdempotentCommand`, `api_operations`) y candado operativo de organización `TurnoShift_OrgPlanning_<organizationId>` (`sp_getapplock`).
+   - Controlador REST `SchedulePlanningController` (`/api/v1/schedules/week`, `/api/v1/schedule-drafts/**`) y `MyScheduleController` (`GET /api/v1/my/schedule`).
+   - Frontend [`PlanningPage.tsx`](file:///d:/Proyectos/TurnoShift/frontend/src/pages/planning/PlanningPage.tsx) (`/app/planificacion`) y [`MySchedulePage.tsx`](file:///d:/Proyectos/TurnoShift/frontend/src/pages/mySchedule/MySchedulePage.tsx) (`/app/mi-horario`) conectados a la API real.
 
 ---
 
-## Siguiente paso inmediato del proyecto
+### Módulos Transversales Completados para el MVP
 
-- **Diseño técnico del subincremento `I3.1-c — Casos de Uso, Idempotencia, Candado Operativo sp_getapplock y API HTTP`:**
-  - Casos de uso transaccionales de planificación (creación de borrador, mutación de asignaciones, descarte y publicación atómica).
-  - Deduplicación idempotente (`Idempotency-Key` y `api_operations`).
-  - Candado operativo exclusivo `TurnoShift_OrgPlanning_<organizationId>` vía `sp_getapplock` para serializar publicaciones.
-  - Integración coordinada con I2 para proteger compromisos publicados frente a mutaciones de colaboradores e indisponibilidades (`RN-011`, `RN-013`).
-  - Controladores REST y respuestas estandarizadas RFC 9457 Problem Details.
+1. **Importación Masiva de Personal (Excel - Fases 1 a 5):**
+   - Endpoint `GET /api/v1/employees/import/template` (solo `ADMINISTRADOR`, descarga de `.xlsx` limpio con columnas en texto).
+   - Endpoint `POST /api/v1/employees/import` (multipart `file`, Idempotency-Key UUID, CSRF, límite 2 MiB, Problem Details `400 VALIDATION_FAILED` con array estructurado de errores por fila RFC 9457).
+   - Componente `EmployeeImportModal.tsx` en `/app/equipo` con confirmación y tabla de presentación de errores por fila.
+2. **Aprovisionamiento Seguro de Cuentas de Personal:**
+   - Tabla `app_users` vinculada a `employee_id`.
+   - Endpoints `POST /api/v1/employees/{id}/user-account` y `/reissue` para emitir tokens confidenciales temporales (30 min) en `password_reset_tokens` sin almacenar secretos en texto plano.
+   - Modal `EmployeeUserAccountModal.tsx` en `/app/equipo` para generar enlaces y entregarlos por canal seguro.
+   - Activación de contraseña mediante [`SetupPage.tsx`](file:///d:/Proyectos/TurnoShift/frontend/src/pages/setup/SetupPage.tsx) (`/setup#token=...`) bajo la política corporativa (mínimo 15 caracteres).
+3. **Incremento I4 — Intercambios Supervisados (MVP-07):**
+   - Migración Flyway [`V20__shift_swap_tables.sql`](file:///d:/Proyectos/TurnoShift/backend/src/main/resources/db/migration/V20__shift_swap_tables.sql) (`swap_requests`, `swap_assignment_reservations`, `swap_events`).
+   - Dominio y casos de uso de intercambio directo 1 a 1 de turnos de la misma semana entre colaboradores del mismo puesto, con validación determinista de colisiones y descansos.
+   - Endpoints en `SwapController` (`/api/v1/swaps/**`, `/api/v1/me/swaps`).
+   - Interfaz de usuario: propuesta y aceptación en `MySchedulePage.tsx`; bandeja de revisión y aprobación final en [`SwapsPage.tsx`](file:///d:/Proyectos/TurnoShift/frontend/src/pages/swaps/SwapsPage.tsx) (`/app/intercambios`).
 
 ---
 
-## Puntos transversales pendientes
-- **DEC-06:** Definición del procedimiento operativo de entrega fuera de banda del enlace inicial al administrador durante la fase piloto.
-- **Rate limiting distribuido:** Migración futura de limitadores en memoria a solución distribuida/persistente al escalar horizontalmente.
+### Verificación Focalizada e Integrada Reciente (2026-11-02)
+
+- **Comprobación puntual de aislamiento multi-inquilino (*multi-tenant*):**
+  - Verificado entre `DEMO-2026` y `BETA-2026` en navegador (Edge CDP), API REST y base de datos SQL Server 2022.
+  - Aislamiento estricto de configuraciones de empresa y sede única.
+  - Bloqueo cruzado de acceso a puestos (`HTTP 403 ACCESS_DENIED`) y a colaboradores (`HTTP 404 EMPLOYEE_NOT_FOUND`).
+  - Segregación total de cuadrantes publicados e historial de intercambios.
+  - Comprobación de mutación aislada: alta de puesto en BETA reflejada en BETA y ausente en DEMO.
+- **Recorrido principal del MVP verificado de extremo a extremo:**
+  1. Acceso de administrador y configuración (`/app/configuracion` en `BETA-2026`).
+  2. Catálogo de puestos (`/app/puestos`) e importación Excel (`/app/equipo` en `BETA-2026`): rechazo atómico de archivo inválido (`invalid.xlsx`, 400 con tabla de errores) y carga exitosa de archivo válido (`test_valid.xlsx`, 201 con códigos `EMP-TST-3427A` y `EMP-TST-3427B`).
+  3. Aprovisionamiento y activación de cuenta para Elena Test (`EMP-TST-3427A`) desde Equipo, activación de contraseña en `/setup#token=...`, inicio de sesión en `/acceso` y consulta de estado vacío en `/app/mi-horario` (*"Horario no publicado"*, 0 turnos).
+  4. Consulta de portal de colaborador (`carlos.mendoza@turnoshift.local` en `DEMO-2026`) y comprobación de barrera de rol (403 hacia rutas administrativas).
+  5. Planificación semanal (`supervisor.demo@turnoshift.local` en `DEMO-2026`, semana del `2027-01-11`): borrador, asignación de turnos, validación determinista y publicación atómica oficial (*"Publicación vigente v1"*).
+  6. Flujo completo de intercambio supervisado (I4): Carlos solicita a Mario; Mario acepta; supervisor revisa con simulación del motor y aprueba; horarios actualizados verificados en pantalla para ambos colaboradores.
+- **Funcionalidad pendiente / No comprobada durante la revisión:**
+  - Instalación limpia desde cero `V1 → V20` en contenedor efímero aislado (pendiente de verificación en Testcontainers sin alterar `turnoshift_dev`).
+  - Aprovisionamiento asistido de una nueva organización durante la revisión (endpoints existentes, pero no ejecutados en vivo para evitar datos adicionales en desarrollo).
+  - Login automatizado de `admin.demo` en `DEMO-2026` (requiere la contraseña privada configurada por el usuario en el procedimiento previo de recuperación; pruebas administrativas apoyadas en `admin.beta` en `BETA-2026`).
+- **Delimitación estricta:**
+  - Los resultados corresponden a pruebas de verificación funcional y comprobaciones puntuales de aislamiento.
+  - **No se declara que la aplicación esté lista para producción ni se afirma una auditoría completa de seguridad.**
+
+---
+
+## Siguiente paso recomendado para preparar la entrega del MVP
+
+1. **Verificación de Instalación Limpia V1 → V20:**
+   - Ejecutar una prueba aislada en Testcontainers SQL Server levantando una base limpia desde cero y aplicando la secuencia continua completa de migraciones Flyway `V1` a `V20`, constatando la ausencia de discrepancias de esquema.
+2. **Congelamiento de Código (*Code Freeze*):**
+   - Asegurar el congelamiento estricto de código, permitiendo exclusivamente ajustes menores si se detectan bloqueos de demostración.
+3. **Ensayo General de la Demostración:**
+   - Ensayar de extremo a extremo el guión de presentación conforme a los 7 puntos del Documento 35 (`docs/planning/35 - Plan de Entrega del MVP en Tres Semanas.md`), midiendo tiempos y validando la consistencia de los datos de demostración en `DEMO-2026`.
 
 ---
 
 ## Referencia rápida: comandos verificados
 
 ```powershell
-# Tests completos
-$env:JAVA_HOME = "C:\Users\juan9\.jdks\temurin-21.0.10"; cmd /c "mvnw.cmd verify -B"
-
-# Backend local (perfil local deshabilita Secure en cookie)
+# Backend local (puerto 8081, perfil local)
 $env:JAVA_HOME = "C:\Users\juan9\.jdks\temurin-21.0.10"
 $env:SPRING_PROFILES_ACTIVE = "local"
 cmd /c "mvnw.cmd spring-boot:run"
-# → GET http://localhost:8081/api/health → {"status":"UP","service":"turnoshift-backend"}
-# → GET http://localhost:8081/api/v1/auth/csrf → {"token":"..."}
 
-# Frontend
-cd frontend; npm run build
+# Frontend local (puerto 3000)
+cd frontend; npm run build; npx vite --port 3000
 ```

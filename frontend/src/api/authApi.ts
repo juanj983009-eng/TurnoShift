@@ -7,6 +7,11 @@
 import { apiClient, getCsrfToken as getActiveCsrfToken, setCsrfToken } from './client';
 import type { CompletePasswordSetupRequest, CsrfTokenResponse, LoginRequest, SessionResponse } from '../types/auth';
 
+export interface PasswordResetRequestResponse {
+  message: string;
+  resetLink?: string | null;
+}
+
 export const authApi = {
   /**
    * Obtiene un token CSRF activo (GET /api/v1/auth/csrf).
@@ -72,7 +77,27 @@ export const authApi = {
         newPassword: request.newPassword
       }
     });
+  },
+  async requestPasswordReset(request: { organizationCode: string; email: string }): Promise<PasswordResetRequestResponse> {
+    if (!getActiveCsrfToken()) {
+      const csrfResponse = await authApi.getCsrfToken();
+      setCsrfToken(csrfResponse.token);
+    }
+    return apiClient<PasswordResetRequestResponse>('/auth/password-reset/request', {
+      method: 'POST',
+      body: { organizationCode: request.organizationCode.trim(), email: request.email.trim() }
+    });
+  },
+  async inspectPasswordSetup(request: { token: string }): Promise<{ valid: boolean; purpose: 'INITIAL_SETUP' | 'PASSWORD_RESET' }> {
+    if (!getActiveCsrfToken()) {
+      const csrfResponse = await authApi.getCsrfToken();
+      setCsrfToken(csrfResponse.token);
+    }
+    return apiClient<{ valid: boolean; purpose: 'INITIAL_SETUP' | 'PASSWORD_RESET' }>('/auth/password-reset/inspect', {
+      method: 'POST',
+      body: { token: request.token }
+    });
   }
 };
 
-export const { getCsrfToken, getSessionState, login, logout, completePasswordSetup } = authApi;
+export const { getCsrfToken, getSessionState, login, logout, completePasswordSetup, requestPasswordReset, inspectPasswordSetup } = authApi;

@@ -3,6 +3,8 @@
  * Modelos para respuestas de error estructuradas RFC 9457 Problem Details.
  */
 
+import type { ConflictingShiftDto } from './absence';
+
 export interface FieldError {
   readonly field: string;
   readonly code: string;
@@ -17,7 +19,12 @@ export interface ProblemDetails {
   readonly instance?: string;
   readonly code?: string;
   readonly requestId?: string;
-  readonly errors?: readonly FieldError[];
+  readonly errors?: readonly FieldError[] | readonly unknown[];
+  readonly totalErrorsCount?: number;
+  readonly hasMoreErrors?: boolean;
+  readonly conflictingShifts?: readonly ConflictingShiftDto[];
+  readonly hasExternalConflicts?: boolean;
+  readonly [key: string]: unknown;
 }
 
 /**
@@ -50,7 +57,15 @@ export class ApiProblemError extends Error {
   }
 
   get fieldErrors(): readonly FieldError[] {
-    return this.problem.errors ?? [];
+    return (this.problem.errors as readonly FieldError[]) ?? [];
+  }
+
+  get conflictingShifts(): readonly ConflictingShiftDto[] | undefined {
+    return this.problem.conflictingShifts;
+  }
+
+  get hasExternalConflicts(): boolean | undefined {
+    return this.problem.hasExternalConflicts;
   }
 
   /**

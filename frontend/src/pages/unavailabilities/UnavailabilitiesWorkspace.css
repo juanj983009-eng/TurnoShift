@@ -23,7 +23,7 @@
 .absence-workspace .unavailabilities-search-input { min-height: 34px; padding: 8px 28px 8px 32px; font-size: 10px; }
 .absence-workspace .unavailabilities-search-icon { left: 10px; width: 14px; height: 14px; }
 .absence-register .unavailabilities-empty-card { padding: 18px; gap: 8px; min-height: 180px; border: 0; border-radius: 0; box-shadow: none; }
-.absence-register .unavailabilities-empty-icon { width: 54px; height: 54px; margin: 0; background: #f6f6fe; border-radius: 50%; }
+.absence-register .unavailabilities-empty-icon { width: 52px; height: 52px; margin: 0; background: #ededff; border-radius: 12px; }
 .absence-register .unavailabilities-empty-icon img { width: 54px; height: 54px; object-fit: contain; }
 .absence-register .unavailabilities-empty-title { margin: 0; font-size: 17px; }
 .absence-register .unavailabilities-empty-text { font-size: 11px; margin: 0; max-width: 430px; line-height: 1.5; }
@@ -36,7 +36,10 @@
 .absence-register .unavailabilities-table thead { position: sticky; top: 0; z-index: 1; }
 .absence-context { padding: 16px; background: white; border: 1px solid var(--border-subtle); border-radius: 16px; box-shadow: var(--shadow-sm); }
 .absence-context h2 { font: 700 16px/1.3 var(--font-brand); margin: 0; letter-spacing: -.025em; }
-.absence-context__art { display: block; width: 68px; height: 68px; object-fit: contain; margin: 8px auto; }
+.absence-context__heading { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.absence-context__heading > div { flex: 1; min-width: 0; }
+.absence-context__heading p { margin: 6px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.absence-context__art { display: block; width: 58px; height: 58px; flex: 0 0 58px; object-fit: contain; }
 .absence-context dl { display: grid; gap: 6px; margin: 0 0 10px; }
 .absence-context dl > div { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px; background: #f7f7fe; border-radius: 9px; }
 .absence-context dt { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
