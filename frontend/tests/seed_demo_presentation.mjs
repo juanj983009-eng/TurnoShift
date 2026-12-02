@@ -14,6 +14,30 @@ import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+
+export function parseUtcTimestamp(sqlUtc) {
+  const normalized = String(sqlUtc).trim().replace(' ', 'T');
+  const iso = normalized.endsWith('Z') ? normalized : `${normalized}Z`;
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) {
+    throw new Error(`Timestamp UTC inválido: ${sqlUtc}`);
+  }
+  return new Date(ms);
+}
+
+export function formatSqlUtc(date) {
+  return date.toISOString().replace('T', ' ').slice(0, 19);
+}
+
+export function computeBreakWindowUtc(clockInUtc, offsetHours = 4, durationMinutes = 45) {
+  const startMs = parseUtcTimestamp(clockInUtc).getTime() + offsetHours * 3600 * 1000;
+  const endMs = startMs + durationMinutes * 60 * 1000;
+  return {
+    breakInUtc: formatSqlUtc(new Date(startMs)),
+    breakOutUtc: formatSqlUtc(new Date(endMs))
+  };
+}
 
 const BASE_URL = 'http://localhost:8081/api/v1';
 const ORG_ID = '76FAF68F-4A50-4D05-B481-E00EA2588D39';
@@ -436,21 +460,31 @@ async function run() {
   const breakOperativaId = '7EB49E63-4F4C-4EF6-A8DA-94D2219526DC';
 
   function ensureClosedAttendance(empId, clockInUtc, clockOutUtc, withBreaks = false) {
-    const exists = sql(`SELECT TOP 1 id FROM attendance_records WHERE organization_id = '${ORG_ID}' AND employee_id = '${empId}' AND clock_in_at = '${clockInUtc}';`);
-    if (exists) return exists;
-    const recId = crypto.randomUUID().toUpperCase();
-    sql(`
-      INSERT INTO attendance_records (id, organization_id, employee_id, clock_in_at, clock_out_at, status, is_corrected, lock_version, created_at, updated_at)
-      VALUES ('${recId}', '${ORG_ID}', '${empId}', '${clockInUtc}', '${clockOutUtc}', 'CERRADA', 0, 0, '${clockInUtc}', '${clockOutUtc}');
-    `);
-    if (withBreaks) {
-      const b1 = crypto.randomUUID().toUpperCase();
-      const b1Start = new Date(new Date(clockInUtc).getTime() + 4 * 3600 * 1000).toISOString().replace('T', ' ').slice(0, 19);
-      const b1End = new Date(new Date(clockInUtc).getTime() + 4.75 * 3600 * 1000).toISOString().replace('T', ' ').slice(0, 19);
+    let recId = sql(`SELECT TOP 1 id FROM attendance_records WHERE organization_id = '${ORG_ID}' AND employee_id = '${empId}' AND clock_in_at = '${clockInUtc}';`);
+    if (!recId) {
+      recId = crypto.randomUUID().toUpperCase();
       sql(`
-        INSERT INTO attendance_record_breaks (id, organization_id, attendance_record_id, employee_id, break_type, break_in_at, break_out_at, is_computable, is_cancelled, is_corrected, lock_version, created_at, updated_at)
-        VALUES ('${b1}', '${ORG_ID}', '${recId}', '${empId}', 'DESCANSO_PRINCIPAL', '${b1Start}', '${b1End}', 0, 0, 0, 0, '${b1Start}', '${b1End}');
+        INSERT INTO attendance_records (id, organization_id, employee_id, clock_in_at, clock_out_at, status, is_corrected, lock_version, created_at, updated_at)
+        VALUES ('${recId}', '${ORG_ID}', '${empId}', '${clockInUtc}', '${clockOutUtc}', 'CERRADA', 0, 0, '${clockInUtc}', '${clockOutUtc}');
       `);
+    }
+    if (withBreaks) {
+      const { breakInUtc, breakOutUtc } = computeBreakWindowUtc(clockInUtc, 4, 45);
+      const existingBreakId = sql(`SELECT TOP 1 id FROM attendance_record_breaks WHERE organization_id = '${ORG_ID}' AND attendance_record_id = '${recId}' AND break_type = 'DESCANSO_PRINCIPAL' AND is_cancelled = 0;`);
+      if (!existingBreakId) {
+        const b1 = crypto.randomUUID().toUpperCase();
+        sql(`
+          INSERT INTO attendance_record_breaks (id, organization_id, attendance_record_id, employee_id, break_type, break_in_at, break_out_at, is_computable, is_cancelled, is_corrected, lock_version, created_at, updated_at)
+          VALUES ('${b1}', '${ORG_ID}', '${recId}', '${empId}', 'DESCANSO_PRINCIPAL', '${breakInUtc}', '${breakOutUtc}', 0, 0, 0, 0, '${breakInUtc}', '${breakOutUtc}');
+        `);
+      } else {
+        sql(`
+          UPDATE attendance_record_breaks
+          SET break_in_at = '${breakInUtc}', break_out_at = '${breakOutUtc}', updated_at = SYSUTCDATETIME()
+          WHERE id = '${existingBreakId}'
+            AND (break_in_at <> '${breakInUtc}' OR break_out_at <> '${breakOutUtc}');
+        `);
+      }
     }
     return recId;
   }
@@ -697,7 +731,9 @@ async function run() {
   console.log('\n=== Carga demo completada sin errores ===');
 }
 
-run().catch(err => {
-  console.error('\nERROR EN CARGA DEMO:', err);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  run().catch(err => {
+    console.error('\nERROR EN CARGA DEMO:', err);
+    process.exit(1);
+  });
+}
