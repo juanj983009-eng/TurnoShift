@@ -1,4 +1,4 @@
-![Banner de TurnoShift: Planificación de turnos y gestión operativa de personal con vista semanal de turnos](.github/assets/readme/banner.svg)
+![Banner de TurnoShift: Planificación de turnos y gestión operativa de personal con vista semanal de turnos](.github/assets/readme/banner-turnoshift.svg)
 
 TurnoShift es una aplicación web para organizar horarios de trabajo y dar seguimiento a la operación de equipos. Reúne planificación, cobertura, asistencia y solicitudes de colaboradores en un mismo espacio.
 

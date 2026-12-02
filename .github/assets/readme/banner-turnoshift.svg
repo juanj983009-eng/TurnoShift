@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" fill="none" role="img" aria-labelledby="banner-title banner-desc">
   <title id="banner-title">TurnoShift — Planificación de turnos y gestión operativa de personal</title>
-  <desc id="banner-desc">Banner principal de TurnoShift con el símbolo de cuatro puntos de la marca, el título del proyecto y una vista esquemática de calendario semanal de turnos.</desc>
+  <desc id="banner-desc">Banner principal de TurnoShift con el símbolo de cuatro puntos de la marca, el título del proyecto y una vista esquemática animada de calendario semanal de turnos.</desc>
   <defs>
     <linearGradient id="bg-base" x1="0" y1="0" x2="1200" y2="320" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#0d1021" />
@@ -12,7 +12,7 @@
       <stop offset="100%" stop-color="#5d5fef" stop-opacity="0" />
     </radialGradient>
     <radialGradient id="glow-right" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(940 165) rotate(-15) scale(340 230)">
-      <stop offset="0%" stop-color="#7c67f6" stop-opacity="0.24" />
+      <stop offset="0%" stop-color="#7c67f6" stop-opacity="0.28" />
       <stop offset="100%" stop-color="#7c67f6" stop-opacity="0" />
     </radialGradient>
     <linearGradient id="card-border" x1="0" y1="0" x2="1200" y2="320" gradientUnits="userSpaceOnUse">
@@ -37,35 +37,70 @@
       <stop offset="0%" stop-color="#a5b4fc" />
       <stop offset="100%" stop-color="#818cf8" />
     </linearGradient>
+    <linearGradient id="top-beam-grad" x1="720" y1="0" x2="1136" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7c67f6" />
+      <stop offset="50%" stop-color="#a5b4fc" />
+      <stop offset="100%" stop-color="#5dbb9b" />
+    </linearGradient>
     <style>
-      .dot-1 { animation: dotGlow 0.55s ease-out 0.05s both; }
-      .dot-2 { animation: dotGlow 0.55s ease-out 0.20s both; }
-      .dot-3 { animation: dotGlow 0.55s ease-out 0.35s both; }
-      .dot-4 { animation: dotGlowLav 0.55s ease-out 0.50s both; }
-      .shift-a { animation: shiftRise 0.6s ease-out 0.15s both; }
-      .shift-b { animation: shiftRise 0.6s ease-out 0.30s both; }
-      .shift-c { animation: shiftRise 0.6s ease-out 0.45s both; }
-      .shift-d { animation: shiftRise 0.6s ease-out 0.60s both; }
+      .ambient-glow { animation: ambientBreath 5.5s ease-in-out infinite alternate; }
+      .cal-beam {
+        stroke-dasharray: 80 280;
+        animation: calBeamRun 4s linear infinite;
+      }
 
-      @keyframes dotGlow {
-        0% { opacity: 0.72; transform: scale(0.94); }
-        60% { opacity: 1; transform: scale(1.04); }
-        100% { opacity: 1; transform: scale(1); }
+      .dot-1 { animation: dotSoft 3.2s ease-in-out 0.0s infinite; }
+      .dot-2 { animation: dotSoft 3.2s ease-in-out 0.8s infinite; }
+      .dot-3 { animation: dotSoft 3.2s ease-in-out 1.6s infinite; }
+      .dot-4 { animation: dotSoft 3.2s ease-in-out 2.4s infinite; }
+
+      .cov-halo { animation: haloPulse 2.6s ease-in-out infinite; }
+      .cov-pill { animation: pillGlow 2.6s ease-in-out infinite; }
+
+      .av-1 { animation: haloPulse 3.2s ease-in-out 0.0s infinite; }
+      .av-2 { animation: haloPulse 3.2s ease-in-out 0.8s infinite; }
+      .av-3 { animation: haloPulse 3.2s ease-in-out 1.6s infinite; }
+      .av-4 { animation: haloPulse 3.2s ease-in-out 2.4s infinite; }
+
+      .shift-sweep-1 { stroke-dasharray: 55 240; animation: shiftSweep 3.4s linear 0.0s infinite; }
+      .shift-sweep-2 { stroke-dasharray: 55 240; animation: shiftSweep 3.4s linear 0.85s infinite; }
+      .shift-sweep-3 { stroke-dasharray: 55 240; animation: shiftSweep 3.4s linear 1.7s infinite; }
+      .shift-sweep-4 { stroke-dasharray: 55 240; animation: shiftSweep 3.4s linear 2.55s infinite; }
+
+      @keyframes ambientBreath {
+        0%   { opacity: 0.45; }
+        100% { opacity: 1; }
       }
-      @keyframes dotGlowLav {
-        0% { opacity: 0.68; transform: scale(0.94); }
-        60% { opacity: 1; transform: scale(1.05); }
-        100% { opacity: 0.96; transform: scale(1); }
+      @keyframes calBeamRun {
+        0%   { stroke-dashoffset: 360; }
+        100% { stroke-dashoffset: 0; }
       }
-      @keyframes shiftRise {
-        0% { opacity: 0.75; transform: translateY(3px); }
-        100% { opacity: 1; transform: translateY(0); }
+      @keyframes dotSoft {
+        0%, 100% { opacity: 0.72; }
+        45%      { opacity: 1; }
+      }
+      @keyframes haloPulse {
+        0%, 100% { opacity: 0.15; stroke-width: 1; }
+        45%      { opacity: 0.92; stroke-width: 3; }
+      }
+      @keyframes pillGlow {
+        0%, 100% { stroke-opacity: 0.4; }
+        45%      { stroke-opacity: 0.95; }
+      }
+      @keyframes shiftSweep {
+        0%   { stroke-dashoffset: 295; opacity: 0.2; }
+        40%  { opacity: 0.95; }
+        100% { stroke-dashoffset: 0; opacity: 0.2; }
       }
 
       @media (prefers-reduced-motion: reduce) {
+        .ambient-glow, .cal-beam,
         .dot-1, .dot-2, .dot-3, .dot-4,
-        .shift-a, .shift-b, .shift-c, .shift-d {
+        .cov-halo, .cov-pill,
+        .av-1, .av-2, .av-3, .av-4,
+        .shift-sweep-1, .shift-sweep-2, .shift-sweep-3, .shift-sweep-4 {
           animation: none !important;
+          opacity: 0.85 !important;
         }
       }
     </style>
@@ -74,7 +109,7 @@
   <!-- Background -->
   <rect x="1" y="1" width="1198" height="318" rx="20" fill="url(#bg-base)" stroke="url(#card-border)" stroke-width="1.5" />
   <rect x="1" y="1" width="1198" height="318" rx="20" fill="url(#glow-left)" />
-  <rect x="1" y="1" width="1198" height="318" rx="20" fill="url(#glow-right)" />
+  <rect class="ambient-glow" x="1" y="1" width="1198" height="318" rx="20" fill="url(#glow-right)" />
 
   <!-- Subtle background grid lines -->
   <g stroke="#818cf8" stroke-opacity="0.06" stroke-width="1">
@@ -89,24 +124,20 @@
 
   <!-- Left: Brand Identity -->
   <g transform="translate(64, 68)">
-    <!-- Four-dots Brand Icon -->
     <g transform="translate(0, 0)">
       <rect x="0" y="0" width="64" height="64" rx="16" fill="url(#brand-badge)" stroke="#c4b5fd" stroke-opacity="0.5" stroke-width="1.5" />
-      <circle class="dot-1" cx="21.5" cy="21.5" r="6.8" fill="#ffffff" style="transform-origin: 21.5px 21.5px;" />
-      <circle class="dot-2" cx="42.5" cy="21.5" r="6.8" fill="#ffffff" style="transform-origin: 42.5px 21.5px;" />
-      <circle class="dot-3" cx="21.5" cy="42.5" r="6.8" fill="#ffffff" style="transform-origin: 21.5px 42.5px;" />
-      <circle class="dot-4" cx="42.5" cy="42.5" r="6.8" fill="#ddd6fe" style="transform-origin: 42.5px 42.5px;" />
+      <circle class="dot-1" cx="21.5" cy="21.5" r="6.8" fill="#ffffff" />
+      <circle class="dot-2" cx="42.5" cy="21.5" r="6.8" fill="#ffffff" />
+      <circle class="dot-3" cx="21.5" cy="42.5" r="6.8" fill="#ffffff" />
+      <circle class="dot-4" cx="42.5" cy="42.5" r="6.8" fill="#ddd6fe" />
     </g>
 
-    <!-- Brand Name -->
     <text x="84" y="48" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif" font-size="52" font-weight="700" letter-spacing="-1">TurnoShift</text>
 
-    <!-- Subtitle -->
     <text x="2" y="108" fill="#e0e7ff" font-family="'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif" font-size="22" font-weight="500">
       Planificación de turnos y gestión operativa de personal
     </text>
 
-    <!-- Subtle Pillar Pills -->
     <g transform="translate(2, 138)" font-family="'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="600">
       <rect x="0" y="0" width="122" height="32" rx="8" fill="#5d5fef" fill-opacity="0.22" stroke="#818cf8" stroke-opacity="0.45" stroke-width="1" />
       <circle cx="16" cy="16" r="4" fill="#a5b4fc" />
@@ -128,11 +159,12 @@
 
   <!-- Right: Weekly Calendar & Shifts Card -->
   <g transform="translate(720, 44)">
-    <rect x="0" y="0" width="416" height="232" rx="16" fill="url(#cal-panel)" stroke="#818cf8" stroke-opacity="0.3" stroke-width="1.2" />
+    <rect x="0" y="0" width="416" height="232" rx="16" fill="url(#cal-panel)" stroke="#818cf8" stroke-opacity="0.34" stroke-width="1.2" />
+    <!-- Top luminous sweep along calendar border -->
+    <line class="cal-beam" x1="20" y1="1" x2="396" y2="1" stroke="url(#top-beam-grad)" stroke-width="2.6" stroke-linecap="round" />
 
     <!-- Card Header -->
     <g transform="translate(20, 18)">
-      <!-- Mini calendar icon -->
       <rect x="0" y="1" width="18" height="17" rx="4" stroke="#c4b5fd" stroke-width="1.5" />
       <line x1="0" y1="6.5" x2="18" y2="6.5" stroke="#c4b5fd" stroke-width="1.5" />
       <line x1="5" y1="-1" x2="5" y2="3" stroke="#c4b5fd" stroke-width="1.5" stroke-linecap="round" />
@@ -140,15 +172,16 @@
 
       <text x="28" y="14" fill="#ede9fe" font-family="'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="600">Horario semanal · Equipo</text>
 
-      <!-- Coverage Pill -->
-      <rect x="292" y="-2" width="84" height="22" rx="11" fill="#5dbb9b" fill-opacity="0.18" stroke="#5dbb9b" stroke-opacity="0.45" stroke-width="1" />
+      <!-- Coverage Pill (animated halo) -->
+      <rect class="cov-pill" x="292" y="-2" width="84" height="22" rx="11" fill="#5dbb9b" fill-opacity="0.18" stroke="#5dbb9b" stroke-width="1.2" />
+      <circle class="cov-halo" cx="305" cy="9" r="6.5" stroke="#5dbb9b" />
       <circle cx="305" cy="9" r="3.5" fill="#5dbb9b" />
       <text x="315" y="13" fill="#d1fae5" font-family="'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="600">Cubierto</text>
     </g>
 
     <line x1="20" y1="50" x2="396" y2="50" stroke="#818cf8" stroke-opacity="0.16" stroke-width="1" />
 
-    <!-- Day Column Headers (L M X J V S D) -->
+    <!-- Day Column Headers -->
     <g transform="translate(56, 70)" font-family="'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="600" text-anchor="middle">
       <text x="22" y="0" fill="#9ca3af">L</text>
       <text x="72" y="0" fill="#9ca3af">M</text>
@@ -170,42 +203,50 @@
       <line x1="297" y1="0" x2="297" y2="128" />
     </g>
 
-    <!-- Team Avatars (Left column) -->
+    <!-- Team Avatars (Staggered halo pulses) -->
     <g transform="translate(22, 88)">
-      <circle cx="11" cy="11" r="10" fill="#5d5fef" fill-opacity="0.35" stroke="#818cf8" stroke-opacity="0.6" stroke-width="1" />
+      <circle class="av-1" cx="11" cy="11" r="12" stroke="#818cf8" />
+      <circle cx="11" cy="11" r="10" fill="#5d5fef" fill-opacity="0.35" stroke="#818cf8" stroke-opacity="0.65" stroke-width="1" />
       <text x="11" y="15" fill="#ede9fe" font-family="'Segoe UI', system-ui, sans-serif" font-size="10" font-weight="700" text-anchor="middle">A</text>
 
-      <circle cx="11" cy="43" r="10" fill="#7c67f6" fill-opacity="0.35" stroke="#c4b5fd" stroke-opacity="0.6" stroke-width="1" />
+      <circle class="av-2" cx="11" cy="43" r="12" stroke="#c4b5fd" />
+      <circle cx="11" cy="43" r="10" fill="#7c67f6" fill-opacity="0.35" stroke="#c4b5fd" stroke-opacity="0.65" stroke-width="1" />
       <text x="11" y="47" fill="#ede9fe" font-family="'Segoe UI', system-ui, sans-serif" font-size="10" font-weight="700" text-anchor="middle">M</text>
 
-      <circle cx="11" cy="75" r="10" fill="#5dbb9b" fill-opacity="0.28" stroke="#5dbb9b" stroke-opacity="0.6" stroke-width="1" />
+      <circle class="av-3" cx="11" cy="75" r="12" stroke="#5dbb9b" />
+      <circle cx="11" cy="75" r="10" fill="#5dbb9b" fill-opacity="0.28" stroke="#5dbb9b" stroke-opacity="0.65" stroke-width="1" />
       <text x="11" y="79" fill="#d1fae5" font-family="'Segoe UI', system-ui, sans-serif" font-size="10" font-weight="700" text-anchor="middle">C</text>
 
-      <circle cx="11" cy="107" r="10" fill="#818cf8" fill-opacity="0.3" stroke="#a5b4fc" stroke-opacity="0.6" stroke-width="1" />
+      <circle class="av-4" cx="11" cy="107" r="12" stroke="#a5b4fc" />
+      <circle cx="11" cy="107" r="10" fill="#818cf8" fill-opacity="0.3" stroke="#a5b4fc" stroke-opacity="0.65" stroke-width="1" />
       <text x="11" y="111" fill="#ede9fe" font-family="'Segoe UI', system-ui, sans-serif" font-size="10" font-weight="700" text-anchor="middle">L</text>
     </g>
 
-    <!-- Shift Blocks -->
+    <!-- Shift Blocks + Luminous Sweeps -->
     <g transform="translate(56, 88)">
       <!-- Row 1 -->
-      <rect class="shift-a" x="4" y="2" width="88" height="18" rx="6" fill="url(#shift-violet)" />
-      <rect class="shift-b" x="104" y="2" width="138" height="18" rx="6" fill="url(#shift-lavender)" fill-opacity="0.88" />
-      <rect class="shift-c" x="254" y="2" width="40" height="18" rx="6" fill="#312e81" stroke="#818cf8" stroke-opacity="0.5" stroke-width="1" />
+      <rect x="4" y="2" width="88" height="18" rx="6" fill="url(#shift-violet)" />
+      <rect x="104" y="2" width="138" height="18" rx="6" fill="url(#shift-lavender)" fill-opacity="0.88" />
+      <rect x="254" y="2" width="40" height="18" rx="6" fill="#312e81" stroke="#818cf8" stroke-opacity="0.5" stroke-width="1" />
+      <line class="shift-sweep-1" x1="108" y1="11" x2="238" y2="11" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" />
 
       <!-- Row 2 -->
-      <rect class="shift-b" x="54" y="34" width="88" height="18" rx="6" fill="#7c67f6" fill-opacity="0.85" />
-      <rect class="shift-c" x="154" y="34" width="88" height="18" rx="6" fill="url(#shift-violet)" />
-      <rect class="shift-d" x="254" y="34" width="88" height="18" rx="6" fill="#5dbb9b" fill-opacity="0.78" />
+      <rect x="54" y="34" width="88" height="18" rx="6" fill="#7c67f6" fill-opacity="0.85" />
+      <rect x="154" y="34" width="88" height="18" rx="6" fill="url(#shift-violet)" />
+      <rect x="254" y="34" width="88" height="18" rx="6" fill="#5dbb9b" fill-opacity="0.78" />
+      <line class="shift-sweep-2" x1="158" y1="43" x2="238" y2="43" stroke="#ede9fe" stroke-width="2.2" stroke-linecap="round" />
 
       <!-- Row 3 -->
-      <rect class="shift-a" x="4" y="66" width="138" height="18" rx="6" fill="#a5b4fc" fill-opacity="0.82" />
-      <rect class="shift-c" x="204" y="66" width="88" height="18" rx="6" fill="url(#shift-violet)" />
-      <rect class="shift-d" x="304" y="66" width="38" height="18" rx="6" fill="#c4b5fd" fill-opacity="0.75" />
+      <rect x="4" y="66" width="138" height="18" rx="6" fill="#a5b4fc" fill-opacity="0.82" />
+      <rect x="204" y="66" width="88" height="18" rx="6" fill="url(#shift-violet)" />
+      <rect x="304" y="66" width="38" height="18" rx="6" fill="#c4b5fd" fill-opacity="0.75" />
+      <line class="shift-sweep-3" x1="8" y1="75" x2="138" y2="75" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" />
 
       <!-- Row 4 -->
-      <rect class="shift-b" x="4" y="98" width="40" height="18" rx="6" fill="#5dbb9b" fill-opacity="0.78" />
-      <rect class="shift-c" x="104" y="98" width="88" height="18" rx="6" fill="#7c67f6" fill-opacity="0.85" />
-      <rect class="shift-d" x="204" y="98" width="138" height="18" rx="6" fill="url(#shift-lavender)" fill-opacity="0.85" />
+      <rect x="4" y="98" width="40" height="18" rx="6" fill="#5dbb9b" fill-opacity="0.78" />
+      <rect x="104" y="98" width="88" height="18" rx="6" fill="#7c67f6" fill-opacity="0.85" />
+      <rect x="204" y="98" width="138" height="18" rx="6" fill="url(#shift-lavender)" fill-opacity="0.85" />
+      <line class="shift-sweep-4" x1="208" y1="107" x2="338" y2="107" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" />
     </g>
   </g>
 </svg>
