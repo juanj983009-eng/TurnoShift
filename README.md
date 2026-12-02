@@ -196,8 +196,8 @@ El correo se configura mediante variables de entorno del backend y necesita conf
 
 ## Alcance
 
-![TurnoShift es un proyecto de portafolio en evolución](.github/assets/readme/alcance.svg)
+![TurnoShift: proyecto de portafolio en evolución preparado para ejecutarse localmente](.github/assets/readme/cierre-alcance.svg)
 
-TurnoShift es un proyecto de portafolio en evolución. La configuración de desarrollo local y los datos de demostración deben revisarse antes de preparar un despliegue público.
+La configuración de desarrollo local, las credenciales de ejemplo y los datos de demostración deben revisarse y endurecerse antes de preparar cualquier despliegue público.
 
-[↑ Volver al inicio](#top)
+[![Volver al inicio del README](.github/assets/readme/btn-inicio.svg)](#top) [![Ir a Ejecución local](.github/assets/readme/nav-ejecucion.svg)](#ejecución-local) [![Ir a Arquitectura](.github/assets/readme/nav-arquitectura.svg)](#arquitectura)
