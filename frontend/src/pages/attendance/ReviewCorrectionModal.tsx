@@ -8,6 +8,7 @@ import {
 } from '../../utils/attendanceUtils';
 import { IconClose, IconAlertTriangle, IconCheck } from '../../components/common/Icons';
 import '../../styles/catalog-dialog.css';
+import './ReviewCorrectionModal.css';
 import { ModalBackdrop } from '../../components/common/ModalBackdrop';
 
 interface ReviewCorrectionModalProps {
@@ -100,7 +101,7 @@ export function ReviewCorrectionModal({
       role="presentation"
     >
       <div
-        className="modal-card catalog-dialog catalog-dialog--md"
+        className={`modal-card catalog-dialog catalog-dialog--md review-correction ${isReview ? 'review-correction--review' : 'review-correction--reject'}`}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-labelledby="review-modal-title"
@@ -108,7 +109,7 @@ export function ReviewCorrectionModal({
       >
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ color: isReview ? '#059669' : '#e11d48', display: 'flex' }}>
+            <span className="review-correction__icon">
               {isReview ? <IconCheck size={22} /> : <IconAlertTriangle size={22} />}
             </span>
             <h2 id="review-modal-title" className="modal-title" style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>
@@ -127,7 +128,7 @@ export function ReviewCorrectionModal({
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="modal-body review-correction__body">
             {errorMsg && (
               <div className="attendance-alert attendance-alert--error" role="alert">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -137,35 +138,13 @@ export function ReviewCorrectionModal({
               </div>
             )}
 
-            {/* Aviso de no mutación automática */}
-            <div
-              style={{
-                background: '#f8fafc',
-                border: '1px solid #cbd5e1',
-                borderRadius: 8,
-                padding: '12px 14px',
-                fontSize: 12,
-                color: '#475569',
-                lineHeight: 1.45
-              }}
-            >
-              <strong>Nota importante:</strong> Esta acción registra formalmente la revisión administrativa de la solicitud para auditoría.
-              <strong> No modifica automáticamente</strong> la jornada registrada en el sistema de asistencia.
+            <div className="review-correction__notice" role="note">
+              <IconAlertTriangle size={18} />
+              <div><strong>La jornada no cambia automáticamente</strong><p>Esta acción registra la resolución de la solicitud para auditoría.</p></div>
             </div>
 
-            {/* Datos de la solicitud */}
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 8,
-                fontSize: 13,
-                background: '#fafafa',
-                border: '1px solid #f1f5f9',
-                borderRadius: 8,
-                padding: '12px 14px'
-              }}
-            >
+            <div className="review-correction__details">
+              <div className="review-correction__eyebrow">DETALLE DE LA SOLICITUD</div>
               <div>
                 <span style={{ color: '#64748b' }}>Colaborador: </span>
                 <strong>{request.employeeDisplayName || '—'}</strong>{' '}
@@ -230,7 +209,7 @@ export function ReviewCorrectionModal({
             </div>
 
             {/* Comentario de revisión o rechazo */}
-            <div className="employee-field">
+            <div className="employee-field review-correction__comment">
               <label htmlFor="review-comment" className="employee-field__label" style={{ fontWeight: 600 }}>
                 Comentario de resolución (opcional)
               </label>
