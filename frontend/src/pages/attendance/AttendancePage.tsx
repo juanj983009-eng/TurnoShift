@@ -1761,6 +1761,7 @@ export default function AttendancePage() {
                 </p>
               </div>
             ) : (
+              <div className="attendance-corrections-scroll" role="region" aria-label="Tabla de solicitudes" tabIndex={0}>
               <table className="attendance-table attendance-table--corrections">
                 <thead>
                   <tr>
@@ -1952,6 +1953,7 @@ export default function AttendancePage() {
                   })}
                 </tbody>
               </table>
+              </div>
             )}
           </section>
         </div>
