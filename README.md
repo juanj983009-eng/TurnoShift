@@ -175,7 +175,7 @@ Set-Location backend
 
 ## Seguridad y operación
 
-![Panel de Seguridad: Spring Security, sesiones en SQL Server con Spring Session JDBC, protección CSRF, contraseñas con Argon2id y control por rol, organización y sede](.github/assets/readme/seguridad.svg) ![Panel de Operación: comprobación de salud del servicio, respaldos de SQL Server (completo o diferencial, verificación y retención) y configuración de correo por variables de entorno](.github/assets/readme/operacion.svg)
+![Panel de Seguridad y operación de TurnoShift: Seguridad (Spring Security, Spring Session JDBC, protección CSRF, Argon2id y roles por organización y sede) y Operación (comprobación de salud, respaldos de SQL Server completo o diferencial con verificación y retención, y configuración de correo)](.github/assets/readme/seguridad-operacion.svg)
 
 El backend utiliza Spring Security ([`SecurityConfig.java`](backend/src/main/java/com/turnoshift/security/SecurityConfig.java)), revalidación de sesión ([`SessionRevalidationFilter.java`](backend/src/main/java/com/turnoshift/security/SessionRevalidationFilter.java)), sesiones almacenadas mediante Spring Session JDBC, protección CSRF ([`CsrfController.java`](backend/src/main/java/com/turnoshift/security/CsrfController.java)) y contraseñas procesadas con Argon2id. Los controles de acceso se aplican por rol y alcance de organización o sede según la operación.
 
