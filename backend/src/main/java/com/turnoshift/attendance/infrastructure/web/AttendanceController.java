@@ -8,12 +8,14 @@ import com.turnoshift.attendance.application.GetAttendanceHoursReportUseCase;
 import com.turnoshift.attendance.application.GetMyAttendanceRecordsUseCase;
 import com.turnoshift.attendance.application.GetMyAttendanceStatusUseCase;
 import com.turnoshift.attendance.application.GetOrganizationAttendanceRecordsUseCase;
+import com.turnoshift.attendance.domain.AttendanceHoursEmployeeSummary;
 import com.turnoshift.attendance.domain.AttendanceHoursGlobalSummary;
 import com.turnoshift.attendance.domain.AttendanceHoursReport;
 import com.turnoshift.attendance.domain.AttendanceRecord;
 import com.turnoshift.attendance.domain.AttendanceRecordBreak;
 import com.turnoshift.attendance.domain.AttendanceRecordStatus;
 import com.turnoshift.attendance.domain.AttendanceRecordWithEmployee;
+import com.turnoshift.organization.application.SiteSecurityService;
 import com.turnoshift.attendance.domain.AttendanceStatusView;
 import com.turnoshift.attendance.domain.exceptions.AttendanceBreakConflictException;
 import com.turnoshift.attendance.domain.exceptions.AttendanceBreakNotFoundException;
@@ -107,6 +109,9 @@ public class AttendanceController {
     private final OrganizationConfigurationRepository organizationConfigurationRepository;
     private final AttendanceExcelExporter attendanceExcelExporter;
     private final GetAttendanceHoursReportUseCase getAttendanceHoursReportUseCase;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private SiteSecurityService siteSecurityService;
     private final SecurityContextHolderStrategy securityContextHolderStrategy =
             SecurityContextHolder.getContextHolderStrategy();
 
@@ -753,13 +758,6 @@ public class AttendanceController {
                     "ACCESS_DENIED", httpRequest.getRequestURI());
         }
 
-        // Multisede Entrega 1.3 / Doc 37 §4.2: Jornadas sin sede explícita son exclusivas de ADMINISTRADOR.
-        if ("SUPERVISOR".equalsIgnoreCase(identity.role())) {
-            return ResponseEntity.ok()
-                    .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                    .body(List.of());
-        }
-
         ZoneId zone = resolveZoneId(identity);
         Instant from;
         Instant to;
@@ -783,18 +781,16 @@ public class AttendanceController {
             }
         }
 
-        List<AttendanceRecordWithEmployee> records;
-        if ("SUPERVISOR".equalsIgnoreCase(identity.role())) {
-            records = List.of();
-        } else {
-            records = getOrganizationAttendanceRecordsUseCase.execute(
-                    identity.organizationId(),
-                    employeeId,
-                    from,
-                    to,
-                    status
-            );
-        }
+        List<AttendanceRecordWithEmployee> records = filterRecordsForActor(
+                identity,
+                getOrganizationAttendanceRecordsUseCase.execute(
+                        identity.organizationId(),
+                        employeeId,
+                        from,
+                        to,
+                        status
+                )
+        );
 
         List<AttendanceRecordWithEmployeeResponse> response = records.stream()
                 .map(AttendanceRecordWithEmployeeResponse::fromDomain)
@@ -853,18 +849,16 @@ public class AttendanceController {
             }
         }
 
-        List<AttendanceRecordWithEmployee> records;
-        if ("SUPERVISOR".equalsIgnoreCase(identity.role())) {
-            records = List.of();
-        } else {
-            records = getOrganizationAttendanceRecordsUseCase.execute(
-                    identity.organizationId(),
-                    employeeId,
-                    from,
-                    to,
-                    status
-            );
-        }
+        List<AttendanceRecordWithEmployee> records = filterRecordsForActor(
+                identity,
+                getOrganizationAttendanceRecordsUseCase.execute(
+                        identity.organizationId(),
+                        employeeId,
+                        from,
+                        to,
+                        status
+                )
+        );
 
         String orgDisplayName = "TurnoShift";
         if (organizationConfigurationRepository != null) {
@@ -960,27 +954,7 @@ public class AttendanceController {
                     "INVALID_DATE_RANGE", httpRequest.getRequestURI());
         }
 
-        AttendanceHoursReport report;
-        if ("SUPERVISOR".equalsIgnoreCase(identity.role())) {
-            AttendanceHoursGlobalSummary summary = new AttendanceHoursGlobalSummary(0, 0, 0, 0, 0L, "00:00:00");
-            report = new AttendanceHoursReport(
-                    startDate,
-                    endDate,
-                    startDate.atStartOfDay(zone).toInstant(),
-                    endDate.plusDays(1).atStartOfDay(zone).toInstant(),
-                    zone.getId(),
-                    List.of(),
-                    summary
-            );
-        } else {
-            report = getAttendanceHoursReportUseCase.execute(
-                    identity.organizationId(),
-                    startDate,
-                    endDate,
-                    employeeId,
-                    zone
-            );
-        }
+        AttendanceHoursReport report = buildHoursReportForActor(identity, startDate, endDate, employeeId, zone);
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
@@ -1040,27 +1014,7 @@ public class AttendanceController {
                     "INVALID_DATE_RANGE", httpRequest.getRequestURI());
         }
 
-        AttendanceHoursReport report;
-        if ("SUPERVISOR".equalsIgnoreCase(identity.role())) {
-            AttendanceHoursGlobalSummary summary = new AttendanceHoursGlobalSummary(0, 0, 0, 0, 0L, "00:00:00");
-            report = new AttendanceHoursReport(
-                    startDate,
-                    endDate,
-                    startDate.atStartOfDay(zone).toInstant(),
-                    endDate.plusDays(1).atStartOfDay(zone).toInstant(),
-                    zone.getId(),
-                    List.of(),
-                    summary
-            );
-        } else {
-            report = getAttendanceHoursReportUseCase.execute(
-                    identity.organizationId(),
-                    startDate,
-                    endDate,
-                    employeeId,
-                    zone
-            );
-        }
+        AttendanceHoursReport report = buildHoursReportForActor(identity, startDate, endDate, employeeId, zone);
 
         String orgDisplayName = "TurnoShift";
         if (organizationConfigurationRepository != null) {
@@ -1190,5 +1144,113 @@ public class AttendanceController {
     public ResponseEntity<ProblemDetailDto> handleIllegalArgument(HttpServletRequest request, IllegalArgumentException ex) {
         return buildProblem(HttpStatus.BAD_REQUEST, "/problems/validation-failed",
                 "Petición inválida", ex.getMessage(), "VALIDATION_FAILED", request.getRequestURI());
+    }
+
+    private List<AttendanceRecordWithEmployee> filterRecordsForActor(
+            AuthenticatedIdentity identity,
+            List<AttendanceRecordWithEmployee> records
+    ) {
+        if (!"SUPERVISOR".equalsIgnoreCase(identity.role())) {
+            return records;
+        }
+        if (siteSecurityService == null || records.isEmpty()) {
+            return List.of();
+        }
+        java.util.Map<UUID, Boolean> scopeCache = new java.util.HashMap<>();
+        return records.stream()
+                .filter(r -> scopeCache.computeIfAbsent(
+                        r.employeeId(),
+                        empId -> siteSecurityService.isEmployeeInSupervisorScope(identity.organizationId(), identity.userId(), empId)
+                ))
+                .toList();
+    }
+
+    private AttendanceHoursReport buildHoursReportForActor(
+            AuthenticatedIdentity identity,
+            LocalDate startDate,
+            LocalDate endDate,
+            UUID employeeId,
+            ZoneId zone
+    ) {
+        boolean isSupervisor = "SUPERVISOR".equalsIgnoreCase(identity.role());
+        if (isSupervisor && siteSecurityService == null) {
+            return emptyHoursReport(startDate, endDate, zone);
+        }
+        if (isSupervisor && employeeId != null
+                && !siteSecurityService.isEmployeeInSupervisorScope(identity.organizationId(), identity.userId(), employeeId)) {
+            return emptyHoursReport(startDate, endDate, zone);
+        }
+
+        AttendanceHoursReport report = getAttendanceHoursReportUseCase.execute(
+                identity.organizationId(),
+                startDate,
+                endDate,
+                employeeId,
+                zone
+        );
+        if (!isSupervisor) {
+            return report;
+        }
+
+        java.util.Map<UUID, Boolean> scopeCache = new java.util.HashMap<>();
+        List<AttendanceHoursEmployeeSummary> filteredItems = report.items().stream()
+                .filter(item -> scopeCache.computeIfAbsent(
+                        item.employeeId(),
+                        empId -> siteSecurityService.isEmployeeInSupervisorScope(identity.organizationId(), identity.userId(), empId)
+                ))
+                .toList();
+
+        int closed = 0;
+        int open = 0;
+        int corrected = 0;
+        long netSec = 0L;
+        long grossSec = 0L;
+        long compBreakSec = 0L;
+        long nonCompBreakSec = 0L;
+        for (AttendanceHoursEmployeeSummary item : filteredItems) {
+            closed += item.closedRecordsCount();
+            open += item.openRecordsCount();
+            corrected += item.correctedRecordsCount();
+            netSec += item.totalDurationSeconds();
+            grossSec += item.grossDurationSeconds();
+            compBreakSec += item.computableBreakSeconds();
+            nonCompBreakSec += item.nonComputableBreakSeconds();
+        }
+
+        AttendanceHoursGlobalSummary summary = new AttendanceHoursGlobalSummary(
+                filteredItems.size(),
+                closed,
+                open,
+                corrected,
+                netSec,
+                GetAttendanceHoursReportUseCase.formatDuration(netSec),
+                grossSec,
+                GetAttendanceHoursReportUseCase.formatDuration(grossSec),
+                compBreakSec,
+                GetAttendanceHoursReportUseCase.formatDuration(compBreakSec),
+                nonCompBreakSec,
+                GetAttendanceHoursReportUseCase.formatDuration(nonCompBreakSec)
+        );
+        return new AttendanceHoursReport(
+                report.startDate(),
+                report.endDate(),
+                report.rangeStart(),
+                report.rangeEnd(),
+                report.timeZone(),
+                filteredItems,
+                summary
+        );
+    }
+
+    private static AttendanceHoursReport emptyHoursReport(LocalDate startDate, LocalDate endDate, ZoneId zone) {
+        return new AttendanceHoursReport(
+                startDate,
+                endDate,
+                startDate.atStartOfDay(zone).toInstant(),
+                endDate.plusDays(1).atStartOfDay(zone).toInstant(),
+                zone.getId(),
+                List.of(),
+                new AttendanceHoursGlobalSummary(0, 0, 0, 0, 0L, "0m")
+        );
     }
 }

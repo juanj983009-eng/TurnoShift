@@ -86,7 +86,10 @@ class AttendanceControllerTest {
     private BusinessIdempotencyRepository idempotencyRepository;
     @Mock
     private GetAttendanceHoursReportUseCase getAttendanceHoursReportUseCase;
+    @Mock
+    private com.turnoshift.organization.application.SiteSecurityService siteSecurityService;
 
+    private AttendanceController controller;
     private MockMvc mockMvc;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final Clock clock = Clock.systemUTC();
@@ -97,7 +100,7 @@ class AttendanceControllerTest {
 
     @BeforeEach
     void setUp() {
-        AttendanceController controller = new AttendanceController(
+        this.controller = new AttendanceController(
                 clockInUseCase,
                 clockOutUseCase,
                 breakInUseCase,
@@ -113,7 +116,8 @@ class AttendanceControllerTest {
                 new AttendanceExcelExporter(),
                 getAttendanceHoursReportUseCase
         );
-        this.mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        org.springframework.test.util.ReflectionTestUtils.setField(this.controller, "siteSecurityService", siteSecurityService);
+        this.mockMvc = MockMvcBuilders.standaloneSetup(this.controller).build();
     }
 
     @AfterEach
@@ -643,5 +647,75 @@ class AttendanceControllerTest {
                         .content("{\"attendanceRecordId\":\"" + recordId + "\",\"expectedRecordLockVersion\":0,\"closeOpenBreak\":true,\"attendanceBreakId\":\"" + breakId + "\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_BREAK_LOCK_VERSION"));
+    }
+
+    @Test
+    @DisplayName("getOrganizationAttendanceRecords filtra registros de SUPERVISOR solo a colaboradores de sus sedes autorizadas")
+    void getOrganizationRecords_supervisorScopedToAuthorizedSites() throws Exception {
+        authenticate("SUPERVISOR", null);
+        UUID inScopeEmp = UUID.randomUUID();
+        UUID outOfScopeEmp = UUID.randomUUID();
+        Instant in = Instant.parse("2026-12-01T13:00:00Z");
+        Instant out = Instant.parse("2026-12-01T21:00:00Z");
+
+        AttendanceRecordWithEmployee allowedRec = new AttendanceRecordWithEmployee(
+                UUID.randomUUID(), orgId, inScopeEmp, "EMP-001", "Carlos Mendoza",
+                in, out, AttendanceRecordStatus.CERRADA, in, out
+        );
+        AttendanceRecordWithEmployee deniedRec = new AttendanceRecordWithEmployee(
+                UUID.randomUUID(), orgId, outOfScopeEmp, "EMP-999", "Otro Sede",
+                in, out, AttendanceRecordStatus.CERRADA, in, out
+        );
+
+        when(getOrganizationAttendanceRecordsUseCase.execute(eq(orgId), org.mockito.ArgumentMatchers.isNull(), any(), any(), any()))
+                .thenReturn(List.of(allowedRec, deniedRec));
+        when(siteSecurityService.isEmployeeInSupervisorScope(orgId, userId, inScopeEmp)).thenReturn(true);
+        when(siteSecurityService.isEmployeeInSupervisorScope(orgId, userId, outOfScopeEmp)).thenReturn(false);
+
+        mockMvc.perform(get("/api/v1/attendance/records"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].employeeCode").value("EMP-001"));
+    }
+
+    @Test
+    @DisplayName("getAttendanceHoursReport filtra y recalcula totales globales de SUPERVISOR según sus sedes autorizadas")
+    void getAttendanceHoursReport_supervisorScopedAndRecomputesSummary() throws Exception {
+        authenticate("SUPERVISOR", null);
+        UUID inScopeEmp = UUID.randomUUID();
+        UUID outOfScopeEmp = UUID.randomUUID();
+        LocalDate start = LocalDate.of(2026, 11, 30);
+        LocalDate end = LocalDate.of(2026, 12, 6);
+
+        var inScopeSummary = new com.turnoshift.attendance.domain.AttendanceHoursEmployeeSummary(
+                inScopeEmp, "EMP-001", "Carlos Mendoza", 1, 0, 0, 28800L, "8h", List.of()
+        );
+        var outOfScopeSummary = new com.turnoshift.attendance.domain.AttendanceHoursEmployeeSummary(
+                outOfScopeEmp, "EMP-999", "Otro Sede", 2, 0, 0, 57600L, "16h", List.of()
+        );
+        AttendanceHoursReport fullReport = new AttendanceHoursReport(
+                start, end,
+                Instant.parse("2026-11-30T05:00:00Z"),
+                Instant.parse("2026-12-07T05:00:00Z"),
+                "America/Lima",
+                List.of(inScopeSummary, outOfScopeSummary),
+                new AttendanceHoursGlobalSummary(2, 3, 0, 0, 86400L, "24h")
+        );
+
+        when(getAttendanceHoursReportUseCase.execute(eq(orgId), eq(start), eq(end), org.mockito.ArgumentMatchers.isNull(), any(ZoneId.class)))
+                .thenReturn(fullReport);
+        when(siteSecurityService.isEmployeeInSupervisorScope(orgId, userId, inScopeEmp)).thenReturn(true);
+        when(siteSecurityService.isEmployeeInSupervisorScope(orgId, userId, outOfScopeEmp)).thenReturn(false);
+
+        mockMvc.perform(get("/api/v1/attendance/reports/hours")
+                        .param("startDate", "2026-11-30")
+                        .param("endDate", "2026-12-06"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].employeeCode").value("EMP-001"))
+                .andExpect(jsonPath("$.summary.totalEmployees").value(1))
+                .andExpect(jsonPath("$.summary.totalClosedRecords").value(1))
+                .andExpect(jsonPath("$.summary.totalDurationSeconds").value(28800))
+                .andExpect(jsonPath("$.summary.totalDurationFormatted").value("8h"));
     }
 }

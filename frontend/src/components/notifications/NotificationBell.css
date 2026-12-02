@@ -506,6 +506,14 @@
     animation: notif-sheet-enter 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
+  .notif-dropdown__list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
   @keyframes notif-sheet-enter {
     from {
       opacity: 0;

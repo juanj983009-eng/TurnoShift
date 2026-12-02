@@ -223,7 +223,7 @@ public class SiteSecurityService {
         Objects.requireNonNull(assignmentId, "assignmentId no puede ser nulo");
 
         String sql = "SELECT s.site_id " +
-                     "FROM published_shift_assignments psa " +
+                     "FROM publication_assignments psa " +
                      "JOIN schedule_publications sp ON sp.id = psa.publication_id " +
                      "JOIN schedules s ON s.id = sp.schedule_id " +
                      "WHERE psa.assignment_id = ? AND s.organization_id = ?";

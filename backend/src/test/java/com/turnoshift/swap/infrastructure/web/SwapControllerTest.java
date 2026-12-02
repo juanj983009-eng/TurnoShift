@@ -317,4 +317,53 @@ class SwapControllerTest {
                     .containsKey("SwapCandidateResponse");
         }
     }
+
+    @Test
+    @DisplayName("GET /api/v1/swaps?status=PENDIENTE_SUPERVISOR devuelve 200 filtrado por sedes autorizadas para SUPERVISOR")
+    void getAdminSwaps_unpagedSupervisor_filtersByAuthorizedSites() throws Exception {
+        authenticate(supervisorUser, null, "SUPERVISOR");
+        UUID authorizedSite = UUID.randomUUID();
+        UUID unauthorizedSite = UUID.randomUUID();
+        UUID assignAuth = UUID.randomUUID();
+        UUID assignUnauth = UUID.randomUUID();
+        UUID swapAuth = UUID.randomUUID();
+        UUID swapUnauth = UUID.randomUUID();
+
+        UUID posId = UUID.randomUUID();
+        var srcAuth = new com.turnoshift.swap.application.SwapDetailView.SwapShiftItemView(
+                assignAuth, revA, schedId, empColabA, "Colab A", posId, "Mantenimiento",
+                Instant.parse("2026-12-04T13:00:00Z"), Instant.parse("2026-12-04T21:00:00Z")
+        );
+        var srcUnauth = new com.turnoshift.swap.application.SwapDetailView.SwapShiftItemView(
+                assignUnauth, revA, schedId, empColabA, "Colab A", posId, "Mantenimiento",
+                Instant.parse("2026-12-04T13:00:00Z"), Instant.parse("2026-12-04T21:00:00Z")
+        );
+        var targetShift = new com.turnoshift.swap.application.SwapDetailView.SwapShiftItemView(
+                assignB, revB, schedId, empColabB, "Colab B", posId, "Mantenimiento",
+                Instant.parse("2026-12-05T13:00:00Z"), Instant.parse("2026-12-05T21:00:00Z")
+        );
+
+        var viewAuth = new com.turnoshift.swap.application.SwapDetailView(
+                swapAuth, SwapStatus.PENDIENTE_SUPERVISOR, 1L, now.plusSeconds(3600), null, null, null,
+                userColabA, "Colab A", userColabB, "Colab B",
+                srcAuth, targetShift, List.of(), List.of()
+        );
+        var viewUnauth = new com.turnoshift.swap.application.SwapDetailView(
+                swapUnauth, SwapStatus.PENDIENTE_SUPERVISOR, 1L, now.plusSeconds(3600), null, null, null,
+                userColabA, "Colab A", userColabB, "Colab B",
+                srcUnauth, targetShift, List.of(), List.of()
+        );
+
+        when(getAdminSwapsUseCase.execute(orgId, supervisorUser, "SUPERVISOR", SwapStatus.PENDIENTE_SUPERVISOR))
+                .thenReturn(List.of(viewAuth, viewUnauth));
+        when(siteSecurityService.listAccessibleSites(orgId, supervisorUser, "SUPERVISOR"))
+                .thenReturn(List.of(new com.turnoshift.organization.domain.AccessibleSiteDto(authorizedSite, "PRINCIPAL", "Sede Surco", true, true, true)));
+        when(siteSecurityService.findSiteIdByPublishedAssignmentId(orgId, assignAuth)).thenReturn(authorizedSite);
+        when(siteSecurityService.findSiteIdByPublishedAssignmentId(orgId, assignUnauth)).thenReturn(unauthorizedSite);
+
+        mockMvc.perform(get("/api/v1/swaps").param("status", "PENDIENTE_SUPERVISOR"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(swapAuth.toString()));
+    }
 }

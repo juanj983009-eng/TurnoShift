@@ -76,6 +76,8 @@
     border: 0;
     border-radius: 0;
     box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   .app-layout__backdrop {
