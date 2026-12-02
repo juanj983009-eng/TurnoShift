@@ -142,7 +142,7 @@ docker compose -f infra/docker-compose.dev.yml --env-file infra/.env.dev stop
 
 ## Pruebas
 
-![Etapas de verificación y pruebas de TurnoShift: Frontend con Node test runner y compilación con Vite; Backend con pruebas unitarias en Surefire, pruebas de integración en Failsafe con Testcontainers y reporte de cobertura con JaCoCo](.github/assets/readme/pruebas.svg)
+![Flujo de verificación y pruebas de TurnoShift: Frontend con npm ci, npm test (Node test runner) y npm run build (TypeScript y Vite); Backend con mvnw.cmd test (Surefire), mvnw.cmd verify (Failsafe y Testcontainers con Docker) y reporte de cobertura JaCoCo](.github/assets/readme/flujo-pruebas.svg)
 
 <details>
 <summary><strong>Ejecutar pruebas del frontend</strong> — desde la raíz del repositorio</summary>

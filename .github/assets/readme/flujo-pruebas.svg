@@ -1,0 +1,214 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" fill="none" role="img" aria-labelledby="test-title test-desc">
+  <title id="test-title">Flujo de verificación y pruebas de TurnoShift</title>
+  <desc id="test-desc">Dos flujos de verificación: Frontend (npm ci, npm test con Node test runner y npm run build con TypeScript y Vite) y Backend (mvnw test con Surefire, mvnw verify con Failsafe y Testcontainers que requiere Docker, y reporte de cobertura JaCoCo).</desc>
+  <defs>
+    <linearGradient id="bg-base" x1="0" y1="0" x2="1200" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0c0f1f" />
+      <stop offset="50%" stop-color="#13162d" />
+      <stop offset="100%" stop-color="#0d1122" />
+    </linearGradient>
+    <linearGradient id="outer-border" x1="0" y1="0" x2="1200" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.44" />
+      <stop offset="50%" stop-color="#7c67f6" stop-opacity="0.48" />
+      <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0.44" />
+    </linearGradient>
+    <linearGradient id="fe-panel" x1="28" y1="48" x2="1172" y2="166" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#141c38" />
+      <stop offset="100%" stop-color="#101428" />
+    </linearGradient>
+    <linearGradient id="be-panel" x1="28" y1="180" x2="1172" y2="302" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#17193a" />
+      <stop offset="100%" stop-color="#101328" />
+    </linearGradient>
+    <linearGradient id="beam-fe" x1="244" y1="0" x2="1124" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60a5fa" />
+      <stop offset="100%" stop-color="#2dd4bf" />
+    </linearGradient>
+    <linearGradient id="beam-be" x1="244" y1="0" x2="1124" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7c67f6" />
+      <stop offset="55%" stop-color="#a78bfa" />
+      <stop offset="100%" stop-color="#2dd4bf" />
+    </linearGradient>
+    <style>
+      .bus-fe {
+        stroke-dasharray: 90 250;
+        animation: busRun 3.2s linear infinite;
+      }
+      .bus-be {
+        stroke-dasharray: 90 250;
+        animation: busRun 3.6s linear 0.6s infinite;
+      }
+      .p-1 { animation: stageGlow 2.4s ease-in-out 0.0s infinite; }
+      .p-2 { animation: stageGlow 2.4s ease-in-out 0.8s infinite; }
+      .p-3 { animation: stageGlow 2.4s ease-in-out 1.6s infinite; }
+
+      .h-1 { animation: haloPulse 2.4s ease-in-out 0.0s infinite; }
+      .h-2 { animation: haloPulse 2.4s ease-in-out 0.8s infinite; }
+      .h-3 { animation: haloPulse 2.4s ease-in-out 1.6s infinite; }
+
+      @keyframes busRun {
+        0%   { stroke-dashoffset: 340; }
+        100% { stroke-dashoffset: 0; }
+      }
+      @keyframes stageGlow {
+        0%, 100% { opacity: 0.35; }
+        40%      { opacity: 1; }
+      }
+      @keyframes haloPulse {
+        0%, 100% { opacity: 0.18; stroke-width: 1; }
+        40%      { opacity: 0.92; stroke-width: 3.2; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .bus-fe, .bus-be, .p-1, .p-2, .p-3, .h-1, .h-2, .h-3 {
+          animation: none !important;
+          opacity: 0.85 !important;
+        }
+      }
+    </style>
+  </defs>
+
+  <!-- Outer Card -->
+  <rect x="1" y="1" width="1198" height="318" rx="20" fill="url(#bg-base)" stroke="url(#outer-border)" stroke-width="1.5" />
+
+  <!-- Header -->
+  <text x="30" y="34" fill="#a5b4fc" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" letter-spacing="1.2">ETAPAS DE VERIFICACIÓN Y PRUEBAS</text>
+  <text x="1170" y="34" fill="#94a3b8" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" text-anchor="end">Frontend (Node + Vite) · Backend (Maven + Docker)</text>
+
+  <!-- ==================== ROW 1: FRONTEND ==================== -->
+  <g transform="translate(28, 48)">
+    <rect x="0" y="0" width="1144" height="118" rx="16" fill="url(#fe-panel)" stroke="#60a5fa" stroke-opacity="0.48" stroke-width="1.4" />
+    <rect x="0" y="18" width="4" height="82" rx="2" fill="#60a5fa" />
+
+    <!-- Animated Bus Track -->
+    <line x1="250" y1="59" x2="1118" y2="59" stroke="#60a5fa" stroke-opacity="0.22" stroke-width="2" />
+    <line class="bus-fe" x1="250" y1="59" x2="1118" y2="59" stroke="url(#beam-fe)" stroke-width="3" stroke-linecap="round" />
+
+    <!-- Left Label -->
+    <g transform="translate(20, 18)">
+      <rect x="0" y="0" width="206" height="82" rx="12" fill="#172242" stroke="#60a5fa" stroke-opacity="0.35" stroke-width="1" />
+      <rect x="14" y="21" width="38" height="38" rx="10" fill="#60a5fa" fill-opacity="0.2" stroke="#93c5fd" stroke-opacity="0.5" stroke-width="1" />
+      <g transform="translate(23, 30)" stroke="#dbeafe" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="5.5,7 2.5,10 5.5,13" />
+        <polyline points="14.5,7 17.5,10 14.5,13" />
+        <line x1="11.5" y1="5" x2="8.5" y2="15" />
+      </g>
+      <text x="64" y="37" fill="#93c5fd" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" letter-spacing="0.8">FRONTEND</text>
+      <text x="64" y="57" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="17" font-weight="700">Node y Vite</text>
+    </g>
+
+    <!-- FE Stage 1: npm ci -->
+    <g transform="translate(244, 18)">
+      <rect x="0" y="0" width="274" height="82" rx="12" fill="#161f3d" stroke="#60a5fa" stroke-opacity="0.4" stroke-width="1.1" />
+      <rect class="p-1" x="0" y="0" width="274" height="82" rx="12" stroke="#60a5fa" stroke-width="1.8" />
+      <circle class="h-1" cx="250" cy="24" r="8" stroke="#60a5fa" />
+      <circle cx="250" cy="24" r="3.8" fill="#93c5fd" />
+      <text x="18" y="31" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="16.5" font-weight="700">1. npm ci</text>
+      <text x="18" y="54" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="500">Instalación limpia</text>
+      <text x="18" y="72" fill="#93c5fd" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12" font-weight="600">frontend/package-lock.json</text>
+    </g>
+
+    <!-- Arrow 1 -> 2 -->
+    <g>
+      <line x1="522" y1="59" x2="542" y2="59" stroke="#93c5fd" stroke-width="2.4" stroke-linecap="round" />
+      <polyline points="536,53 544,59 536,65" stroke="#93c5fd" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+
+    <!-- FE Stage 2: npm test -->
+    <g transform="translate(550, 18)">
+      <rect x="0" y="0" width="274" height="82" rx="12" fill="#161f3d" stroke="#60a5fa" stroke-opacity="0.4" stroke-width="1.1" />
+      <rect class="p-2" x="0" y="0" width="274" height="82" rx="12" stroke="#93c5fd" stroke-width="1.8" />
+      <circle class="h-2" cx="250" cy="24" r="8" stroke="#93c5fd" />
+      <circle cx="250" cy="24" r="3.8" fill="#bae6fd" />
+      <text x="18" y="31" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="16.5" font-weight="700">2. npm test</text>
+      <text x="18" y="54" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="500">Node test runner</text>
+      <text x="18" y="72" fill="#93c5fd" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12" font-weight="600">tests/**/*.test.mjs</text>
+    </g>
+
+    <!-- Arrow 2 -> 3 -->
+    <g>
+      <line x1="828" y1="59" x2="848" y2="59" stroke="#5eead4" stroke-width="2.4" stroke-linecap="round" />
+      <polyline points="842,53 850,59 842,65" stroke="#5eead4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+
+    <!-- FE Stage 3: npm run build -->
+    <g transform="translate(856, 18)">
+      <rect x="0" y="0" width="268" height="82" rx="12" fill="#16223c" stroke="#2dd4bf" stroke-opacity="0.42" stroke-width="1.1" />
+      <rect class="p-3" x="0" y="0" width="268" height="82" rx="12" stroke="#2dd4bf" stroke-width="1.8" />
+      <circle class="h-3" cx="244" cy="24" r="8" stroke="#2dd4bf" />
+      <circle cx="244" cy="24" r="3.8" fill="#5eead4" />
+      <text x="18" y="31" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="16.5" font-weight="700">3. npm run build</text>
+      <text x="18" y="54" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="500">Tipos TS y compilación</text>
+      <text x="18" y="72" fill="#5eead4" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12" font-weight="600">tsc -b &amp;&amp; vite build</text>
+    </g>
+  </g>
+
+  <!-- ==================== ROW 2: BACKEND ==================== -->
+  <g transform="translate(28, 180)">
+    <rect x="0" y="0" width="1144" height="122" rx="16" fill="url(#be-panel)" stroke="#7c67f6" stroke-opacity="0.52" stroke-width="1.4" />
+    <rect x="0" y="20" width="4" height="82" rx="2" fill="#7c67f6" />
+
+    <!-- Animated Bus Track -->
+    <line x1="250" y1="61" x2="1118" y2="61" stroke="#7c67f6" stroke-opacity="0.24" stroke-width="2" />
+    <line class="bus-be" x1="250" y1="61" x2="1118" y2="61" stroke="url(#beam-be)" stroke-width="3" stroke-linecap="round" />
+
+    <!-- Left Label -->
+    <g transform="translate(20, 16)">
+      <rect x="0" y="0" width="206" height="90" rx="12" fill="#1c1d42" stroke="#7c67f6" stroke-opacity="0.4" stroke-width="1" />
+      <rect x="14" y="16" width="38" height="38" rx="10" fill="#7c67f6" fill-opacity="0.22" stroke="#c4b5fd" stroke-opacity="0.55" stroke-width="1" />
+      <g transform="translate(23, 25)" stroke="#ede9fe" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 1.5L3 4.5v5c0 4.5 3 8.5 7 9.8 4-1.3 7-5.3 7-9.8v-5L10 1.5z" fill="#7c67f6" fill-opacity="0.3" />
+        <polyline points="7,10 9.2,12.2 13.5,8" />
+      </g>
+      <text x="64" y="32" fill="#c4b5fd" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" letter-spacing="0.8">BACKEND</text>
+      <text x="64" y="52" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="17" font-weight="700">Maven Wrapper</text>
+      <rect x="14" y="62" width="178" height="20" rx="6" fill="#5d5fef" fill-opacity="0.24" />
+      <text x="103" y="76" fill="#ddd6fe" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle">verify requiere Docker</text>
+    </g>
+
+    <!-- BE Stage 1: mvnw test -->
+    <g transform="translate(244, 20)">
+      <rect x="0" y="0" width="274" height="82" rx="12" fill="#1b1c40" stroke="#7c67f6" stroke-opacity="0.45" stroke-width="1.1" />
+      <rect class="p-1" x="0" y="0" width="274" height="82" rx="12" stroke="#7c67f6" stroke-width="1.8" />
+      <circle class="h-1" cx="250" cy="24" r="8" stroke="#7c67f6" />
+      <circle cx="250" cy="24" r="3.8" fill="#c4b5fd" />
+      <text x="18" y="31" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="16.5" font-weight="700">1. .\mvnw.cmd test</text>
+      <text x="18" y="54" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="500">Pruebas unitarias</text>
+      <text x="18" y="72" fill="#c4b5fd" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12" font-weight="600">Surefire (excluye *IT)</text>
+    </g>
+
+    <!-- Arrow 1 -> 2 -->
+    <g>
+      <line x1="522" y1="61" x2="542" y2="61" stroke="#c4b5fd" stroke-width="2.4" stroke-linecap="round" />
+      <polyline points="536,55 544,61 536,67" stroke="#c4b5fd" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+
+    <!-- BE Stage 2: mvnw verify -->
+    <g transform="translate(550, 20)">
+      <rect x="0" y="0" width="274" height="82" rx="12" fill="#1b1c40" stroke="#a5b4fc" stroke-opacity="0.45" stroke-width="1.1" />
+      <rect class="p-2" x="0" y="0" width="274" height="82" rx="12" stroke="#a5b4fc" stroke-width="1.8" />
+      <circle class="h-2" cx="250" cy="24" r="8" stroke="#a5b4fc" />
+      <circle cx="250" cy="24" r="3.8" fill="#ddd6fe" />
+      <text x="18" y="31" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="16.5" font-weight="700">2. .\mvnw.cmd verify</text>
+      <text x="18" y="54" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="500">Integración SQL Server</text>
+      <text x="18" y="72" fill="#a5b4fc" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12" font-weight="600">Failsafe + Testcontainers</text>
+    </g>
+
+    <!-- Arrow 2 -> 3 -->
+    <g>
+      <line x1="828" y1="61" x2="848" y2="61" stroke="#5eead4" stroke-width="2.4" stroke-linecap="round" />
+      <polyline points="842,55 850,61 842,67" stroke="#5eead4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+
+    <!-- BE Stage 3: JaCoCo -->
+    <g transform="translate(856, 20)">
+      <rect x="0" y="0" width="268" height="82" rx="12" fill="#16233a" stroke="#2dd4bf" stroke-opacity="0.45" stroke-width="1.1" />
+      <rect class="p-3" x="0" y="0" width="268" height="82" rx="12" stroke="#2dd4bf" stroke-width="1.8" />
+      <circle class="h-3" cx="244" cy="24" r="8" stroke="#2dd4bf" />
+      <circle cx="244" cy="24" r="3.8" fill="#5eead4" />
+      <text x="18" y="31" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="16.5" font-weight="700">3. JaCoCo</text>
+      <text x="18" y="54" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="500">Reporte de cobertura</text>
+      <text x="18" y="72" fill="#5eead4" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12" font-weight="600">Generado en fase verify</text>
+    </g>
+  </g>
+</svg>
