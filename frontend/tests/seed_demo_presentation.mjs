@@ -463,6 +463,11 @@ async function run() {
   ensureClosedAttendance(EMP_MARIO_ID, '2026-11-26 14:00:00', '2026-11-26 22:10:00', false);
   ensureClosedAttendance(EMP_JOSE_ID, '2026-11-25 12:00:00', '2026-11-25 20:05:00', true);
 
+  // Semana de presentación (diciembre 2026) para poblar filtro mensual por defecto y Reporte de horas actual
+  ensureClosedAttendance(EMP_CARLOS_ID, '2026-12-01 13:00:00', '2026-12-01 21:05:00', true);  // 8h05m con descanso 45m
+  ensureClosedAttendance(EMP_MARIO_ID, '2026-12-01 08:00:00', '2026-12-01 16:00:00', false);  // 8h
+  ensureClosedAttendance(EMP_JOSE_ID, '2026-12-01 11:30:00', '2026-12-01 19:35:00', true);    // 8h05m con descanso 45m
+
   // Jornada ABIERTA para Mario Casas iniciada hoy 2026-11-30 14:00 Lima (19:00 UTC) — ya ocurrió
   const marioOpen = sql(`SELECT TOP 1 id FROM attendance_records WHERE organization_id = '${ORG_ID}' AND employee_id = '${EMP_MARIO_ID}' AND status = 'ABIERTA';`);
   if (!marioOpen) {
@@ -606,7 +611,87 @@ async function run() {
     await api(carlos, 'POST', `/my/notifications/${notifsList[0].id}/read`, {});
     console.log('  + Marcada 1 notificación como leída para Carlos Mendoza (quedan sin leer:', notifsList.length - 1, ')');
   } else {
-    console.log('  = Notificaciones Carlos Mendoza -> total:', notifsList.length, 'leídas:', readCount);
+  console.log('  = Notificaciones Carlos Mendoza -> total:', notifsList.length, 'leídas:', readCount);
+  }
+
+  // 8. Sede Miraflores: planificación publicada 2026-11-30, cobertura y borrador 2026-12-07
+  console.log('\n[8/8] Sede Miraflores (planificación 2026-11-30, cobertura y borrador 2026-12-07)...');
+  const wMira1130 = assertOk(await api(sup, 'GET', `/schedules/week?siteId=${siteMiraflores.id}&weekStart=2026-11-30`), 'GET miraflores 2026-11-30');
+  if ((wMira1130.publishedShifts || []).length === 0) {
+    let miraDraft = wMira1130.activeDraft;
+    if (!miraDraft) {
+      miraDraft = assertOk(await api(sup, 'POST', '/schedules/week/drafts', {
+        siteId: siteMiraflores.id,
+        weekStart: '2026-11-30',
+        expectedPublicationId: wMira1130.currentPublication?.id ?? null
+      }), 'CREATE miraflores draft 2026-11-30');
+    }
+    const miraDetail = assertOk(await api(sup, 'GET', `/schedule-drafts/${miraDraft.id}`), 'GET miraflores draft 2026-11-30');
+    const existingMira = miraDetail.assignments || [];
+    let miraLock = miraDetail.lockVersion;
+    const miraShifts = [
+      { employeeId: EMP_MARIO_ID, positionId: POS_MANTENIMIENTO_ID, startsAt: '2026-12-02T13:00:00Z', endsAt: '2026-12-02T21:00:00Z' },
+      { employeeId: EMP_JOSE_ID, positionId: POS_CAFETERO_ID, startsAt: '2026-12-04T12:00:00Z', endsAt: '2026-12-04T18:00:00Z' },
+      { employeeId: EMP_CARLOS_ID, positionId: POS_MANTENIMIENTO_ID, startsAt: '2026-12-06T13:00:00Z', endsAt: '2026-12-06T21:00:00Z' },
+      { employeeId: EMP_JOSE_ID, positionId: POS_CAFETERO_ID, startsAt: '2026-12-06T12:00:00Z', endsAt: '2026-12-06T20:00:00Z' }
+    ];
+    for (const sh of miraShifts) {
+      const dup = existingMira.some(a => a.employeeId.toLowerCase() === sh.employeeId.toLowerCase() && a.startsAt === sh.startsAt);
+      if (!dup) {
+        const r = await api(sup, 'POST', `/schedule-drafts/${miraDraft.id}/assignments`, {
+          ...sh,
+          expectedDraftLockVersion: miraLock
+        });
+        if (r.ok) {
+          miraLock = r.data.lockVersion;
+        } else {
+          console.log('    ! Turno Miraflores omitido:', r.status, r.data?.detail || r.text);
+        }
+      }
+    }
+    const valMira = assertOk(await api(sup, 'POST', `/schedule-drafts/${miraDraft.id}/validate`, {}), 'VALIDATE miraflores 2026-11-30');
+    assertOk(await api(sup, 'POST', `/schedule-drafts/${miraDraft.id}/publish`, {
+      expectedDraftLockVersion: miraLock,
+      validationFingerprint: valMira.validationFingerprint,
+      acknowledgedWarningFingerprints: (valMira.warnings || []).map(w => w.fingerprint).filter(Boolean)
+    }), 'PUBLISH miraflores 2026-11-30');
+    console.log('  + Planificación publicada en Sede Miraflores (2026-11-30)');
+  } else {
+    console.log('  = Sede Miraflores 2026-11-30 ya publicada (', wMira1130.publishedShifts.length, 'turnos)');
+  }
+
+  const reqsMira1130 = assertOk(
+    await api(sup, 'GET', `/schedules/staffing-requirements?weekStart=2026-11-30&siteId=${siteMiraflores.id}`),
+    'GET miraflores staffing 2026-11-30'
+  );
+  if (!reqsMira1130.some(r => r.requirementDate === '2026-12-04' && r.positionId === POS_CAFETERO_ID)) {
+    assertOk(await api(sup, 'POST', '/schedules/staffing-requirements', {
+      siteId: siteMiraflores.id, weekStart: '2026-11-30', requirementDate: '2026-12-04', positionId: POS_CAFETERO_ID, startTime: '07:00', endTime: '13:00', minEmployees: 1
+    }), 'CREATE miraflores req 2026-12-04');
+  }
+  if (!reqsMira1130.some(r => r.requirementDate === '2026-12-05' && r.positionId === POS_MANTENIMIENTO_ID)) {
+    assertOk(await api(sup, 'POST', '/schedules/staffing-requirements', {
+      siteId: siteMiraflores.id, weekStart: '2026-11-30', requirementDate: '2026-12-05', positionId: POS_MANTENIMIENTO_ID, startTime: '08:00', endTime: '16:00', minEmployees: 1
+    }), 'CREATE miraflores req 2026-12-05');
+  }
+
+  const wMira1207 = assertOk(await api(sup, 'GET', `/schedules/week?siteId=${siteMiraflores.id}&weekStart=2026-12-07`), 'GET miraflores 2026-12-07');
+  if (!wMira1207.activeDraft) {
+    const miraDraftNext = assertOk(await api(sup, 'POST', '/schedules/week/drafts', {
+      siteId: siteMiraflores.id,
+      weekStart: '2026-12-07',
+      expectedPublicationId: wMira1207.currentPublication?.id ?? null
+    }), 'CREATE miraflores draft 2026-12-07');
+    await api(sup, 'POST', `/schedule-drafts/${miraDraftNext.id}/assignments`, {
+      employeeId: EMP_MARIO_ID,
+      positionId: POS_MANTENIMIENTO_ID,
+      startsAt: '2026-12-10T13:00:00Z',
+      endsAt: '2026-12-10T21:00:00Z',
+      expectedDraftLockVersion: miraDraftNext.lockVersion
+    });
+    console.log('  + Borrador 2026-12-07 creado en Sede Miraflores');
+  } else {
+    console.log('  = Borrador 2026-12-07 ya existe en Sede Miraflores');
   }
 
   console.log('\n=== Carga demo completada sin errores ===');
