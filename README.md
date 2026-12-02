@@ -47,7 +47,7 @@ En el entorno local de desarrollo, Vite sirve el frontend en el puerto **3000** 
 
 ## Ejecución local
 
-![Secuencia de ejecución local de TurnoShift: 1. SQL Server con Docker Compose en puerto 11433, 2. Base de datos turnoshift_dev con sqlcmd, 3. Backend Spring Boot en puerto 8081 y 4. Frontend Vite en puerto 3000](.github/assets/readme/ejecucion-local.svg)
+![Flujo de ejecución local de TurnoShift: 1. Iniciar SQL Server con Docker Compose en puerto 11433, 2. Preparar la base de datos turnoshift_dev, 3. Iniciar el backend Spring Boot en puerto 8081 y 4. Iniciar el frontend con Vite en puerto 3000](.github/assets/readme/flujo-ejecucion-local.svg)
 
 Los siguientes pasos usan **Windows PowerShell**. El contenedor de SQL Server utiliza la edición Developer para desarrollo y pruebas.
 
