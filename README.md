@@ -185,11 +185,13 @@ El correo se configura mediante variables de entorno del backend y necesita conf
 
 ## Estructura del repositorio
 
-![Árbol de estructura del repositorio TurnoShift: backend, frontend, infra y ops](.github/assets/readme/estructura.svg)
+![Explorador del repositorio TurnoShift: raíz del proyecto conectada a backend/, frontend/, infra/ y ops/](.github/assets/readme/explorador-repositorio.svg)
+
+[![Abrir carpeta backend/](.github/assets/readme/dir-backend.svg)](backend/) [![Abrir carpeta frontend/](.github/assets/readme/dir-frontend.svg)](frontend/) [![Abrir carpeta infra/](.github/assets/readme/dir-infra.svg)](infra/) [![Abrir carpeta ops/](.github/assets/readme/dir-ops.svg)](ops/)
 
 - [`backend/`](backend/) — API, reglas de negocio, migraciones y pruebas Java.
 - [`frontend/`](frontend/) — interfaz React, recursos y pruebas.
-- [`infra/`](infra/) — Docker Compose y plantilla de entorno local.
+- [`infra/`](infra/) — Docker Compose y configuración de desarrollo local.
 - [`ops/`](ops/) — scripts de respaldo y comprobación de salud.
 
 ## Alcance

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 40" width="156" height="40" fill="none" role="img" aria-label="Abrir carpeta backend/">
+  <rect x="1" y="1" width="154" height="38" rx="10" fill="#161936" stroke="#7c67f6" stroke-opacity="0.6" stroke-width="1.2" />
+  <g transform="translate(15, 11)" stroke="#c4b5fd" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M1.5 3.5a1.5 1.5 0 0 1 1.5-1.5h3.8l1.6 1.8H15a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H3a1.5 1.5 0 0 1-1.5-1.5v-9.8z" fill="#7c67f6" fill-opacity="0.25" />
+  </g>
+  <text x="43" y="25" fill="#f5f3ff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">backend/</text>
+  <polyline points="134,15 140,20 134,25" stroke="#c4b5fd" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

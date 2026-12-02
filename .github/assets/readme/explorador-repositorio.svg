@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="1200" height="280" fill="none" role="img" aria-labelledby="tree-title tree-desc">
+  <title id="tree-title">Explorador del repositorio TurnoShift</title>
+  <desc id="tree-desc">Árbol visual desde la raíz TurnoShift/ hacia las cuatro carpetas principales: backend/ (API, reglas de negocio, migraciones y pruebas Java), frontend/ (interfaz React, recursos y pruebas), infra/ (Docker Compose y configuración de desarrollo local) y ops/ (scripts de respaldo y comprobación de salud).</desc>
+  <defs>
+    <linearGradient id="bg-base" x1="0" y1="0" x2="1200" y2="280" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0c0f1f" />
+      <stop offset="50%" stop-color="#13162d" />
+      <stop offset="100%" stop-color="#0d1122" />
+    </linearGradient>
+    <linearGradient id="outer-border" x1="0" y1="0" x2="1200" y2="280" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7c67f6" stop-opacity="0.45" />
+      <stop offset="50%" stop-color="#60a5fa" stop-opacity="0.42" />
+      <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0.45" />
+    </linearGradient>
+    <linearGradient id="brand-badge" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7c67f6" />
+      <stop offset="55%" stop-color="#5d5fef" />
+      <stop offset="100%" stop-color="#4b3ed6" />
+    </linearGradient>
+    <style>
+      .sig-1 { stroke-dasharray: 28 110; animation: sigRun 2.8s linear 0.0s infinite; }
+      .sig-2 { stroke-dasharray: 28 110; animation: sigRun 2.8s linear 0.7s infinite; }
+      .sig-3 { stroke-dasharray: 28 110; animation: sigRun 2.8s linear 1.4s infinite; }
+      .sig-4 { stroke-dasharray: 28 110; animation: sigRun 2.8s linear 2.1s infinite; }
+
+      .row-1 { animation: rowGlow 2.8s ease-in-out 0.2s infinite; }
+      .row-2 { animation: rowGlow 2.8s ease-in-out 0.9s infinite; }
+      .row-3 { animation: rowGlow 2.8s ease-in-out 1.6s infinite; }
+      .row-4 { animation: rowGlow 2.8s ease-in-out 2.3s infinite; }
+
+      .dot-1 { animation: dotPulse 2.8s ease-in-out 0.2s infinite; }
+      .dot-2 { animation: dotPulse 2.8s ease-in-out 0.9s infinite; }
+      .dot-3 { animation: dotPulse 2.8s ease-in-out 1.6s infinite; }
+      .dot-4 { animation: dotPulse 2.8s ease-in-out 2.3s infinite; }
+
+      @keyframes sigRun {
+        0%   { stroke-dashoffset: 138; }
+        100% { stroke-dashoffset: 0; }
+      }
+      @keyframes rowGlow {
+        0%, 100% { opacity: 0.35; }
+        40%      { opacity: 1; }
+      }
+      @keyframes dotPulse {
+        0%, 100% { opacity: 0.2; stroke-width: 1; }
+        40%      { opacity: 0.92; stroke-width: 3; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .sig-1, .sig-2, .sig-3, .sig-4,
+        .row-1, .row-2, .row-3, .row-4,
+        .dot-1, .dot-2, .dot-3, .dot-4 {
+          animation: none !important;
+          opacity: 0.85 !important;
+        }
+      }
+    </style>
+  </defs>
+
+  <!-- Outer Card -->
+  <rect x="1" y="1" width="1198" height="278" rx="20" fill="url(#bg-base)" stroke="url(#outer-border)" stroke-width="1.5" />
+
+  <!-- Header -->
+  <text x="30" y="34" fill="#a5b4fc" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" letter-spacing="1.2">EXPLORADOR DEL REPOSITORIO</text>
+  <text x="1170" y="34" fill="#94a3b8" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" text-anchor="end">4 módulos principales</text>
+
+  <!-- ROOT NODE: TurnoShift/ -->
+  <g transform="translate(28, 56)">
+    <rect x="0" y="0" width="230" height="196" rx="16" fill="#171a38" stroke="#7c67f6" stroke-opacity="0.55" stroke-width="1.5" />
+    <rect x="20" y="0" width="80" height="4" rx="2" fill="#7c67f6" />
+
+    <!-- Brand 4-dot icon -->
+    <g transform="translate(22, 26)">
+      <rect x="0" y="0" width="40" height="40" rx="11" fill="url(#brand-badge)" stroke="#c4b5fd" stroke-opacity="0.5" stroke-width="1" />
+      <circle cx="13.5" cy="13.5" r="4" fill="#ffffff" />
+      <circle cx="26.5" cy="13.5" r="4" fill="#ffffff" />
+      <circle cx="13.5" cy="26.5" r="4" fill="#ffffff" />
+      <circle cx="26.5" cy="26.5" r="4" fill="#ddd6fe" />
+    </g>
+
+    <text x="74" y="44" fill="#ffffff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="19" font-weight="700">TurnoShift/</text>
+    <text x="74" y="63" fill="#c4b5fd" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600">Raíz del proyecto</text>
+
+    <line x1="22" y1="86" x2="208" y2="86" stroke="#818cf8" stroke-opacity="0.24" stroke-width="1" />
+
+    <text x="22" y="114" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="500">• README.md</text>
+    <text x="22" y="138" fill="#cbd5e1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="500">• .github/</text>
+    <text x="22" y="162" fill="#94a3b8" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="500">• .gitignore</text>
+  </g>
+
+  <!-- TREE CONNECTORS (Base + Animated Signals) -->
+  <g stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Static Base -->
+    <path d="M 258 154 H 294 V 80 H 330" stroke="#7c67f6" stroke-opacity="0.28" />
+    <path d="M 294 154 V 129 H 330" stroke="#60a5fa" stroke-opacity="0.28" />
+    <path d="M 294 154 V 178 H 330" stroke="#c4b5fd" stroke-opacity="0.28" />
+    <path d="M 294 154 V 227 H 330" stroke="#2dd4bf" stroke-opacity="0.28" />
+
+    <!-- Animated Luminous Signals -->
+    <path class="sig-1" d="M 258 154 H 294 V 80 H 330" stroke="#a78bfa" stroke-width="3" />
+    <path class="sig-2" d="M 258 154 H 294 V 129 H 330" stroke="#60a5fa" stroke-width="3" />
+    <path class="sig-3" d="M 258 154 H 294 V 178 H 330" stroke="#ddd6fe" stroke-width="3" />
+    <path class="sig-4" d="M 258 154 H 294 V 227 H 330" stroke="#2dd4bf" stroke-width="3" />
+  </g>
+
+  <!-- BRANCH 1: backend/ -->
+  <g transform="translate(334, 58)">
+    <rect x="0" y="0" width="838" height="44" rx="11" fill="#161936" stroke="#7c67f6" stroke-opacity="0.45" stroke-width="1.2" />
+    <rect class="row-1" x="0" y="0" width="838" height="44" rx="11" stroke="#7c67f6" stroke-width="1.8" />
+    <rect x="0" y="8" width="4" height="28" rx="2" fill="#7c67f6" />
+
+    <!-- Folder icon -->
+    <g transform="translate(18, 12)" stroke="#c4b5fd" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2 4a2 2 0 0 1 2-2h4.2l1.8 2H17a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4z" fill="#7c67f6" fill-opacity="0.22" />
+    </g>
+
+    <rect x="48" y="9" width="104" height="26" rx="7" fill="#5d5fef" fill-opacity="0.28" />
+    <text x="100" y="27" fill="#ede9fe" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14.5" font-weight="700" text-anchor="middle">backend/</text>
+
+    <text x="168" y="27" fill="#f1f5f9" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="15" font-weight="500">API, reglas de negocio, migraciones y pruebas Java</text>
+    <text x="794" y="27" fill="#a5b4fc" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" text-anchor="end">src/ · pom.xml · mvnw</text>
+    <circle class="dot-1" cx="816" cy="22" r="7" stroke="#7c67f6" />
+    <circle cx="816" cy="22" r="3.5" fill="#c4b5fd" />
+  </g>
+
+  <!-- BRANCH 2: frontend/ -->
+  <g transform="translate(334, 108)">
+    <rect x="0" y="0" width="838" height="44" rx="11" fill="#161936" stroke="#60a5fa" stroke-opacity="0.45" stroke-width="1.2" />
+    <rect class="row-2" x="0" y="0" width="838" height="44" rx="11" stroke="#60a5fa" stroke-width="1.8" />
+    <rect x="0" y="8" width="4" height="28" rx="2" fill="#60a5fa" />
+
+    <g transform="translate(18, 12)" stroke="#93c5fd" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2 4a2 2 0 0 1 2-2h4.2l1.8 2H17a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4z" fill="#60a5fa" fill-opacity="0.2" />
+    </g>
+
+    <rect x="48" y="9" width="104" height="26" rx="7" fill="#60a5fa" fill-opacity="0.22" />
+    <text x="100" y="27" fill="#e0f2fe" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14.5" font-weight="700" text-anchor="middle">frontend/</text>
+
+    <text x="168" y="27" fill="#f1f5f9" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="15" font-weight="500">Interfaz React, recursos y pruebas</text>
+    <text x="794" y="27" fill="#93c5fd" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" text-anchor="end">src/ · tests/ · vite.config.ts</text>
+    <circle class="dot-2" cx="816" cy="22" r="7" stroke="#60a5fa" />
+    <circle cx="816" cy="22" r="3.5" fill="#93c5fd" />
+  </g>
+
+  <!-- BRANCH 3: infra/ -->
+  <g transform="translate(334, 158)">
+    <rect x="0" y="0" width="838" height="44" rx="11" fill="#161936" stroke="#c4b5fd" stroke-opacity="0.45" stroke-width="1.2" />
+    <rect class="row-3" x="0" y="0" width="838" height="44" rx="11" stroke="#c4b5fd" stroke-width="1.8" />
+    <rect x="0" y="8" width="4" height="28" rx="2" fill="#c4b5fd" />
+
+    <g transform="translate(18, 12)" stroke="#ddd6fe" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2 4a2 2 0 0 1 2-2h4.2l1.8 2H17a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4z" fill="#a78bfa" fill-opacity="0.22" />
+    </g>
+
+    <rect x="48" y="9" width="104" height="26" rx="7" fill="#a78bfa" fill-opacity="0.22" />
+    <text x="100" y="27" fill="#f5f3ff" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14.5" font-weight="700" text-anchor="middle">infra/</text>
+
+    <text x="168" y="27" fill="#f1f5f9" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="15" font-weight="500">Docker Compose y configuración de desarrollo local</text>
+    <text x="794" y="27" fill="#ddd6fe" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" text-anchor="end">docker-compose.dev.yml</text>
+    <circle class="dot-3" cx="816" cy="22" r="7" stroke="#c4b5fd" />
+    <circle cx="816" cy="22" r="3.5" fill="#ddd6fe" />
+  </g>
+
+  <!-- BRANCH 4: ops/ -->
+  <g transform="translate(334, 208)">
+    <rect x="0" y="0" width="838" height="44" rx="11" fill="#161936" stroke="#2dd4bf" stroke-opacity="0.45" stroke-width="1.2" />
+    <rect class="row-4" x="0" y="0" width="838" height="44" rx="11" stroke="#2dd4bf" stroke-width="1.8" />
+    <rect x="0" y="8" width="4" height="28" rx="2" fill="#2dd4bf" />
+
+    <g transform="translate(18, 12)" stroke="#5eead4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2 4a2 2 0 0 1 2-2h4.2l1.8 2H17a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4z" fill="#2dd4bf" fill-opacity="0.2" />
+    </g>
+
+    <rect x="48" y="9" width="104" height="26" rx="7" fill="#2dd4bf" fill-opacity="0.2" />
+    <text x="100" y="27" fill="#ccfbf1" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14.5" font-weight="700" text-anchor="middle">ops/</text>
+
+    <text x="168" y="27" fill="#f1f5f9" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="15" font-weight="500">Scripts de respaldo y comprobación de salud</text>
+    <text x="794" y="27" fill="#5eead4" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" text-anchor="end">backup · healthcheck · crontab</text>
+    <circle class="dot-4" cx="816" cy="22" r="7" stroke="#2dd4bf" />
+    <circle cx="816" cy="22" r="3.5" fill="#5eead4" />
+  </g>
+</svg>
