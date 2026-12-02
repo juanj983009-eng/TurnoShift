@@ -16,7 +16,7 @@ Coordinar horarios en hojas de cálculo y mensajes dispersos dificulta detectar 
 
 ## Funcionalidades
 
-![Planificación y cobertura: planificación semanal y mensual, borradores y publicación, plantillas y ciclos, dotación y cobertura, y asignación asistida](.github/assets/readme/funcionalidades-planificacion.svg) ![Operación del equipo: asistencia y pausas, reportes de horas, turnos abiertos e intercambios, cesiones y bolsa de cobertura, y ausencias y vacaciones](.github/assets/readme/funcionalidades-operacion.svg) ![Administración y portal: sedes, puestos y colaboradores, autorizaciones y acreditaciones, importación desde Excel, y notificaciones y horario personal](.github/assets/readme/funcionalidades-administracion.svg)
+![Funcionalidades de TurnoShift: planificación y cobertura, operación del equipo, administración y portal personal](.github/assets/readme/funcionalidades-animadas.svg)
 
 - **Planificación y cobertura:** planificación semanal y mensual por sede, colaborador y puesto; borradores, validación de reglas y publicación de horarios; plantillas y ciclos rotativos; requisitos de dotación, evaluación de cobertura por tramos y asignación asistida de turnos.
 - **Operación del equipo:** registro de asistencia, pausas y solicitudes de revisión; reporte de horas por colaborador y exportación a Excel; turnos abiertos, postulaciones e intercambios; cesiones y bolsa de cobertura; ausencias, indisponibilidades y saldos de vacaciones.
