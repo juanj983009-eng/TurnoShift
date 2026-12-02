@@ -1835,43 +1835,27 @@ export default function AttendancePage() {
 
                             if (c.status === 'PENDIENTE') {
                               return (
-                                <div className="attendance-correction-actions">
-                                  <button
-                                    type="button"
-                                    className="attendance-btn-xs attendance-btn-xs--success"
-                                    onClick={() => {
+                                <select
+                                  className="attendance-correction-select"
+                                  aria-label={`Acciones para la solicitud de ${c.employeeDisplayName || 'colaborador'}`}
+                                  value=""
+                                  onChange={(event) => {
+                                    const action = event.target.value;
+                                    if (action === 'review' || action === 'reject') {
                                       setReviewTarget(c);
-                                      setReviewMode('REVIEW');
-                                    }}
-                                    title="Marcar como revisada"
-                                  >
-                                    Revisar
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="attendance-btn-xs attendance-btn-xs--danger"
-                                    onClick={() => {
-                                      setReviewTarget(c);
-                                      setReviewMode('REJECT');
-                                    }}
-                                    title="Rechazar solicitud"
-                                  >
-                                    Rechazar
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="attendance-btn-xs attendance-btn-xs--primary"
-                                    onClick={() => setApplyCorrectionTarget(c)}
-                                    disabled={!canApply}
-                                    title={
-                                      isOwnRequest
-                                        ? 'No puedes aplicar una corrección sobre tu propia solicitud'
-                                        : 'Aplicar formalmente la corrección'
+                                      setReviewMode(action === 'review' ? 'REVIEW' : 'REJECT');
+                                    } else if (action === 'apply' && canApply) {
+                                      setApplyCorrectionTarget(c);
                                     }
-                                  >
-                                    Aplicar
-                                  </button>
-                                </div>
+                                  }}
+                                >
+                                  <option value="">Acciones</option>
+                                  <option value="review">Revisar solicitud</option>
+                                  <option value="reject">Rechazar solicitud</option>
+                                  <option value="apply" disabled={!canApply}>
+                                    {isOwnRequest ? 'No puedes aplicar tu solicitud' : 'Aplicar corrección'}
+                                  </option>
+                                </select>
                               );
                             }
 

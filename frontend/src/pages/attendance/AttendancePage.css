@@ -1192,3 +1192,8 @@
 .attendance-correction-actions button:not(:disabled):hover { filter: brightness(.96); transform: translateY(-1px); }
 .attendance-correction-actions button:focus-visible, .attendance-corrections-scroll:focus-visible { outline: 2px solid #6660ff; outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) { .attendance-correction-actions button, .attendance-table--corrections tbody tr { transition: none; } }
+
+.attendance-table--corrections .attendance-status-badge { white-space: nowrap; overflow-wrap: normal; }
+.attendance-correction-select { width: 100%; min-width: 0; padding: 8px 28px 8px 10px; border: 1px solid #d9ddf2; border-radius: 9px; background-color: #fff; color: #4d46d8; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
+.attendance-correction-select:hover { border-color: #a9a7ff; background-color: #f8f7ff; }
+.attendance-correction-select:focus-visible { outline: 2px solid #6660ff; outline-offset: 2px; }
