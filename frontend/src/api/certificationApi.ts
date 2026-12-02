@@ -90,7 +90,7 @@ export const certificationApi = {
 
   /**
    * Activa o desactiva una certificación en el catálogo.
-   * POST /api/v1/organization/certifications/{certificationId}/status
+   * PATCH /api/v1/organization/certifications/{certificationId}/status
    * Requiere rol ADMINISTRADOR, CSRF e Idempotency-Key.
    * Retorna complianceImpact si la desactivación afecta turnos publicados vigentes.
    */
@@ -100,7 +100,7 @@ export const certificationApi = {
     idempotencyKey: string = generateIdempotencyKey()
   ): Promise<CertificationResponse> {
     return apiClient<CertificationResponse>(`/organization/certifications/${encodeURIComponent(certificationId)}/status`, {
-      method: 'POST',
+      method: 'PATCH',
       headers: {
         'Idempotency-Key': idempotencyKey
       },

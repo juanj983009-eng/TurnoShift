@@ -119,8 +119,8 @@ export function AccountMenu() {
 
   const showDemoPhoto =
     session.user.role === 'ADMINISTRADOR' &&
-    session.user.displayName === 'Administrador Demo' &&
-    session.organization.displayName === 'CATTYS';
+    session.user.email?.toLowerCase() === 'admin.demo@turnoshift.local' &&
+    session.organization.code === 'DEMO-2026';
 
   const initials = getInitials(session.user.displayName);
   const roleLabel = getRoleLabel(session.user.role);

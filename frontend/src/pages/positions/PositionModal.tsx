@@ -340,7 +340,7 @@ export function PositionModal({
                 >
                   {catalogCerts.map((cert) => {
                     const isSelected = selectedCertIds.includes(cert.id);
-                    const isInactive = !cert.active;
+                    const isInactive = !cert.isActive;
                     const isDisabled = isInactive && !isSelected;
 
                     return (

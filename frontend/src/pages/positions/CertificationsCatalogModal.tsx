@@ -245,9 +245,8 @@ export function CertificationsCatalogModal({
   const handleToggleStatus = async (cert: CertificationResponse) => {
     if (!isAdmin || isSubmitting) return;
 
-    const newStatus = cert.active ? 'INACTIVE' : 'ACTIVE';
-    const actionWord = cert.active ? 'desactivar' : 'activar';
-    const confirmMessage = cert.active
+    const actionWord = cert.isActive ? 'desactivar' : 'activar';
+    const confirmMessage = cert.isActive
       ? `¿Deseas desactivar la certificación "${cert.code}"? Los puestos que ya la exigen conservarán el requisito visible, pero no podrá ser asignada como nuevo requisito.`
       : `¿Deseas activar la certificación "${cert.code}"?`;
 
@@ -263,7 +262,7 @@ export function CertificationsCatalogModal({
       const updated = await certificationApi.changeCertificationStatus(
         cert.id,
         {
-          status: newStatus,
+          isActive: !cert.isActive,
           expectedLockVersion: cert.lockVersion
         },
         key
@@ -273,7 +272,7 @@ export function CertificationsCatalogModal({
         prev.map((c) => (c.id === updated.id ? updated : c))
       );
       setSuccessBanner(
-        `Certificación "${updated.code}" ${updated.active ? 'activada' : 'desactivada'} correctamente.`
+        `Certificación "${updated.code}" ${updated.isActive ? 'activada' : 'desactivada'} correctamente.`
       );
 
       // Si causó impacto en turnos publicados vigentes
@@ -597,10 +596,10 @@ export function CertificationsCatalogModal({
                               </td>
                               <td>
                                 <span
-                                  className={`positions-status-badge ${cert.active ? 'positions-status-badge--active' : 'positions-status-badge--inactive'}`}
+                                  className={`positions-status-badge ${cert.isActive ? 'positions-status-badge--active' : 'positions-status-badge--inactive'}`}
                                   style={{ fontSize: '0.6875rem' }}
                                 >
-                                  {cert.active ? 'Activa' : 'Inactiva'}
+                                  {cert.isActive ? 'Activa' : 'Inactiva'}
                                 </span>
                               </td>
                               {isAdmin && (
@@ -617,12 +616,12 @@ export function CertificationsCatalogModal({
                                   </button>
                                   <button
                                     type="button"
-                                    className={`positions-btn-toggle ${cert.active ? 'positions-btn-toggle--deactivate' : 'positions-btn-toggle--activate'}`}
+                                    className={`positions-btn-toggle ${cert.isActive ? 'positions-btn-toggle--deactivate' : 'positions-btn-toggle--activate'}`}
                                     onClick={() => handleToggleStatus(cert)}
                                     disabled={isSubmitting}
-                                    aria-label={`${cert.active ? 'Desactivar' : 'Activar'} certificación ${cert.code}`}
+                                    aria-label={`${cert.isActive ? 'Desactivar' : 'Activar'} certificación ${cert.code}`}
                                   >
-                                    <span>{cert.active ? 'Desactivar' : 'Activar'}</span>
+                                    <span>{cert.isActive ? 'Desactivar' : 'Activar'}</span>
                                   </button>
                                 </td>
                               )}

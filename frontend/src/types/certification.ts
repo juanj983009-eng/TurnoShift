@@ -52,7 +52,7 @@ export interface CertificationResponse {
   readonly code: string;
   readonly name: string;
   readonly description?: string | null;
-  readonly active: boolean;
+  readonly isActive: boolean;
   readonly lockVersion: number;
   readonly createdAt: string;
   readonly updatedAt: string;
@@ -81,7 +81,7 @@ export interface UpdateCertificationRequest {
  * Petición para cambiar el estado de activación de una certificación.
  */
 export interface ChangeCertificationStatusRequest {
-  readonly status: 'ACTIVE' | 'INACTIVE';
+  readonly isActive: boolean;
   readonly expectedLockVersion: number;
 }
 
