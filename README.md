@@ -12,11 +12,12 @@ TurnoShift es una aplicación web para organizar horarios de trabajo y dar segui
 
 ![Diagrama de El problema: horarios, mensajes y cambios dispersos dificultan detectar conflictos y falta de cobertura; TurnoShift centraliza el calendario sincronizado para administradores, supervisores y colaboradores](.github/assets/readme/diagrama-el-problema.svg)
 
-Coordinar horarios en hojas de cálculo y mensajes dispersos dificulta detectar conflictos y falta de cobertura. TurnoShift centraliza el calendario y sus procesos para que administradores, supervisores y colaboradores compartan la misma información.
-
 ## Funcionalidades
 
 ![Funcionalidades de TurnoShift: planificación y cobertura, operación del equipo, administración y portal personal](.github/assets/readme/funcionalidades-animadas.svg)
+
+<details>
+<summary><strong>Consultar funcionalidades por área</strong></summary>
 
 - **Planificación y cobertura:** planificación semanal y mensual por sede, colaborador y puesto; borradores, validación de reglas y publicación de horarios; plantillas y ciclos rotativos; requisitos de dotación, evaluación de cobertura por tramos y asignación asistida de turnos.
 - **Operación del equipo:** registro de asistencia, pausas y solicitudes de revisión; reporte de horas por colaborador y exportación a Excel; turnos abiertos, postulaciones e intercambios; cesiones y bolsa de cobertura; ausencias, indisponibilidades y saldos de vacaciones.
@@ -24,17 +25,27 @@ Coordinar horarios en hojas de cálculo y mensajes dispersos dificulta detectar 
 
 Las acciones disponibles dependen del rol, los permisos y el estado de cada proceso.
 
+</details>
+
 ## Arquitectura
 
 ![Diagrama de arquitectura de TurnoShift: flujo desde Navegador y Frontend React + TypeScript por /api hacia la API Spring Boot protegida con Spring Security y acceso JDBC a SQL Server con Flyway, además de los puertos del entorno local de desarrollo](.github/assets/readme/arquitectura-flujo.svg)
+
+<details>
+<summary><strong>Ver detalles de arquitectura y enlaces al código</strong></summary>
 
 La interfaz en React y TypeScript consulta la ruta `/api` de Spring Boot ([`frontend/vite.config.ts`](frontend/vite.config.ts)), protegida por [`SecurityConfig.java`](backend/src/main/java/com/turnoshift/security/SecurityConfig.java). El backend organiza cada flujo en controladores —como [`AttendanceController.java`](backend/src/main/java/com/turnoshift/attendance/infrastructure/web/AttendanceController.java)—, casos de uso, dominio y adaptadores de persistencia JDBC sobre SQL Server con migraciones gestionadas por Flyway.
 
 En el entorno local de desarrollo, Vite sirve el frontend en el puerto **3000** y redirige `/api` al backend en el puerto **8081**, mientras el contenedor de SQL Server definido en [`infra/docker-compose.dev.yml`](infra/docker-compose.dev.yml) expone el puerto **11433** en la máquina anfitriona.
 
+</details>
+
 ## Tecnologías
 
 ![Stack tecnológico de TurnoShift organizado en seis áreas: Frontend (React 19, TypeScript, Vite 6, Recharts), Backend (Java 21, Spring Boot 4, Spring Security, Spring Session JDBC), Datos (SQL Server 2022, JDBC, Flyway), Archivos y correo (Apache POI, Spring Mail), Pruebas (JUnit, Spring Test, Testcontainers, JaCoCo, Node test runner) y Entorno local (Docker Compose, Maven Wrapper)](.github/assets/readme/stack-tecnologico.svg)
+
+<details>
+<summary><strong>Consultar tecnologías en formato de texto</strong></summary>
 
 | Área | Herramientas |
 | --- | --- |
@@ -44,6 +55,8 @@ En el entorno local de desarrollo, Vite sirve el frontend en el puerto **3000** 
 | Archivos y correo | Apache POI y Spring Mail |
 | Pruebas | JUnit, Spring Test, Testcontainers, JaCoCo y Node test runner |
 | Entorno local | Docker Compose y Maven Wrapper |
+
+</details>
 
 ## Ejecución local
 
@@ -177,11 +190,16 @@ Set-Location backend
 
 ![Panel de Seguridad y operación de TurnoShift: Seguridad (Spring Security, Spring Session JDBC, protección CSRF, Argon2id y roles por organización y sede) y Operación (comprobación de salud, respaldos de SQL Server completo o diferencial con verificación y retención, y configuración de correo)](.github/assets/readme/seguridad-operacion.svg)
 
+<details>
+<summary><strong>Consultar detalles y recursos de seguridad y operación</strong></summary>
+
 El backend utiliza Spring Security ([`SecurityConfig.java`](backend/src/main/java/com/turnoshift/security/SecurityConfig.java)), revalidación de sesión ([`SessionRevalidationFilter.java`](backend/src/main/java/com/turnoshift/security/SessionRevalidationFilter.java)), sesiones almacenadas mediante Spring Session JDBC, protección CSRF ([`CsrfController.java`](backend/src/main/java/com/turnoshift/security/CsrfController.java)) y contraseñas procesadas con Argon2id. Los controles de acceso se aplican por rol y alcance de organización o sede según la operación.
 
 El directorio `ops/` incluye scripts para revisar la salud del servicio ([`ops/healthcheck_turnoshift.sh`](ops/healthcheck_turnoshift.sh)), programar tareas ([`ops/crontab.turnoshift`](ops/crontab.turnoshift)) y respaldar SQL Server ([`ops/backup_turnoshift.sh`](ops/backup_turnoshift.sh)). El script de respaldo contempla copias completas o diferenciales, verificación mediante `RESTORE VERIFYONLY` y retención. Verificar un respaldo no sustituye probar su restauración: para un entorno real, revisa su configuración y comprueba el procedimiento de restauración antes de depender de él.
 
 El correo se configura mediante variables de entorno del backend y necesita configuración adicional para enviar invitaciones; una instalación local no implica por sí sola que el envío esté habilitado.
+
+</details>
 
 ## Estructura del repositorio
 
@@ -189,10 +207,15 @@ El correo se configura mediante variables de entorno del backend y necesita conf
 
 [![Abrir carpeta backend/](.github/assets/readme/dir-backend.svg)](backend/) [![Abrir carpeta frontend/](.github/assets/readme/dir-frontend.svg)](frontend/) [![Abrir carpeta infra/](.github/assets/readme/dir-infra.svg)](infra/) [![Abrir carpeta ops/](.github/assets/readme/dir-ops.svg)](ops/)
 
+<details>
+<summary><strong>Consultar estructura en formato de texto</strong></summary>
+
 - [`backend/`](backend/) — API, reglas de negocio, migraciones y pruebas Java.
 - [`frontend/`](frontend/) — interfaz React, recursos y pruebas.
 - [`infra/`](infra/) — Docker Compose y configuración de desarrollo local.
 - [`ops/`](ops/) — scripts de respaldo y comprobación de salud.
+
+</details>
 
 ## Alcance
 
