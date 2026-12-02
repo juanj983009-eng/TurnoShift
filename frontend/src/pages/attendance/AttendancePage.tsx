@@ -1761,7 +1761,7 @@ export default function AttendancePage() {
                 </p>
               </div>
             ) : (
-              <table className="attendance-table">
+              <table className="attendance-table attendance-table--corrections">
                 <thead>
                   <tr>
                     <th>Colaborador</th>
@@ -1788,7 +1788,7 @@ export default function AttendancePage() {
                         <td style={{ fontWeight: 600 }}>{formatAttendanceDate(c.createdAt, timeZone)}</td>
                         <td>
                           <span style={{ fontWeight: 600, color: c.targetField === 'ENTRADA' ? '#4f46e5' : '#e11d48' }}>
-                            {c.targetField === 'ENTRADA' ? 'Entrada' : 'Salida'}
+                            {({ ENTRADA: 'Entrada', SALIDA: 'Salida', PAUSA_AGREGAR: 'Añadir pausa', PAUSA_INICIO: 'Inicio de pausa', PAUSA_FIN: 'Fin de pausa', PAUSA_ANULAR: 'Anular pausa' } as Record<string, string>)[c.targetField] || c.targetField}
                           </span>
                         </td>
                         <td>
@@ -1834,7 +1834,7 @@ export default function AttendancePage() {
 
                             if (c.status === 'PENDIENTE') {
                               return (
-                                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                                <div className="attendance-correction-actions">
                                   <button
                                     type="button"
                                     className="attendance-btn-xs attendance-btn-xs--success"
