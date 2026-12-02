@@ -34,7 +34,7 @@ En el entorno local de desarrollo, Vite sirve el frontend en el puerto **3000** 
 
 ## Tecnologías
 
-![Frontend: React 19, TypeScript, Vite 6 y Recharts](.github/assets/readme/tecnologias-frontend.svg) ![Backend: Java 21, Spring Boot 4, Spring Security y Spring Session JDBC](.github/assets/readme/tecnologias-backend.svg) ![Datos: SQL Server 2022, JDBC y Flyway](.github/assets/readme/tecnologias-datos.svg) ![Archivos y correo: Apache POI y Spring Mail](.github/assets/readme/tecnologias-archivos.svg) ![Pruebas: JUnit, Spring Test, Testcontainers, JaCoCo y Node test runner](.github/assets/readme/tecnologias-pruebas.svg) ![Entorno local: Docker Compose y Maven Wrapper](.github/assets/readme/tecnologias-entorno.svg)
+![Stack tecnológico de TurnoShift organizado en seis áreas: Frontend (React 19, TypeScript, Vite 6, Recharts), Backend (Java 21, Spring Boot 4, Spring Security, Spring Session JDBC), Datos (SQL Server 2022, JDBC, Flyway), Archivos y correo (Apache POI, Spring Mail), Pruebas (JUnit, Spring Test, Testcontainers, JaCoCo, Node test runner) y Entorno local (Docker Compose, Maven Wrapper)](.github/assets/readme/stack-tecnologico.svg)
 
 | Área | Herramientas |
 | --- | --- |
