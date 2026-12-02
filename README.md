@@ -26,7 +26,7 @@ Las acciones disponibles dependen del rol, los permisos y el estado de cada proc
 
 ## Arquitectura
 
-![Diagrama de arquitectura de TurnoShift: flujo desde Navegador y Frontend React + TypeScript por /api hacia la API Spring Boot protegida con Spring Security y acceso JDBC a SQL Server con Flyway, además de los puertos del entorno local de desarrollo](.github/assets/readme/arquitectura.svg)
+![Diagrama de arquitectura de TurnoShift: flujo desde Navegador y Frontend React + TypeScript por /api hacia la API Spring Boot protegida con Spring Security y acceso JDBC a SQL Server con Flyway, además de los puertos del entorno local de desarrollo](.github/assets/readme/arquitectura-flujo.svg)
 
 La interfaz en React y TypeScript consulta la ruta `/api` de Spring Boot ([`frontend/vite.config.ts`](frontend/vite.config.ts)), protegida por [`SecurityConfig.java`](backend/src/main/java/com/turnoshift/security/SecurityConfig.java). El backend organiza cada flujo en controladores —como [`AttendanceController.java`](backend/src/main/java/com/turnoshift/attendance/infrastructure/web/AttendanceController.java)—, casos de uso, dominio y adaptadores de persistencia JDBC sobre SQL Server con migraciones gestionadas por Flyway.
 
