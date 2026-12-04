@@ -56,4 +56,8 @@ public interface SwapRequestRepository {
     );
 
     List<SwapEvent> findEventsBySwapId(UUID organizationId, UUID swapId);
+
+    default int expireOverduePendingSwaps(UUID organizationId, Instant now) {
+        return 0;
+    }
 }

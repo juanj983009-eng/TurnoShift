@@ -6,10 +6,13 @@ import com.turnoshift.swap.domain.SwapAction;
 import com.turnoshift.swap.domain.SwapRequest;
 import com.turnoshift.swap.domain.SwapStatus;
 import com.turnoshift.swap.domain.ports.SwapRequestRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -25,15 +28,27 @@ public class GetAdminSwapsUseCase {
     private final SwapRequestRepository swapRequestRepository;
     private final SchedulePublicationRepository publicationRepository;
     private final JdbcTemplate jdbcTemplate;
+    private final Clock clock;
 
     public GetAdminSwapsUseCase(
             SwapRequestRepository swapRequestRepository,
             SchedulePublicationRepository publicationRepository,
             JdbcTemplate jdbcTemplate
     ) {
+        this(swapRequestRepository, publicationRepository, jdbcTemplate, Clock.systemUTC());
+    }
+
+    @Autowired
+    public GetAdminSwapsUseCase(
+            SwapRequestRepository swapRequestRepository,
+            SchedulePublicationRepository publicationRepository,
+            JdbcTemplate jdbcTemplate,
+            Clock clock
+    ) {
         this.swapRequestRepository = Objects.requireNonNull(swapRequestRepository, "swapRequestRepository no puede ser nulo");
         this.publicationRepository = Objects.requireNonNull(publicationRepository, "publicationRepository no puede ser nulo");
         this.jdbcTemplate = Objects.requireNonNull(jdbcTemplate, "jdbcTemplate no puede ser nulo");
+        this.clock = Objects.requireNonNull(clock, "clock no puede ser nulo");
     }
 
     public record PagedSwapResult(
@@ -45,16 +60,18 @@ public class GetAdminSwapsUseCase {
             Map<String, Long> counts
     ) {}
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<SwapDetailView> execute(UUID organizationId, UUID currentUserId, String currentUserRole, SwapStatus statusFilter) {
         Objects.requireNonNull(organizationId, "organizationId no puede ser nulo");
         Objects.requireNonNull(currentUserId, "currentUserId no puede ser nulo");
 
+        Instant now = Instant.now(clock);
+        swapRequestRepository.expireOverduePendingSwaps(organizationId, now);
         List<SwapRequest> swaps = swapRequestRepository.findAllByOrganization(organizationId, statusFilter);
-        return hydrateViews(organizationId, currentUserId, currentUserRole, swaps);
+        return hydrateViews(organizationId, currentUserId, currentUserRole, swaps, now);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public PagedSwapResult executePaged(
             UUID organizationId,
             UUID currentUserId,
@@ -67,6 +84,8 @@ public class GetAdminSwapsUseCase {
         Objects.requireNonNull(organizationId, "organizationId no puede ser nulo");
         Objects.requireNonNull(currentUserId, "currentUserId no puede ser nulo");
 
+        Instant now = Instant.now(clock);
+        swapRequestRepository.expireOverduePendingSwaps(organizationId, now);
         SwapRequestRepository.PagedSwapRequests result = swapRequestRepository.findPageByOrganization(
                 organizationId, authorizedSiteIds, statusFilter, page, size
         );
@@ -77,15 +96,16 @@ public class GetAdminSwapsUseCase {
         counts.put(SwapStatus.PENDIENTE_SUPERVISOR.name(), rawCounts.getOrDefault(SwapStatus.PENDIENTE_SUPERVISOR, 0L));
         counts.put(SwapStatus.PENDIENTE_COMPANERO.name(), rawCounts.getOrDefault(SwapStatus.PENDIENTE_COMPANERO, 0L));
         counts.put(SwapStatus.APROBADA.name(), rawCounts.getOrDefault(SwapStatus.APROBADA, 0L));
+        counts.put(SwapStatus.VENCIDA.name(), rawCounts.getOrDefault(SwapStatus.VENCIDA, 0L));
 
         long totalItems = statusFilter == null ? allCount : rawCounts.getOrDefault(statusFilter, 0L);
         int totalPages = totalItems == 0 ? 0 : (int) Math.ceil((double) totalItems / size);
 
-        List<SwapDetailView> views = hydrateViews(organizationId, currentUserId, currentUserRole, result.items());
+        List<SwapDetailView> views = hydrateViews(organizationId, currentUserId, currentUserRole, result.items(), now);
         return new PagedSwapResult(views, page, size, totalItems, totalPages, counts);
     }
 
-    private List<SwapDetailView> hydrateViews(UUID organizationId, UUID currentUserId, String currentUserRole, List<SwapRequest> swaps) {
+    private List<SwapDetailView> hydrateViews(UUID organizationId, UUID currentUserId, String currentUserRole, List<SwapRequest> swaps, Instant now) {
         if (swaps.isEmpty()) {
             return List.of();
         }
@@ -117,7 +137,7 @@ public class GetAdminSwapsUseCase {
                     .findFirst()
                     .orElse(null);
 
-            List<SwapAction> actions = s.computeAvailableActions(currentUserId, currentUserRole);
+            List<SwapAction> actions = s.computeAvailableActions(currentUserId, currentUserRole, now);
 
             SwapDetailView.SwapShiftItemView sourceView = sourceRec == null ? null : new SwapDetailView.SwapShiftItemView(
                     sourceRec.assignmentId(), sourceRec.assignmentRevisionId(), sourceRec.scheduleId(),

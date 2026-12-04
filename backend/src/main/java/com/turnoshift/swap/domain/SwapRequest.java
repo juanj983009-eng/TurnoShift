@@ -119,7 +119,11 @@ public class SwapRequest {
     }
 
     public List<SwapAction> computeAvailableActions(UUID currentUserId, String userRole) {
-        if (status.isTerminal()) {
+        return computeAvailableActions(currentUserId, userRole, Instant.now());
+    }
+
+    public List<SwapAction> computeAvailableActions(UUID currentUserId, String userRole, Instant now) {
+        if (status.isTerminal() || (status.isPending() && isExpired(now))) {
             return List.of();
         }
 
@@ -173,6 +177,9 @@ public class SwapRequest {
     public SwapRequest reject(UUID actorUserId, boolean isIndependentSupervisor, String reason, Instant now) {
         if (!status.isPending()) {
             throw new InvalidSwapActionException("Solo se pueden rechazar solicitudes en estado pendiente");
+        }
+        if (isExpired(now)) {
+            throw new SwapExpiredException("La solicitud ha vencido porque uno de los turnos ya ha iniciado");
         }
 
         if (status == SwapStatus.PENDIENTE_COMPANERO) {

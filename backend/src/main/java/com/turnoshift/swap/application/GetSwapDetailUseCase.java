@@ -8,10 +8,13 @@ import com.turnoshift.swap.domain.SwapEvent;
 import com.turnoshift.swap.domain.SwapNotFoundException;
 import com.turnoshift.swap.domain.SwapRequest;
 import com.turnoshift.swap.domain.ports.SwapRequestRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,24 +27,38 @@ public class GetSwapDetailUseCase {
     private final SwapRequestRepository swapRequestRepository;
     private final SchedulePublicationRepository publicationRepository;
     private final JdbcTemplate jdbcTemplate;
+    private final Clock clock;
 
     public GetSwapDetailUseCase(
             SwapRequestRepository swapRequestRepository,
             SchedulePublicationRepository publicationRepository,
             JdbcTemplate jdbcTemplate
     ) {
+        this(swapRequestRepository, publicationRepository, jdbcTemplate, Clock.systemUTC());
+    }
+
+    @Autowired
+    public GetSwapDetailUseCase(
+            SwapRequestRepository swapRequestRepository,
+            SchedulePublicationRepository publicationRepository,
+            JdbcTemplate jdbcTemplate,
+            Clock clock
+    ) {
         this.swapRequestRepository = Objects.requireNonNull(swapRequestRepository, "swapRequestRepository no puede ser nulo");
         this.publicationRepository = Objects.requireNonNull(publicationRepository, "publicationRepository no puede ser nulo");
         this.jdbcTemplate = Objects.requireNonNull(jdbcTemplate, "jdbcTemplate no puede ser nulo");
+        this.clock = Objects.requireNonNull(clock, "clock no puede ser nulo");
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public SwapDetailView execute(UUID organizationId, UUID currentUserId, String currentUserRole, UUID swapId) {
         Objects.requireNonNull(organizationId, "organizationId no puede ser nulo");
         Objects.requireNonNull(currentUserId, "currentUserId no puede ser nulo");
         Objects.requireNonNull(currentUserRole, "currentUserRole no puede ser nulo");
         Objects.requireNonNull(swapId, "swapId no puede ser nulo");
 
+        Instant now = Instant.now(clock);
+        swapRequestRepository.expireOverduePendingSwaps(organizationId, now);
         SwapRequest swap = swapRequestRepository.findById(organizationId, swapId)
                 .orElseThrow(() -> new SwapNotFoundException(swapId));
 
@@ -72,7 +89,7 @@ public class GetSwapDetailUseCase {
         Map<UUID, String> userNames = findUserDisplayNames(organizationId, List.of(swap.requesterUserId(), swap.recipientUserId()));
 
         List<SwapEvent> events = swapRequestRepository.findEventsBySwapId(organizationId, swapId);
-        List<SwapAction> actions = swap.computeAvailableActions(currentUserId, currentUserRole);
+        List<SwapAction> actions = swap.computeAvailableActions(currentUserId, currentUserRole, now);
 
         SwapDetailView.SwapShiftItemView sourceView = sourceRecord == null ? null : new SwapDetailView.SwapShiftItemView(
                 sourceRecord.assignmentId(),

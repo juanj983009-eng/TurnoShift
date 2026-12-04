@@ -59,7 +59,8 @@ export default function SwapsPage() {
     ALL: 0,
     PENDIENTE_SUPERVISOR: 0,
     PENDIENTE_COMPANERO: 0,
-    APROBADA: 0
+    APROBADA: 0,
+    VENCIDA: 0
   });
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [errorProblem, setErrorProblem] = useState<ApiProblemError | null>(null);
@@ -82,7 +83,8 @@ export default function SwapsPage() {
           ALL: fallback.counts.ALL ?? 0,
           PENDIENTE_SUPERVISOR: fallback.counts.PENDIENTE_SUPERVISOR ?? 0,
           PENDIENTE_COMPANERO: fallback.counts.PENDIENTE_COMPANERO ?? 0,
-          APROBADA: fallback.counts.APROBADA ?? 0
+          APROBADA: fallback.counts.APROBADA ?? 0,
+          VENCIDA: fallback.counts.VENCIDA ?? 0
         });
         return;
       }
@@ -93,7 +95,8 @@ export default function SwapsPage() {
         ALL: data.counts.ALL ?? 0,
         PENDIENTE_SUPERVISOR: data.counts.PENDIENTE_SUPERVISOR ?? 0,
         PENDIENTE_COMPANERO: data.counts.PENDIENTE_COMPANERO ?? 0,
-        APROBADA: data.counts.APROBADA ?? 0
+        APROBADA: data.counts.APROBADA ?? 0,
+        VENCIDA: data.counts.VENCIDA ?? 0
       });
     } catch (err) {
       if (err instanceof ApiProblemError) {
@@ -247,6 +250,15 @@ export default function SwapsPage() {
             <span>Aprobadas</span>
             <span className="swaps__filter-count swaps__filter-count--approved">{COUNT_FORMATTER.format(counts.APROBADA)}</span>
           </button>
+          <button
+            type="button"
+            className={`swaps__filter-btn ${statusFilter === 'VENCIDA' ? 'swaps__filter-btn--active' : ''}`}
+            aria-pressed={statusFilter === 'VENCIDA'}
+            onClick={() => handleFilterChange('VENCIDA')}
+          >
+            <span>Vencidas</span>
+            <span className="swaps__filter-count swaps__filter-count--expired">{COUNT_FORMATTER.format(counts.VENCIDA)}</span>
+          </button>
         </div>
       </div>
 
@@ -294,7 +306,11 @@ export default function SwapsPage() {
       ) : (
         <div className="swaps__grid swaps__grid--requests">
           {filteredSwaps.map((s) => {
-            const canReview = s.availableActions.includes('APPROVE_PREVIEW') || s.availableActions.includes('APPROVE');
+            const isExpiredByTime = Date.parse(s.expiresAt) <= Date.now();
+            const canReview =
+              s.status === 'PENDIENTE_SUPERVISOR' &&
+              !isExpiredByTime &&
+              (s.availableActions.includes('APPROVE_PREVIEW') || s.availableActions.includes('APPROVE'));
             const currentYear = getLocalDateString(new Date(), timeZone).slice(0, 4);
             const sourceYear = s.sourceShift
               ? getLocalDateString(new Date(s.sourceShift.startsAt), timeZone).slice(0, 4)
@@ -369,10 +385,13 @@ export default function SwapsPage() {
                 )}
 
                 <div className="swap-card__actions">
-                  {(s.status === 'PENDIENTE_SUPERVISOR' || s.status === 'PENDIENTE_COMPANERO') && (
+                  {(s.status === 'PENDIENTE_SUPERVISOR' || s.status === 'PENDIENTE_COMPANERO' || s.status === 'VENCIDA') && (
                     <span className="swap-card__deadline">
                       <IconClock size={12} aria-hidden="true" />
-                      <span>Vence {formatSwapShortDate(s.expiresAt, timeZone, showExpiresYear)}</span>
+                      <span>
+                        {s.status === 'VENCIDA' ? 'Venció ' : 'Vence '}
+                        {formatSwapShortDate(s.expiresAt, timeZone, showExpiresYear)}
+                      </span>
                     </span>
                   )}
                   {canReview && (

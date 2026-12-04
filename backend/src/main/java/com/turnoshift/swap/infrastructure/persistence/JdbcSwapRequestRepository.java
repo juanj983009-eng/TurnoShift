@@ -519,4 +519,60 @@ public class JdbcSwapRequestRepository implements SwapRequestRepository {
             throw new SwapDomainException("Error al consultar eventos del intercambio", e);
         }
     }
+
+    @Override
+    @Transactional
+    public int expireOverduePendingSwaps(UUID organizationId, Instant now) {
+        Objects.requireNonNull(organizationId, "organizationId no puede ser nulo");
+        Objects.requireNonNull(now, "now no puede ser nulo");
+
+        String sql = """
+                SELECT id, organization_id, requester_user_id, recipient_user_id,
+                       source_schedule_id, source_publication_id, source_assignment_id, source_revision_id,
+                       target_schedule_id, target_publication_id, target_assignment_id, target_revision_id,
+                       status, expires_at, resolved_at, resolution_code, resolution_note,
+                       applied_change_set_id, lock_version, created_at, updated_at
+                FROM swap_requests
+                WHERE organization_id = ?
+                  AND status IN ('PENDIENTE_COMPANERO', 'PENDIENTE_SUPERVISOR')
+                  AND expires_at <= ?;
+                """;
+        try {
+            List<SwapRequest> overdue = jdbcTemplate.query(
+                    sql,
+                    SWAP_REQUEST_ROW_MAPPER,
+                    organizationId,
+                    OffsetDateTime.ofInstant(now, ZoneOffset.UTC)
+            );
+            int expiredCount = 0;
+            for (SwapRequest swap : overdue) {
+                try {
+                    List<SwapEvent> events = findEventsBySwapId(organizationId, swap.id());
+                    SwapRequest expired = swap.expire(now);
+                    SwapEvent expEvent = new SwapEvent(
+                            UUID.randomUUID(),
+                            organizationId,
+                            swap.id(),
+                            events.size() + 1,
+                            swap.status(),
+                            SwapStatus.VENCIDA,
+                            "SYSTEM",
+                            null,
+                            "EXPIRATION_CHECK",
+                            "EXPIRED",
+                            "Solicitud vencida porque uno de los turnos ha comenzado",
+                            UUID.randomUUID(),
+                            now
+                    );
+                    updateStatusAtomic(expired, true, expEvent);
+                    expiredCount++;
+                } catch (SwapConflictException ignored) {
+                    // Concurrent transition already updated this swap request
+                }
+            }
+            return expiredCount;
+        } catch (DataAccessException e) {
+            throw new SwapDomainException("Error al expirar solicitudes de intercambio vencidas", e);
+        }
+    }
 }
