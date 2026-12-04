@@ -40,7 +40,8 @@ import {
   IconArrowRight,
   IconUpload,
   IconLock,
-  IconAward
+  IconAward,
+  IconClose
 } from '../../components/common/Icons';
 import { Link } from '../../components/routing/Router';
 import './EmployeesPage.css';
@@ -93,6 +94,12 @@ export default function EmployeesPage() {
   // ── Alertas Globales de la Página ───────────────────────────────────────
   const [conflictMessage, setConflictMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!successMessage) return;
+    const timer = window.setTimeout(() => setSuccessMessage(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [successMessage]);
 
   // ── Estado de Modales ───────────────────────────────────────────────────
   const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
@@ -624,9 +631,12 @@ export default function EmployeesPage() {
       {successMessage && (
         <div className="employees-banner employees-banner--success" role="status" aria-live="polite">
           <div className="employees-banner__left">
-            <IconCheck size={18} className="employees-banner__icon" />
+            <span className="employees-banner__success-icon" aria-hidden="true"><IconCheck size={17} /></span>
             <span>{successMessage}</span>
           </div>
+          <button type="button" className="employees-banner__dismiss" onClick={() => setSuccessMessage(null)} aria-label="Cerrar aviso">
+            <IconClose size={16} />
+          </button>
         </div>
       )}
 
