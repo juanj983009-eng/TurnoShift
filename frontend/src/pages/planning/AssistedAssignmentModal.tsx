@@ -4,8 +4,8 @@
  * candado operativo de planificación e idempotencia estricta.
  */
 
-import { ModalBackdrop } from '../../components/common/ModalBackdrop';
-import { useState, useEffect, useRef } from 'react';
+import { ModalBackdrop, ModalHeaderIcon } from '../../components/common/ModalBackdrop';
+import { useState, useEffect, useRef, type KeyboardEvent } from 'react';
 import { assistedApi } from '../../api/assistedApi';
 import type {
   PreviewAssistedAssignmentResponse,
@@ -29,6 +29,7 @@ import {
   IconCheck,
   IconSparkles
 } from '../../components/common/Icons';
+import './AssistedAssignmentModal.css';
 
 interface AssistedAssignmentModalProps {
   readonly isOpen: boolean;
@@ -44,6 +45,28 @@ interface AssistedAssignmentModalProps {
 }
 
 type ModalTab = 'segments' | 'proposed';
+
+export type AssistedCoverageState =
+  | 'no_requirements'
+  | 'already_covered'
+  | 'deficit_with_proposals'
+  | 'deficit_no_proposals';
+
+export function getAssistedCoverageState(
+  previewData: Pick<PreviewAssistedAssignmentResponse, 'newlyAssignedCount' | 'report'>
+): AssistedCoverageState {
+  const { totalRequirements, totalRequiredSlots, remainingDeficitSlots } = previewData.report.summary;
+  if (totalRequirements <= 0 || totalRequiredSlots <= 0) {
+    return 'no_requirements';
+  }
+  if (previewData.newlyAssignedCount > 0) {
+    return 'deficit_with_proposals';
+  }
+  if (remainingDeficitSlots === 0) {
+    return 'already_covered';
+  }
+  return 'deficit_no_proposals';
+}
 
 export function formatDiscardReason(reason: DiscardReason): string {
   switch (reason) {
@@ -263,52 +286,60 @@ export function AssistedAssignmentModal({
   };
 
   const summary = previewData?.report?.summary;
+  const coverageState = previewData ? getAssistedCoverageState(previewData) : null;
   const initialSlots = summary?.initiallyCoveredSlots ?? 0;
   const totalSlots = summary?.totalRequiredSlots ?? 0;
-  const initialCoveragePct = totalSlots > 0 ? (initialSlots * 100) / totalSlots : 100;
+  const initialCoveragePct = totalSlots > 0 ? (initialSlots * 100) / totalSlots : 0;
+
+  const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, current: ModalTab) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setActiveTab(current === 'segments' ? 'proposed' : 'segments');
+    }
+  };
+
+  const footerNoApplyReason =
+    coverageState === 'no_requirements'
+      ? 'Sin requisitos de dotación para aplicar'
+      : coverageState === 'already_covered'
+        ? 'Cobertura completa: no se requieren nuevos turnos'
+        : coverageState === 'deficit_no_proposals'
+          ? 'Sin propuestas viables para el déficit'
+          : null;
 
   return (
-    <ModalBackdrop className="planning-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="assisted-modal-title">
+    <ModalBackdrop
+      tone="blue"
+      className="planning-modal-backdrop"
+      onClose={!isApplying ? onClose : undefined}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isApplying) onClose();
+      }}
+    >
       <div
-        className="planning-modal-card"
-        style={{
-          maxWidth: '920px',
-          maxHeight: '92vh',
-          display: 'flex',
-          flexDirection: 'column',
-          width: '100%'
-        }}
+        className="planning-modal planning-modal--wide assisted-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="assisted-modal-title"
       >
         {/* Cabecera */}
-        <div className="planning-modal-header" style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div
-              style={{
-                width: '38px',
-                height: '38px',
-                borderRadius: '8px',
-                backgroundColor: '#eff6ff',
-                color: '#2563eb',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0
-              }}
-            >
-              <IconSparkles size={22} />
-            </div>
+        <div className="planning-modal__header">
+          <div className="modal-header__heading">
+            <ModalHeaderIcon>
+              <IconSparkles size={18} />
+            </ModalHeaderIcon>
             <div>
-              <h2 id="assisted-modal-title" className="planning-modal-title" style={{ margin: 0, fontSize: '18px' }}>
+              <h2 id="assisted-modal-title" className="planning-modal__title">
                 Asignación Asistida Determinista
               </h2>
-              <p style={{ margin: '2px 0 0 0', fontSize: '13px', color: 'var(--muted)' }}>
+              <p className="assisted-modal__subtitle">
                 Cobertura automatizada de déficits de dotación respetando turnos existentes, pausas y políticas operativas.
               </p>
             </div>
           </div>
           <button
             type="button"
-            className="planning-modal-close-btn"
+            className="planning-shift-pill__action-btn"
             onClick={onClose}
             aria-label="Cerrar modal"
             disabled={isApplying}
@@ -318,21 +349,12 @@ export function AssistedAssignmentModal({
         </div>
 
         {/* Contenido con scroll */}
-        <div
-          className="planning-modal-body"
-          style={{
-            flex: 1,
-            overflowY: 'auto',
-            padding: '20px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '16px'
-          }}
-        >
+        <div className="planning-modal__body assisted-modal__body">
           {/* Mensajes de Error y Conflicto */}
           {generalError && (
             <div
               className={`planning-alert planning-alert--${isConflict409 ? 'warning' : 'error'}`}
+              role="alert"
               style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', margin: 0 }}
             >
               <span style={{ display: 'inline-flex', flexShrink: 0, marginTop: '2px' }}>
@@ -357,216 +379,133 @@ export function AssistedAssignmentModal({
           )}
 
           {isLoading ? (
-            <div style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--muted)' }}>
-              <div
-                style={{
-                  display: 'inline-block',
-                  width: '32px',
-                  height: '32px',
-                  border: '3px solid #e2e8f0',
-                  borderTopColor: '#2563eb',
-                  borderRadius: '50%',
-                  animation: 'spin 0.8s linear infinite',
-                  marginBottom: '12px'
-                }}
-              />
-              <p style={{ margin: 0, fontSize: '14px', fontWeight: 500 }}>
+            <div className="assisted-modal__loading" aria-busy="true">
+              <div className="assisted-modal__spinner" aria-hidden="true" />
+              <p className="assisted-modal__loading-title">
                 Analizando déficits reales de cobertura y evaluando colaboradores...
               </p>
-              <p style={{ margin: '4px 0 0 0', fontSize: '12px' }}>
+              <p className="assisted-modal__loading-desc">
                 Deduciendo pausas intrajornada, verificando descansos continuos y aplicando scoring determinista.
               </p>
+            </div>
+          ) : previewData && summary && coverageState === 'no_requirements' ? (
+            <div className="assisted-modal__empty-card" role="status">
+              <div className="assisted-modal__empty-icon" aria-hidden="true">
+                <IconSparkles size={20} />
+              </div>
+              <div>
+                <h3 className="assisted-modal__empty-title">Sin requisitos de dotación configurados</h3>
+                <p className="assisted-modal__empty-desc">
+                  No hay requisitos de dotación definidos para esta sede y semana, por lo que no se puede evaluar cobertura ni generar asignaciones asistidas. Configura los requisitos de cobertura primero y vuelve a previsualizar.
+                </p>
+                <p className="assisted-modal__empty-meta">
+                  0 requisitos analizados · 0 plazas requeridas · {previewData.preservedExistingCount} turnos existentes en el borrador
+                </p>
+              </div>
             </div>
           ) : previewData && summary ? (
             <>
               {/* Tarjetas de Resumen Compacto de Cobertura */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                  gap: '12px'
-                }}
-              >
+              <div className="assisted-modal__metrics">
                 {/* 1. Cobertura Inicial */}
-                <div
-                  style={{
-                    padding: '12px 14px',
-                    borderRadius: '8px',
-                    backgroundColor: '#f8fafc',
-                    border: '1px solid #e2e8f0',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '4px'
-                  }}
-                >
-                  <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--muted)', fontWeight: 600 }}>
-                    Cobertura Inicial
-                  </span>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
-                    <span style={{ fontSize: '20px', fontWeight: 700, color: 'var(--ink)' }}>
-                      {initialCoveragePct.toFixed(1)}%
-                    </span>
-                    <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
+                <div className="assisted-metric">
+                  <span className="assisted-metric__label">Cobertura Inicial</span>
+                  <div className="assisted-metric__value-row">
+                    <span className="assisted-metric__value">{initialCoveragePct.toFixed(1)}%</span>
+                    <span className="assisted-metric__sub">
                       ({summary.initiallyCoveredSlots} de {summary.totalRequiredSlots} plazas)
                     </span>
                   </div>
-                  <span style={{ fontSize: '11px', color: 'var(--muted)' }}>Turnos previos en borrador</span>
+                  <span className="assisted-metric__foot">Turnos previos en borrador</span>
                 </div>
 
                 {/* 2. Asignación Asistida */}
-                <div
-                  style={{
-                    padding: '12px 14px',
-                    borderRadius: '8px',
-                    backgroundColor: '#eff6ff',
-                    border: '1px solid #bfdbfe',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '4px'
-                  }}
-                >
-                  <span style={{ fontSize: '11px', textTransform: 'uppercase', color: '#1e40af', fontWeight: 600 }}>
-                    Incremento de Cobertura
-                  </span>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
-                    <span style={{ fontSize: '20px', fontWeight: 700, color: '#2563eb' }}>
-                      +{summary.assignedByEngineSlots}
-                    </span>
-                    <span style={{ fontSize: '12px', color: '#1e40af' }}>
-                      {summary.assignedByEngineSlots === 1 ? 'plaza' : 'plazas'} ({previewData.newlyAssignedCount} {previewData.newlyAssignedCount === 1 ? 'turno propuesto' : 'turnos propuestos'})
+                <div className="assisted-metric assisted-metric--accent">
+                  <span className="assisted-metric__label">Turnos Propuestos</span>
+                  <div className="assisted-metric__value-row">
+                    <span className="assisted-metric__value">+{summary.assignedByEngineSlots}</span>
+                    <span className="assisted-metric__sub">
+                      {summary.assignedByEngineSlots === 1 ? 'plaza' : 'plazas'} ({previewData.newlyAssignedCount} {previewData.newlyAssignedCount === 1 ? 'turno' : 'turnos'})
                     </span>
                   </div>
-                  <span style={{ fontSize: '11px', color: '#3b82f6' }}>Turnos sintetizados de cobertura</span>
+                  <span className="assisted-metric__foot">Asignaciones sugeridas</span>
                 </div>
 
                 {/* 3. Cobertura Proyectada */}
                 <div
-                  style={{
-                    padding: '12px 14px',
-                    borderRadius: '8px',
-                    backgroundColor: summary.coveragePercentage >= 100 ? '#f0fdf4' : summary.coveragePercentage >= 80 ? '#fefce8' : '#fef2f2',
-                    border: `1px solid ${summary.coveragePercentage >= 100 ? '#bbf7d0' : summary.coveragePercentage >= 80 ? '#fef08a' : '#fecaca'}`,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '4px'
-                  }}
+                  className={`assisted-metric ${
+                    summary.coveragePercentage >= 100
+                      ? 'assisted-metric--success'
+                      : summary.coveragePercentage >= 80
+                        ? 'assisted-metric--warning'
+                        : 'assisted-metric--danger'
+                  }`}
                 >
-                  <span
-                    style={{
-                      fontSize: '11px',
-                      textTransform: 'uppercase',
-                      color: summary.coveragePercentage >= 100 ? '#166534' : summary.coveragePercentage >= 80 ? '#854d0e' : '#991b1b',
-                      fontWeight: 600
-                    }}
-                  >
-                    Cobertura Proyectada
-                  </span>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
-                    <span
-                      style={{
-                        fontSize: '20px',
-                        fontWeight: 700,
-                        color: summary.coveragePercentage >= 100 ? '#15803d' : summary.coveragePercentage >= 80 ? '#a16207' : '#b91c1c'
-                      }}
-                    >
-                      {summary.coveragePercentage.toFixed(1)}%
-                    </span>
-                    <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
+                  <span className="assisted-metric__label">Cobertura Proyectada</span>
+                  <div className="assisted-metric__value-row">
+                    <span className="assisted-metric__value">{summary.coveragePercentage.toFixed(1)}%</span>
+                    <span className="assisted-metric__sub">
                       ({summary.finalCoveredSlots} de {summary.totalRequiredSlots})
                     </span>
                   </div>
-                  <span style={{ fontSize: '11px', color: 'var(--muted)' }}>Conseguida con la propuesta</span>
+                  <span className="assisted-metric__foot">Conseguida con la propuesta</span>
                 </div>
 
                 {/* 4. Déficit Restante */}
                 <div
-                  style={{
-                    padding: '12px 14px',
-                    borderRadius: '8px',
-                    backgroundColor: summary.remainingDeficitSlots === 0 ? '#f0fdf4' : '#fff1f2',
-                    border: `1px solid ${summary.remainingDeficitSlots === 0 ? '#bbf7d0' : '#fecdd3'}`,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '4px'
-                  }}
+                  className={`assisted-metric ${
+                    summary.remainingDeficitSlots === 0 ? 'assisted-metric--success' : 'assisted-metric--danger'
+                  }`}
                 >
-                  <span
-                    style={{
-                      fontSize: '11px',
-                      textTransform: 'uppercase',
-                      color: summary.remainingDeficitSlots === 0 ? '#166534' : '#9f1239',
-                      fontWeight: 600
-                    }}
-                  >
-                    Déficit Restante
-                  </span>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
-                    <span
-                      style={{
-                        fontSize: '20px',
-                        fontWeight: 700,
-                        color: summary.remainingDeficitSlots === 0 ? '#15803d' : '#e11d48'
-                      }}
-                    >
-                      {summary.remainingDeficitSlots}
-                    </span>
-                    <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
-                      plaza(s) pendiente(s)
-                    </span>
+                  <span className="assisted-metric__label">Déficit Restante</span>
+                  <div className="assisted-metric__value-row">
+                    <span className="assisted-metric__value">{summary.remainingDeficitSlots}</span>
+                    <span className="assisted-metric__sub">plaza(s) pendiente(s)</span>
                   </div>
-                  <span style={{ fontSize: '11px', color: summary.remainingDeficitSlots === 0 ? '#16a34a' : '#e11d48' }}>
+                  <span className="assisted-metric__foot">
                     {summary.remainingDeficitSlots === 0 ? 'Sin déficits pendientes' : 'Vacantes sin colaborador apto'}
                   </span>
                 </div>
               </div>
 
               {/* Barra de progreso de cobertura apilada */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <div className="assisted-progress">
                 <div
-                  style={{
-                    height: '10px',
-                    borderRadius: '5px',
-                    backgroundColor: '#e2e8f0',
-                    display: 'flex',
-                    overflow: 'hidden',
-                    width: '100%'
-                  }}
+                  className="assisted-progress__track"
                   title={`Inicial: ${initialCoveragePct.toFixed(1)}% | Incremento asistido: +${(
                     (summary.assignedByEngineSlots * 100) /
                     Math.max(1, totalSlots)
                   ).toFixed(1)}%`}
                 >
-                  {/* Cobertura inicial */}
                   <div
+                    className="assisted-progress__bar-initial"
                     style={{
-                      width: `${Math.min(100, (summary.initiallyCoveredSlots * 100) / Math.max(1, totalSlots))}%`,
-                      backgroundColor: '#10b981'
+                      width: `${Math.min(100, (summary.initiallyCoveredSlots * 100) / Math.max(1, totalSlots))}%`
                     }}
                   />
-                  {/* Cobertura nueva asistida */}
                   <div
+                    className="assisted-progress__bar-assisted"
                     style={{
                       width: `${Math.min(
                         100,
                         (summary.assignedByEngineSlots * 100) / Math.max(1, totalSlots)
-                      )}%`,
-                      backgroundColor: '#2563eb'
+                      )}%`
                     }}
                   />
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--muted)' }}>
-                  <div style={{ display: 'flex', gap: '14px' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                      <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#10b981' }} />
+                <div className="assisted-progress__legend">
+                  <div className="assisted-progress__legend-items">
+                    <span className="assisted-progress__legend-item">
+                      <span className="assisted-progress__dot" style={{ backgroundColor: '#10b981' }} />
                       Preexistente ({summary.initiallyCoveredSlots})
                     </span>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                      <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#2563eb' }} />
+                    <span className="assisted-progress__legend-item">
+                      <span className="assisted-progress__dot" style={{ backgroundColor: 'var(--violet-600, #5d5fef)' }} />
                       Incremento asistido (+{summary.assignedByEngineSlots} {summary.assignedByEngineSlots === 1 ? 'plaza' : 'plazas'})
                     </span>
                     {summary.remainingDeficitSlots > 0 && (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                        <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#e2e8f0' }} />
+                      <span className="assisted-progress__legend-item">
+                        <span className="assisted-progress__dot" style={{ backgroundColor: '#cbd5e1' }} />
                         Déficit remanente ({summary.remainingDeficitSlots})
                       </span>
                     )}
@@ -576,31 +515,29 @@ export function AssistedAssignmentModal({
               </div>
 
               {/* Banner explicativo si NO hay propuestas generadas */}
-              {previewData.newlyAssignedCount === 0 && (
-                <div
-                  style={{
-                    padding: '14px 16px',
-                    borderRadius: '8px',
-                    backgroundColor: summary.remainingDeficitSlots === 0 ? '#f0fdf4' : '#fefce8',
-                    border: `1px solid ${summary.remainingDeficitSlots === 0 ? '#bbf7d0' : '#fef08a'}`,
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: '12px'
-                  }}
-                >
-                  <div style={{ color: summary.remainingDeficitSlots === 0 ? '#16a34a' : '#ca8a04', marginTop: '2px' }}>
-                    {summary.remainingDeficitSlots === 0 ? <IconCheck size={20} /> : <IconAlertTriangle size={20} />}
+              {coverageState === 'already_covered' && (
+                <div className="assisted-status-banner assisted-status-banner--success" role="status">
+                  <div className="assisted-status-banner__icon">
+                    <IconCheck size={20} />
                   </div>
-                  <div style={{ fontSize: '13px', color: 'var(--ink)' }}>
-                    <strong>
-                      {summary.remainingDeficitSlots === 0
-                        ? 'Dotación 100% cubierta con turnos existentes'
-                        : 'No se generaron propuestas para el déficit remanente'}
-                    </strong>
-                    <p style={{ margin: '4px 0 0 0', color: 'var(--text-secondary, #4b5563)', lineHeight: 1.4 }}>
-                      {summary.remainingDeficitSlots === 0
-                        ? 'Todos los requisitos de dotación para la semana y sede están totalmente cubiertos por los turnos preexistentes en el borrador. No se requieren turnos adicionales.'
-                        : `El motor identificó ${summary.remainingDeficitSlots} plaza(s) con déficit, pero ningún colaborador disponible cumple simultáneamente con los requisitos normativos (puesto principal, descansos de 11 horas, ausencias, certificaciones vigentes o compromisos cross-site). Puedes consultar los motivos de descarte detallados en el desglose inferior.`}
+                  <div>
+                    <strong>Dotación cubierta con turnos existentes</strong>
+                    <p className="assisted-status-banner__desc">
+                      Todos los requisitos de dotación ({summary.totalRequirements} tramos, {summary.totalRequiredSlots} plazas) están cubiertos por los turnos preexistentes del borrador. No se necesitan turnos adicionales.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {coverageState === 'deficit_no_proposals' && (
+                <div className="assisted-status-banner assisted-status-banner--warning" role="status">
+                  <div className="assisted-status-banner__icon">
+                    <IconAlertTriangle size={20} />
+                  </div>
+                  <div>
+                    <strong>No se pudieron generar asignaciones para el déficit</strong>
+                    <p className="assisted-status-banner__desc">
+                      Se detectaron {summary.remainingDeficitSlots} plaza(s) con déficit, pero ningún colaborador disponible cumple simultáneamente con las reglas operativas (puesto principal, descansos mínimos, ausencias, certificaciones vigentes o compromisos en otra sede). Revisa los motivos de descarte en el desglose inferior.
                     </p>
                   </div>
                 </div>
@@ -666,36 +603,28 @@ export function AssistedAssignmentModal({
               )}
 
               {/* Selector de Pestañas: Desglose por tramo vs Turnos propuestos */}
-              <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid var(--border)' }}>
+              <div className="assisted-tabs" role="tablist" aria-label="Detalle de asignación asistida">
                 <button
+                  id="assisted-tab-segments"
                   type="button"
-                  style={{
-                    padding: '8px 16px',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    border: 'none',
-                    background: 'none',
-                    cursor: 'pointer',
-                    borderBottom: activeTab === 'segments' ? '2px solid #2563eb' : '2px solid transparent',
-                    color: activeTab === 'segments' ? '#2563eb' : 'var(--muted)'
-                  }}
+                  role="tab"
+                  aria-selected={activeTab === 'segments'}
+                  aria-controls="assisted-panel-segments"
+                  className={`assisted-tab ${activeTab === 'segments' ? 'assisted-tab--active' : ''}`}
                   onClick={() => setActiveTab('segments')}
+                  onKeyDown={(e) => handleTabKeyDown(e, 'segments')}
                 >
                   Desglose por tramos ({previewData.report.segments.length})
                 </button>
                 <button
+                  id="assisted-tab-proposed"
                   type="button"
-                  style={{
-                    padding: '8px 16px',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    border: 'none',
-                    background: 'none',
-                    cursor: 'pointer',
-                    borderBottom: activeTab === 'proposed' ? '2px solid #2563eb' : '2px solid transparent',
-                    color: activeTab === 'proposed' ? '#2563eb' : 'var(--muted)'
-                  }}
+                  role="tab"
+                  aria-selected={activeTab === 'proposed'}
+                  aria-controls="assisted-panel-proposed"
+                  className={`assisted-tab ${activeTab === 'proposed' ? 'assisted-tab--active' : ''}`}
                   onClick={() => setActiveTab('proposed')}
+                  onKeyDown={(e) => handleTabKeyDown(e, 'proposed')}
                 >
                   Turnos propuestos ({previewData.proposedAssignments.length})
                 </button>
@@ -703,36 +632,22 @@ export function AssistedAssignmentModal({
 
               {/* Pestaña 1: Desglose por tramo */}
               {activeTab === 'segments' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div
+                  id="assisted-panel-segments"
+                  role="tabpanel"
+                  aria-labelledby="assisted-tab-segments"
+                  className="assisted-segments"
+                >
                   {previewData.report.segments.map((seg) => {
                     const st = formatSegmentStatus(seg.status);
                     const isDiscardsExpanded = expandedDiscards.has(seg.requirementId);
 
                     return (
-                      <div
-                        key={seg.requirementId}
-                        style={{
-                          borderRadius: '8px',
-                          border: '1px solid #e2e8f0',
-                          backgroundColor: '#fff',
-                          padding: '14px',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '10px'
-                        }}
-                      >
+                      <div key={seg.requirementId} className="assisted-segment-card">
                         {/* Cabecera del tramo */}
-                        <div
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'flex-start',
-                            flexWrap: 'wrap',
-                            gap: '8px'
-                          }}
-                        >
+                        <div className="assisted-segment-card__head">
                           <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                               <span style={{ fontWeight: 600, fontSize: '14px', color: 'var(--ink)' }}>
                                 {seg.positionName}
                               </span>
@@ -750,7 +665,7 @@ export function AssistedAssignmentModal({
                               </span>
                             </div>
                             <div style={{ fontSize: '12px', color: 'var(--muted)', marginTop: '2px' }}>
-                              📅 {formatDateReadable(seg.date, timeZone)} · ⏰ {seg.startTime.slice(0, 5)} - {seg.endTime.slice(0, 5)}
+                              {formatDateReadable(seg.date, timeZone)} · {seg.startTime.slice(0, 5)} - {seg.endTime.slice(0, 5)}
                             </div>
                           </div>
 
@@ -829,18 +744,7 @@ export function AssistedAssignmentModal({
                                 }}
                               >
                                 {seg.discardedCandidates.map((c) => (
-                                  <div
-                                    key={c.employeeId}
-                                    style={{
-                                      fontSize: '11px',
-                                      display: 'grid',
-                                      gridTemplateColumns: '160px 180px 1fr',
-                                      gap: '8px',
-                                      alignItems: 'baseline',
-                                      padding: '4px 0',
-                                      borderBottom: '1px solid #f1f5f9'
-                                    }}
-                                  >
+                                  <div key={c.employeeId} className="assisted-discard-row">
                                     <span style={{ fontWeight: 600, color: 'var(--ink)' }}>{c.displayName}</span>
                                     <span style={{ color: '#b91c1c', fontWeight: 500 }}>{formatDiscardReason(c.reason)}</span>
                                     <span style={{ color: 'var(--muted)' }}>{c.detail}</span>
@@ -858,22 +762,26 @@ export function AssistedAssignmentModal({
 
               {/* Pestaña 2: Turnos propuestos */}
               {activeTab === 'proposed' && (
-                <div>
+                <div
+                  id="assisted-panel-proposed"
+                  role="tabpanel"
+                  aria-labelledby="assisted-tab-proposed"
+                >
                   {previewData.proposedAssignments.length === 0 ? (
                     <div style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--muted)', fontSize: '13px' }}>
                       No hay turnos propuestos en esta ejecución.
                     </div>
                   ) : (
-                    <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden' }}>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
-                        <thead style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>
+                    <div className="assisted-table-wrap">
+                      <table className="assisted-table">
+                        <thead>
                           <tr>
-                            <th style={{ padding: '8px 12px' }}>Colaborador</th>
-                            <th style={{ padding: '8px 12px' }}>Puesto</th>
-                            <th style={{ padding: '8px 12px' }}>Horario</th>
-                            <th style={{ padding: '8px 12px' }}>Duración</th>
-                            <th style={{ padding: '8px 12px' }}>Pausas</th>
-                            <th style={{ padding: '8px 12px' }}>Origen</th>
+                            <th>Colaborador</th>
+                            <th>Puesto</th>
+                            <th>Horario</th>
+                            <th>Duración</th>
+                            <th>Pausas</th>
+                            <th>Origen</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -883,29 +791,21 @@ export function AssistedAssignmentModal({
                             );
 
                             return (
-                              <tr key={a.id || a.assignmentId} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                                <td style={{ padding: '8px 12px', fontWeight: 500 }}>
-                                  {getEmployeeName(a.employeeId)}
-                                </td>
-                                <td style={{ padding: '8px 12px', color: 'var(--muted)' }}>
-                                  {getPositionName(a.positionId)}
-                                </td>
-                                <td style={{ padding: '8px 12px' }}>
-                                  {formatTimeRange(a.startsAt, a.endsAt, timeZone)}
-                                </td>
-                                <td style={{ padding: '8px 12px' }}>
-                                  {formatDurationMinutes(durationMinutes)}
-                                </td>
-                                <td style={{ padding: '8px 12px' }}>
+                              <tr key={a.id || a.assignmentId}>
+                                <td style={{ fontWeight: 500 }}>{getEmployeeName(a.employeeId)}</td>
+                                <td style={{ color: 'var(--muted)' }}>{getPositionName(a.positionId)}</td>
+                                <td>{formatTimeRange(a.startsAt, a.endsAt, timeZone)}</td>
+                                <td>{formatDurationMinutes(durationMinutes)}</td>
+                                <td>
                                   {a.plannedBreaks && a.plannedBreaks.length > 0 ? (
                                     <span style={{ color: 'var(--muted)' }}>
-                                      ☕ {a.plannedBreaks.length} {a.plannedBreaks.length === 1 ? 'pausa' : 'pausas'}
+                                      {a.plannedBreaks.length} {a.plannedBreaks.length === 1 ? 'pausa' : 'pausas'}
                                     </span>
                                   ) : (
                                     <span style={{ color: 'var(--muted)' }}>Sin pausas</span>
                                   )}
                                 </td>
-                                <td style={{ padding: '8px 12px' }}>
+                                <td>
                                   <span
                                     className="planning-shift-badge planning-shift-badge--assisted"
                                     style={{
@@ -935,75 +835,56 @@ export function AssistedAssignmentModal({
         </div>
 
         {/* Pie del modal */}
-        <div
-          className="planning-modal-footer"
-          style={{
-            padding: '14px 20px',
-            borderTop: '1px solid var(--border)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            backgroundColor: '#f8fafc'
-          }}
-        >
-          <div style={{ fontSize: '11px', color: 'var(--muted)' }}>
+        <div className="planning-modal__footer assisted-modal__footer">
+          <div className="assisted-modal__footer-meta">
             {previewData && (
               <span>
                 Versión borrador: <strong>v{previewData.draftLockVersion}</strong> · Huella: <code>{previewData.previewFingerprintHex.slice(0, 10)}...</code>
+                {footerNoApplyReason && <> · {footerNoApplyReason}</>}
               </span>
             )}
           </div>
 
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div className="assisted-modal__footer-actions">
             <button
               type="button"
               className="planning-btn planning-btn--secondary"
               onClick={onClose}
               disabled={isApplying}
             >
-              Cancelar
+              {previewData && previewData.newlyAssignedCount > 0 ? 'Cancelar' : 'Cerrar'}
             </button>
-
-            {isConflict409 && (
-              <button
-                type="button"
-                className="planning-btn planning-btn--secondary"
-                onClick={handleReloadAndPreview}
-                disabled={isLoading || isApplying}
-              >
-                <IconRefresh size={14} /> Recargar y volver a previsualizar
-              </button>
-            )}
 
             <button
               type="button"
-              className="planning-btn planning-btn--primary"
-              onClick={handleApply}
-              disabled={
-                !previewData ||
-                !previewData.canApply ||
-                previewData.newlyAssignedCount === 0 ||
-                isApplying ||
-                isLoading
-              }
-              title={
-                previewData && previewData.newlyAssignedCount === 0
-                  ? 'No hay nuevos turnos propuestos para aplicar'
-                  : 'Aplicar turnos asistidos e insertarlos en el borrador editable'
-              }
+              className="planning-btn planning-btn--secondary"
+              onClick={handleReloadAndPreview}
+              disabled={isLoading || isApplying}
             >
-              {isApplying ? (
-                <>
-                  <IconRefresh size={14} className="spinning" />
-                  Aplicando...
-                </>
-              ) : (
-                <>
-                  <IconCheck size={14} />
-                  Aplicar Asignación Asistida ({previewData?.newlyAssignedCount ?? 0})
-                </>
-              )}
+              <IconRefresh size={14} /> Revalidar
             </button>
+
+            {previewData && previewData.newlyAssignedCount > 0 && (
+              <button
+                type="button"
+                className="planning-btn planning-btn--primary"
+                onClick={handleApply}
+                disabled={!previewData.canApply || isApplying || isLoading}
+                title="Aplicar turnos asistidos e insertarlos en el borrador editable"
+              >
+                {isApplying ? (
+                  <>
+                    <IconRefresh size={14} className="spinning" />
+                    Aplicando...
+                  </>
+                ) : (
+                  <>
+                    <IconCheck size={14} />
+                    Aplicar Asignación Asistida ({previewData.newlyAssignedCount})
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </div>
       </div>
