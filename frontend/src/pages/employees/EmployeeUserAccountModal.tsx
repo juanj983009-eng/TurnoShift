@@ -22,6 +22,7 @@ import {
   IconRefresh
 } from '../../components/common/Icons';
 import { ModalBackdrop } from '../../components/common/ModalBackdrop';
+import './EmployeeUserAccountModal.css';
 
 interface EmployeeUserAccountModalProps {
   readonly isOpen: boolean;
@@ -394,17 +395,17 @@ export function EmployeeUserAccountModal({
       role="presentation"
     >
       <div
-        className="modal-card"
+        className="modal-card employee-account-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         style={{ maxWidth: '540px' }}
       >
         <div className="modal-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <IconLock size={18} aria-hidden={true} />
+          <div className="employee-account__heading">
+            <span className="employee-account__icon" aria-hidden="true"><IconLock size={18} /></span>
             <h2 id={titleId} className="modal-title">
-              Acceso de Usuario — {employee.displayName}
+              Acceso de usuario
             </h2>
           </div>
           <button
@@ -778,11 +779,8 @@ export function EmployeeUserAccountModal({
                   </p>
                 </div>
               ) : (
-                <form id="create-account-form" onSubmit={handleCreateAccount} className="modal-form">
-                  <p style={{ margin: '0 0 16px 0', fontSize: 'var(--text-sm)', color: 'var(--ink-secondary)' }}>
-                    Asocie una cuenta de acceso para <strong>{employee.displayName}</strong> ({employee.code}).
-                    Se generará un enlace confidencial para que el colaborador establezca su contraseña.
-                  </p>
+                <form id="create-account-form" onSubmit={handleCreateAccount} className="modal-form employee-account__form">
+                  <div className="employee-account__intro"><span>CUENTA DEL COLABORADOR</span><strong>{employee.displayName}</strong><small>{employee.code}</small><p>Se generará un enlace confidencial para que establezca su contraseña.</p></div>
 
                   {actionError && (
                     <div className="employees-alert employees-alert--warning" role="alert" style={{ marginBottom: '14px' }}>
@@ -854,7 +852,7 @@ export function EmployeeUserAccountModal({
                     </select>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginTop: '14px', marginBottom: '4px' }}>
+                  <div className="employee-account__invite">
                     <input
                       id="create-send-email-checkbox"
                       type="checkbox"

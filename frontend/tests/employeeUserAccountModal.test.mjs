@@ -43,6 +43,7 @@ await esbuild.build({
   outfile: tempOutputPath,
   format: 'esm',
   packages: 'external',
+  loader: { '.css': 'empty' },
   plugins: [{
     name: 'portal-shim',
     setup(build) {
@@ -95,7 +96,7 @@ test('renderizado inicial: colaborador activo sin cuenta presenta título, estad
     })
   );
 
-  assert.ok(html.includes('Acceso de Usuario — Mariana Silva'), 'Debe mostrar el título con el nombre del colaborador');
+  assert.ok(html.includes('Acceso de usuario'), 'Debe mostrar el título del diálogo');
   assert.ok(html.includes('Consultando estado de la cuenta de acceso'), 'Debe iniciar con estado de consulta de cuenta');
   assert.ok(html.includes('role="dialog"'), 'Debe tener role dialog para accesibilidad');
   assert.ok(html.includes('aria-modal="true"'), 'Debe tener aria-modal true');
@@ -474,7 +475,8 @@ runTests();
     format: 'iife',
     loader: {
       '.png': 'dataurl',
-      '.svg': 'dataurl'
+      '.svg': 'dataurl',
+      '.css': 'empty'
     },
     define: {
       'process.env.NODE_ENV': '"development"'
