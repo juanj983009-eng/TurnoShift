@@ -26,6 +26,7 @@ import {
   IconPlus
 } from '../../components/common/Icons';
 import '../../styles/catalog-dialog.css';
+import './EmployeeRotationModal.css';
 import { ModalBackdrop } from '../../components/common/ModalBackdrop';
 
 interface EmployeeRotationModalProps {
@@ -193,37 +194,26 @@ export function EmployeeRotationModal({
   };
 
   return createPortal(
-    <ModalBackdrop tone="violet" className="catalog-dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="rot-modal-title">
-      <div className="catalog-dialog-card" style={{ maxWidth: '780px', maxHeight: '90vh' }}>
+    <ModalBackdrop tone="violet" onClose={isSubmitting ? undefined : onClose} className="catalog-dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="rot-modal-title">
+      <div className="catalog-dialog-card employee-rotation-dialog">
         {/* Cabecera */}
-        <div className="catalog-dialog-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '8px',
-                backgroundColor: '#e0e7ff',
-                color: '#3730a3',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-            >
+        <div className="catalog-dialog-header employee-rotation__header">
+          <div className="employee-rotation__identity">
+            <div className="employee-rotation__icon" aria-hidden="true">
               <IconRefresh size={20} />
             </div>
             <div>
               <h2 id="rot-modal-title" className="catalog-dialog-title" style={{ margin: 0 }}>
-                Ciclos Rotativos — {employee.displayName}
+                Ciclos rotativos
               </h2>
               <p style={{ margin: '2px 0 0 0', fontSize: '13px', color: 'var(--muted)' }}>
-                Código: {employee.code || 'N/A'} • Puesto Principal: {positions.find((p) => p.id === employee.positionId)?.name || 'Sin puesto'}
+                {employee.displayName} · {employee.code || 'Sin código'} · {positions.find((p) => p.id === employee.positionId)?.name || 'Sin puesto'}
               </p>
             </div>
           </div>
           <button
             type="button"
-            className="catalog-dialog-close-btn"
+            className="catalog-dialog-close-btn employee-rotation__close"
             onClick={onClose}
             aria-label="Cerrar modal"
           >
@@ -232,7 +222,7 @@ export function EmployeeRotationModal({
         </div>
 
         {/* Contenido */}
-        <div className="catalog-dialog-body" style={{ overflowY: 'auto', padding: '20px' }}>
+        <div className="catalog-dialog-body employee-rotation__body">
           {generalError && (
             <div className="vacation-banner vacation-banner--error" style={{ marginBottom: '16px' }} role="alert">
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
@@ -253,15 +243,12 @@ export function EmployeeRotationModal({
 
           {/* Botón o Formulario de Asignación */}
           {!isFormOpen ? (
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <span style={{ fontSize: '14px', fontWeight: 600 }}>
-                Suscripciones configuradas ({subscriptions.length})
-              </span>
+            <div className="employee-rotation__toolbar">
+              <div className="employee-rotation__section-title">Ciclos asignados <span>{subscriptions.length}</span></div>
               {(isAdmin || isSupervisor) && (
                 <button
                   type="button"
-                  className="planning-btn planning-btn--primary"
-                  style={{ fontSize: '13px', padding: '6px 12px' }}
+                  className="employee-rotation__button employee-rotation__button--primary"
                   onClick={() => {
                     setIsFormOpen(true);
                     setSubmitError(null);
@@ -414,7 +401,7 @@ export function EmployeeRotationModal({
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
                   <button
                     type="button"
-                    className="planning-btn planning-btn--secondary"
+                    className="employee-rotation__button employee-rotation__button--secondary"
                     onClick={() => setIsFormOpen(false)}
                     disabled={isSubmitting}
                   >
@@ -422,7 +409,7 @@ export function EmployeeRotationModal({
                   </button>
                   <button
                     type="submit"
-                    className="planning-btn planning-btn--primary"
+                    className="employee-rotation__button employee-rotation__button--primary"
                     disabled={isSubmitting}
                   >
                     {isSubmitting ? 'Asignando...' : 'Guardar suscripción'}
@@ -438,8 +425,11 @@ export function EmployeeRotationModal({
               Cargando historial de suscripciones rotativas...
             </div>
           ) : subscriptions.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '24px', color: 'var(--muted)', border: '1px dashed var(--border-subtle)', borderRadius: '8px' }}>
-              Este colaborador no tiene suscripciones a ciclos rotativos activas o registradas.
+            <div className="employee-rotation__empty">
+              <span className="employee-rotation__empty-icon" aria-hidden="true"><IconRefresh size={21} /></span>
+              <strong>Sin ciclos asignados</strong>
+              <p>Este colaborador aún no tiene ciclos rotativos registrados.</p>
+              {patterns.length === 0 && (isAdmin || isSupervisor) && <small>Primero crea un ciclo rotativo en Configuración.</small>}
             </div>
           ) : (
             <div className="rotation-patterns-table-wrapper">
@@ -508,7 +498,7 @@ export function EmployeeRotationModal({
         </div>
 
         {/* Pie */}
-        <div className="catalog-dialog-footer">
+        <div className="catalog-dialog-footer employee-rotation__footer">
           <button
             type="button"
             className="planning-btn planning-btn--secondary"

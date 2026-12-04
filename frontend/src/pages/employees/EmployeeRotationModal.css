@@ -1,0 +1,25 @@
+.employee-rotation-dialog { width: min(680px, calc(100vw - 32px)) !important; max-width: 680px !important; max-height: min(90dvh, 760px); display: flex; flex-direction: column; overflow: hidden; border: 1px solid #dedff3; border-radius: 20px; background: #fff; box-shadow: 0 24px 65px rgba(32, 28, 84, .2); }
+.employee-rotation__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 22px; background: radial-gradient(ellipse at 12% 0%, #e8e2ff 0%, #f7f6ff 48%, #fff 100%); border-bottom: 1px solid #ececf5; }
+.employee-rotation__identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.employee-rotation__identity > div:last-child { min-width: 0; }
+.employee-rotation__identity h2 { color: #171e35; font-size: 18px; line-height: 1.3; }
+.employee-rotation__identity p { overflow-wrap: anywhere; }
+.employee-rotation__icon, .employee-rotation__empty-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: #e6e3ff; color: #5c55ef; }
+.employee-rotation__close { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border: 1px solid #e0e3ef; border-radius: 9px; background: white; color: #37415b; cursor: pointer; }
+.employee-rotation__body { min-height: 0; overflow: auto; padding: 20px 22px; }
+.employee-rotation__toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.employee-rotation__section-title { color: #222a42; font-size: 14px; font-weight: 700; }
+.employee-rotation__section-title span { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-left: 5px; padding: 0 5px; border-radius: 7px; background: #efeeff; color: #554de0; font-size: 11px; }
+.employee-rotation__empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 25px 16px; background: #f8f8ff; border: 1px solid #e8e8f7; border-radius: 13px; color: #252e48; }
+.employee-rotation__empty-icon { margin-bottom: 5px; }
+.employee-rotation__empty strong { font-size: 13px; }
+.employee-rotation__empty p, .employee-rotation__empty small { margin: 0; color: #747d93; font-size: 12px; line-height: 1.5; }
+.employee-rotation__button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 8px 13px; border: 1px solid transparent; border-radius: 9px; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
+.employee-rotation__button--primary { background: #5c55ed; color: #fff; box-shadow: 0 4px 10px rgba(91,85,237,.18); }
+.employee-rotation__button--primary:hover:not(:disabled) { background: #4c46d7; }
+.employee-rotation__button--secondary { background: #fff; color: #303950; border-color: #dce0ec; }
+.employee-rotation__button:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.employee-rotation__button:focus-visible, .employee-rotation__close:focus-visible { outline: 2px solid #625cff; outline-offset: 2px; }
+.employee-rotation__footer { display: flex; justify-content: flex-end; flex: none; padding: 12px 22px; background: #fafafe; border-top: 1px solid #ececf5; }
+.employee-rotation-dialog .rotation-patterns-table-wrapper { overflow-x: auto; }
+@media (max-width: 480px) { .employee-rotation__header, .employee-rotation__body, .employee-rotation__footer { padding-left: 15px; padding-right: 15px; } .employee-rotation__identity h2 { font-size: 16px; } .employee-rotation__body form > div[style*="grid-template-columns"] { grid-template-columns: 1fr !important; } }
