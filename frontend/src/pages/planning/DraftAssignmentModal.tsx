@@ -329,7 +329,7 @@ export function DraftAssignmentModal({
 
   return (
     <ModalBackdrop className="planning-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="assignment-modal-title">
-      <div className="planning-modal">
+      <div className="planning-modal planning-modal--assignment">
         <div className="planning-modal__header">
         <div className="modal-header__heading">
           <ModalHeaderIcon>

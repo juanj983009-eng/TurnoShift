@@ -2944,3 +2944,13 @@
   .planning-page .planning-toolbar__nav-group { grid-template-columns: 1fr; }
   .planning-page .planning-toolbar__nav-buttons { justify-content: space-between; }
 }
+
+/* El cuerpo del turno se desplaza sin mover la cabecera ni las acciones. */
+.planning-modal--assignment > form { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+.planning-modal--assignment .planning-modal__header,
+.planning-modal--assignment .planning-modal__footer { flex: 0 0 auto; }
+.planning-modal--assignment .planning-modal__body { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #b6b4e9 #f7f6fd; }
+.planning-modal--assignment .planning-modal__body::-webkit-scrollbar { width: 6px; }
+.planning-modal--assignment .planning-modal__body::-webkit-scrollbar-track { background: #f7f6fd; border-radius: 8px; }
+.planning-modal--assignment .planning-modal__body::-webkit-scrollbar-thumb { background: #b6b4e9; border-radius: 8px; }
+.planning-modal--assignment .planning-modal__body::-webkit-scrollbar-thumb:hover { background: #8f89d8; }
