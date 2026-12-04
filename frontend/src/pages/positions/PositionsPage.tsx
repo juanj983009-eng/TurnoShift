@@ -727,17 +727,17 @@ export default function PositionsPage() {
                                   <span
                                     key={req.certificationId}
                                     className="positions-code-badge"
-                                    title={`${req.certificationCode}: ${req.certificationName}${!req.active ? ' (Inactiva en catálogo)' : ''}`}
+                                    title={`${req.certificationCode}: ${req.certificationName}${!req.certificationActive ? ' (Inactiva en catálogo)' : ''}`}
                                     style={{
                                       fontSize: '11px',
                                       padding: '2px 6px',
-                                      backgroundColor: !req.active ? '#fef3c7' : '#eff6ff',
-                                      color: !req.active ? '#92400e' : '#1d4ed8',
-                                      border: `1px solid ${!req.active ? '#fcd34d' : '#bfdbfe'}`
+                                      backgroundColor: !req.certificationActive ? '#fef3c7' : '#eff6ff',
+                                      color: !req.certificationActive ? '#92400e' : '#1d4ed8',
+                                      border: `1px solid ${!req.certificationActive ? '#fcd34d' : '#bfdbfe'}`
                                     }}
                                   >
                                     {req.certificationCode}
-                                    {!req.active && ' (Inactiva)'}
+                                    {!req.certificationActive && ' (Inactiva)'}
                                   </span>
                                 ))}
                               </div>

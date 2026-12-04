@@ -92,7 +92,7 @@ export interface PositionRequirementItemResponse {
   readonly certificationId: string;
   readonly certificationCode: string;
   readonly certificationName: string;
-  readonly active: boolean;
+  readonly certificationActive: boolean;
   readonly requiredAt: string;
 }
 
