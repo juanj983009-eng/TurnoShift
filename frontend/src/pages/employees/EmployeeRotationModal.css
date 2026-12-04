@@ -53,4 +53,4 @@
 .employee-rotation__form small { min-height: 16px; color: #78829a !important; font-size: 11px !important; }
 @media (max-width: 480px) { .employee-rotation__form > div[style*="grid"] { grid-template-columns: minmax(0, 1fr) !important; } }
 
-.employee-rotation__form select.config-field__input { line-height: 40px; }
+.employee-rotation__form select.config-field__input { align-items: center; line-height: 1.25; }
