@@ -41,3 +41,16 @@
 .employee-rotation__form-panel { padding: 14px; }
 .employee-rotation__form { gap: 9px; }
 .employee-rotation__form small { display: block; line-height: 1.35; margin-top: 3px; }
+
+/* Campos del formulario: tamaños y alineación compartidos. */
+.employee-rotation__form > div[style*="grid"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; align-items: start; gap: 12px !important; }
+.employee-rotation__form > div[style*="grid"] > div { min-width: 0; }
+.employee-rotation__form .config-field__label { min-height: 16px; color: #313a54; font-size: 12px; font-weight: 650; line-height: 1.35; }
+.employee-rotation__form :is(select.config-field__input, input.config-field__input, .themed-date-picker__trigger) { height: 40px; min-height: 40px; border: 1px solid #dcdff0; border-radius: 9px; background-color: #fff; color: #252e45; font-size: 12px; line-height: normal; }
+.employee-rotation__form select.config-field__input { padding: 0 34px 0 12px; text-overflow: ellipsis; }
+.employee-rotation__form input.config-field__input { padding: 0 12px; }
+.employee-rotation__form .themed-date-picker__trigger { display: flex; align-items: center; }
+.employee-rotation__form small { min-height: 16px; color: #78829a !important; font-size: 11px !important; }
+@media (max-width: 480px) { .employee-rotation__form > div[style*="grid"] { grid-template-columns: minmax(0, 1fr) !important; } }
+
+.employee-rotation__form select.config-field__input { line-height: 40px; }

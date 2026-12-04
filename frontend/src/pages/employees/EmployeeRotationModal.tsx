@@ -287,8 +287,9 @@ export function EmployeeRotationModal({
               <form onSubmit={handleAssign} className="employee-rotation__form">
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
-                    <label className="config-field__label">Patrón del ciclo *</label>
+                    <label htmlFor="rotation-pattern" className="config-field__label">Patrón del ciclo *</label>
                     <select
+                      id="rotation-pattern"
                       className="config-field__input"
                       value={selectedPatternId}
                       onChange={(e) => {
@@ -299,15 +300,16 @@ export function EmployeeRotationModal({
                     >
                       {patterns.map((p) => (
                         <option key={p.id} value={p.id}>
-                          {p.name} ({p.cycleLengthDays} días — {p.workDaysCount}T/{p.restDaysCount}D)
+                          {p.name} · {p.cycleLengthDays} días
                         </option>
                       ))}
                     </select>
                   </div>
 
                   <div>
-                    <label className="config-field__label">Sede de prestación *</label>
+                    <label htmlFor="rotation-site" className="config-field__label">Sede *</label>
                     <select
+                      id="rotation-site"
                       className="config-field__input"
                       value={selectedSiteId}
                       onChange={(e) => setSelectedSiteId(e.target.value)}
@@ -324,21 +326,22 @@ export function EmployeeRotationModal({
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
-                    <label className="config-field__label">Fecha de anclaje (Día 0 de referencia) *</label>
+                    <label className="config-field__label">Fecha de referencia del ciclo *</label>
                     <DatePicker
                       className="config-field__input"
-                      aria-label="Fecha de anclaje" value={anchorDate}
+                      aria-label="Fecha de referencia del ciclo" value={anchorDate}
                       onSelectDate={(value) => setAnchorDate(value)}
                       required
                     />
                     <small style={{ fontSize: '11px', color: 'var(--muted)' }}>
-                      Fecha civil de anclaje del ciclo en la zona horaria institucional.
+                      Fecha que sirve de referencia para el ciclo.
                     </small>
                   </div>
 
                   <div>
-                    <label className="config-field__label">Desfase de fase (0 a {maxPhaseOffset} días) *</label>
+                    <label htmlFor="rotation-offset" className="config-field__label">Desfase inicial *</label>
                     <input
+                      id="rotation-offset"
                       type="number"
                       min={0}
                       max={maxPhaseOffset}
@@ -348,7 +351,7 @@ export function EmployeeRotationModal({
                       required
                     />
                     <small style={{ fontSize: '11px', color: 'var(--muted)' }}>
-                      Índice del ciclo en que inicia el colaborador en la fecha de anclaje.
+                      Desfase permitido: de 0 a {maxPhaseOffset} días.
                     </small>
                   </div>
                 </div>
@@ -370,19 +373,20 @@ export function EmployeeRotationModal({
                       className="config-field__input"
                       aria-label="Vigente hasta" value={validUntil}
                       onSelectDate={(value) => setValidUntil(value)}
-                      placeholder="Dejar vacío para vigencia indefinida"
+                      placeholder="Sin fecha de fin"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="config-field__label">Puesto específico (opcional)</label>
+                  <label htmlFor="rotation-position" className="config-field__label">Puesto específico (opcional)</label>
                   <select
+                    id="rotation-position"
                     className="config-field__input"
                     value={customPositionId}
                     onChange={(e) => setCustomPositionId(e.target.value)}
                   >
-                    <option value="">Conservar puesto del patrón o principal del colaborador</option>
+                    <option value="">Usar puesto del ciclo o del colaborador</option>
                     {positions.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name}
@@ -405,7 +409,7 @@ export function EmployeeRotationModal({
                     className="employee-rotation__button employee-rotation__button--primary"
                     disabled={isSubmitting}
                   >
-                    {isSubmitting ? 'Asignando...' : 'Guardar suscripción'}
+                    {isSubmitting ? 'Asignando...' : 'Guardar asignación'}
                   </button>
                 </div>
               </form>
