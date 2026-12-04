@@ -2954,3 +2954,22 @@
 .planning-modal--assignment .planning-modal__body::-webkit-scrollbar-track { background: #f7f6fd; border-radius: 8px; }
 .planning-modal--assignment .planning-modal__body::-webkit-scrollbar-thumb { background: #b6b4e9; border-radius: 8px; }
 .planning-modal--assignment .planning-modal__body::-webkit-scrollbar-thumb:hover { background: #8f89d8; }
+
+.planning-break-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 6px 8px;
+  border: 1px solid #fecaca;
+  border-radius: 7px;
+  background: #fff5f5;
+  color: #b42318;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.planning-break-remove:hover:not(:disabled) { background: #fee2e2; border-color: #fca5a5; }
+.planning-break-remove:focus-visible { outline: 2px solid #ef4444; outline-offset: 2px; }
+.planning-break-remove:disabled { opacity: .55; cursor: not-allowed; }

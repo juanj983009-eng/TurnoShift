@@ -634,13 +634,14 @@ export function DraftAssignmentModal({
                         </span>
                         <button
                           type="button"
-                          className="planning-shift-pill__action-btn"
+                          className="planning-break-remove"
                           onClick={() => handleRemoveBreak(idx)}
                           disabled={isSubmitting}
                           title="Eliminar pausa"
                           aria-label={`Eliminar pausa ${idx + 1}`}
                         >
                           <IconClose size={14} />
+                          <span>Quitar</span>
                         </button>
                       </div>
 
