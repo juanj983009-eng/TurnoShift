@@ -55,7 +55,7 @@ export interface CreateRotationPatternRequest {
 }
 
 export interface UpdateRotationPatternRequest {
-  siteId?: string | null;
+  cycleLengthDays: number;
   name: string;
   description?: string | null;
   isActive?: boolean;

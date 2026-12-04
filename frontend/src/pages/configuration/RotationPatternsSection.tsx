@@ -352,7 +352,7 @@ export default function RotationPatternsSection({ isAdmin }: RotationPatternsSec
     try {
       if (editingPattern) {
         const updateReq: UpdateRotationPatternRequest = {
-          siteId: formSiteId.trim().length > 0 ? formSiteId : null,
+          cycleLengthDays: formCycleLength,
           name: formName.trim(),
           description: formDesc.trim().length > 0 ? formDesc.trim() : null,
           isActive: true,
@@ -549,6 +549,8 @@ export default function RotationPatternsSection({ isAdmin }: RotationPatternsSec
                     <select
                       id="pat-site"
                       className="config-field__input"
+                      disabled={Boolean(editingPattern)}
+                      aria-describedby={editingPattern ? "pat-site-help" : undefined}
                       value={formSiteId}
                       onChange={(e) => setFormSiteId(e.target.value)}
                     >
@@ -559,6 +561,7 @@ export default function RotationPatternsSection({ isAdmin }: RotationPatternsSec
                         </option>
                       ))}
                     </select>
+                    {editingPattern && <small id="pat-site-help" className="config-field__helper">El ámbito no se puede cambiar al editar el ciclo.</small>}
                   </div>
                 </div>
 
