@@ -218,27 +218,17 @@ async function run() {
     console.log('  + Certificación creada: Seguridad Eléctrica');
   }
 
-  // Requisitos por puesto: Cafetero -> SANIDAD, Mantenimiento -> SEG-ELEC, Asistente Cafetero -> []
-  const posCafReq = assertOk(await api(admin, 'GET', `/organization/positions/${POS_CAFETERO_ID}/certification-requirements`), 'GET pos CAF req');
-  if (!posCafReq.requirements?.some(r => r.certificationId === certSanidad.id)) {
-    assertOk(await api(admin, 'PUT', `/organization/positions/${POS_CAFETERO_ID}/certification-requirements`, {
-      certificationIds: [certSanidad.id],
-      expectedPositionLockVersion: posCafReq.positionLockVersion ?? posCafReq.lockVersion ?? 0
-    }), 'PUT pos CAF req');
-  }
-  const posMantReq = assertOk(await api(admin, 'GET', `/organization/positions/${POS_MANTENIMIENTO_ID}/certification-requirements`), 'GET pos OPR req');
-  if (!posMantReq.requirements?.some(r => r.certificationId === certSeg.id)) {
-    assertOk(await api(admin, 'PUT', `/organization/positions/${POS_MANTENIMIENTO_ID}/certification-requirements`, {
-      certificationIds: [certSeg.id],
-      expectedPositionLockVersion: posMantReq.positionLockVersion ?? posMantReq.lockVersion ?? 0
-    }), 'PUT pos OPR req');
-  }
-  const posAsistReq = assertOk(await api(admin, 'GET', `/organization/positions/${POS_ASISTENTE_ID}/certification-requirements`), 'GET pos ASI req');
-  if (posAsistReq.requirements?.length > 0) {
-    assertOk(await api(admin, 'PUT', `/organization/positions/${POS_ASISTENTE_ID}/certification-requirements`, {
-      certificationIds: [],
-      expectedPositionLockVersion: posAsistReq.positionLockVersion ?? posAsistReq.lockVersion ?? 0
-    }), 'PUT pos ASI req');
+  // Cafetería demo: manipulación de alimentos en Barista, Cocina y Atención.
+  // Conservar cualquier requisito adicional configurado por el administrador.
+  for (const positionId of [POS_CAFETERO_ID, POS_MANTENIMIENTO_ID, POS_ASISTENTE_ID]) {
+    const endpoint = `/organization/positions/${positionId}/certification-requirements`;
+    const current = assertOk(await api(admin, 'GET', endpoint), 'GET requisitos de puesto');
+    if (!current.requirements?.some(r => r.certificationId.toLowerCase() === certSanidad.id.toLowerCase())) {
+      assertOk(await api(admin, 'PUT', endpoint, {
+        certificationIds: [...(current.requirements || []).map(r => r.certificationId), certSanidad.id],
+        expectedPositionLockVersion: current.positionLockVersion ?? current.lockVersion ?? 0
+      }), 'PUT requisitos de puesto');
+    }
   }
 
   async function ensureEmpCert(empId, certId, validFrom, validUntil) {
@@ -270,8 +260,8 @@ async function run() {
 
   // Caso histórico deliberado (1): Fernando Quispe iniciado 2026-11-30 sin cobertura, futuro 2026-12-02+ cubierto
   await ensureEmpCert(EMP_FERNANDO_ID, certSanidad.id, '2026-12-02', '2027-12-31');
-  // Caso futuro deliberado (1): Juan Huamán vence 2026-12-05 -> deja 1 turno futuro afectado el 2026-12-06 07:00-15:00 Lima
-  await ensureEmpCert(EMP_JUAN_HUAMAN_ID, certSanidad.id, '2026-11-01', '2026-12-05');
+  // Vigencia demo actualizada para cubrir los turnos publicados.
+  await ensureEmpCert(EMP_JUAN_HUAMAN_ID, certSanidad.id, '2026-11-01', '2027-12-31');
   console.log('  + Requisitos, acreditaciones vigentes/por vencer y regularización listos');
 
   // 3. Saldo de vacaciones, Política, Ciclo rotativo
