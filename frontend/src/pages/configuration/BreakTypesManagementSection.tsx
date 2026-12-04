@@ -1,3 +1,4 @@
+import { SuccessNotice } from '../../components/common/SuccessNotice';
 /**
  * TurnoShift — Break Types Management Section (Bloque 3 - Entrega 3.1)
  * Administración del catálogo organizacional de tipos de pausa intrajornada.
@@ -16,7 +17,6 @@ import { ApiProblemError } from '../../types/api';
 import {
   IconClock,
   IconAlertTriangle,
-  IconCheck,
   IconPlus,
   IconEdit,
   IconRefresh,
@@ -190,7 +190,6 @@ export default function BreakTypesManagementSection({ isAdmin }: BreakTypesManag
       await organizationApi.createBreakType(payload);
       setIsCreateOpen(false);
       setSuccessMessage(`Tipo de pausa "${cleanCode}" creado correctamente.`);
-      setTimeout(() => setSuccessMessage(null), 4000);
       await loadBreakTypes();
       requestAnimationFrame(() => newBreakTriggerRef.current?.focus());
     } catch (err: unknown) {
@@ -265,7 +264,6 @@ export default function BreakTypesManagementSection({ isAdmin }: BreakTypesManag
       const updatedId = editingItem.id;
       setEditingItem(null);
       setSuccessMessage(`Tipo de pausa "${editingItem.code}" actualizado correctamente.`);
-      setTimeout(() => setSuccessMessage(null), 4000);
       await loadBreakTypes();
       requestAnimationFrame(() => editTriggerRefs.current[updatedId]?.focus());
     } catch (err: unknown) {
@@ -300,7 +298,6 @@ export default function BreakTypesManagementSection({ isAdmin }: BreakTypesManag
         expectedLockVersion: item.lockVersion
       });
       setSuccessMessage(`Tipo de pausa "${item.code}" ${nextStatus ? 'activado' : 'desactivado'} con éxito.`);
-      setTimeout(() => setSuccessMessage(null), 4000);
       await loadBreakTypes();
     } catch (err: unknown) {
       if (err instanceof ApiProblemError) {
@@ -372,14 +369,7 @@ export default function BreakTypesManagementSection({ isAdmin }: BreakTypesManag
         </div>
       )}
 
-      {successMessage && (
-        <div className="break-types-banner break-types-banner--success" role="status">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <IconCheck size={18} />
-            <span>{successMessage}</span>
-          </div>
-        </div>
-      )}
+      <SuccessNotice message={successMessage} onDismiss={() => setSuccessMessage(null)} />
 
       {isLoading ? (
         <div style={{ padding: 'var(--space-6)', textAlign: 'center', color: 'var(--muted)' }}>

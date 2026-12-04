@@ -1,3 +1,4 @@
+import { SuccessNotice } from '../../components/common/SuccessNotice';
 /**
  * TurnoShift — Planning Templates Management Section
  * Consulta y administración de plantillas de planificación guardadas por sede.
@@ -18,7 +19,6 @@ import {
   IconBookmark,
   IconRefresh,
   IconClose,
-  IconCheck,
   IconAlertTriangle,
   IconLock
 } from '../../components/common/Icons';
@@ -240,22 +240,7 @@ export default function PlanningTemplatesSection({ isAdmin }: PlanningTemplatesS
         </div>
       )}
 
-      {successMessage && (
-        <div className="planning-templates-banner planning-templates-banner--success" role="status">
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-            <IconCheck size={16} />
-            <span>{successMessage}</span>
-          </span>
-          <button
-            type="button"
-            className="break-types-btn-action"
-            onClick={() => setSuccessMessage(null)}
-            aria-label="Cerrar mensaje de éxito"
-          >
-            <IconClose size={14} />
-          </button>
-        </div>
-      )}
+      <SuccessNotice message={successMessage} onDismiss={() => setSuccessMessage(null)} />
 
       {isLoading ? (
         <p className="config-field__helper" aria-busy="true">

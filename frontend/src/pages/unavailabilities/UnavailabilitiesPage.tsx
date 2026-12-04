@@ -1,3 +1,4 @@
+import { SuccessNotice } from '../../components/common/SuccessNotice';
 /**
  * TurnoShift — UnavailabilitiesPage (HU-08 / HU-10 / F4.2)
  * Pantalla de listado y consulta de indisponibilidades de personal.
@@ -28,7 +29,6 @@ import {
   IconPlus,
   IconEdit,
   IconClose,
-  IconCheck,
   IconClock,
   IconArrowRight
 } from '../../components/common/Icons';
@@ -252,15 +252,6 @@ export default function UnavailabilitiesPage() {
     setSelectedReason('all');
     setSearchQuery('');
   };
-
-  // ── Auto-descarte de Mensaje de Éxito ─────────────────────────────────────
-  useEffect(() => {
-    if (!successMessage) return;
-    const timer = setTimeout(() => {
-      setSuccessMessage(null);
-    }, 5000);
-    return () => clearTimeout(timer);
-  }, [successMessage]);
 
   // ── Verificación Temporal RN-013 en Cliente ───────────────────────────────
   const isPastOrStarted = (startsAt: string): boolean => {
@@ -645,22 +636,7 @@ export default function UnavailabilitiesPage() {
         </div>
       )}
 
-      {successMessage && (
-        <div className="unavail-banner unavail-banner--success" role="status">
-          <div className="unavail-banner__left">
-            <IconCheck size={18} className="unavail-banner__icon" />
-            <span>{successMessage}</span>
-          </div>
-          <button
-            type="button"
-            className="modal-close-btn"
-            onClick={() => setSuccessMessage(null)}
-            aria-label="Cerrar notificación"
-          >
-            <IconClose size={16} />
-          </button>
-        </div>
-      )}
+      <SuccessNotice message={successMessage} onDismiss={() => setSuccessMessage(null)} />
 
       {/* ── Barra de Control de Ventana Temporal (Backend from/to) ───────── */}
       <div className="absence-workspace__columns">

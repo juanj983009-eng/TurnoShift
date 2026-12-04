@@ -1,3 +1,4 @@
+import { SuccessNotice } from '../../components/common/SuccessNotice';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { vacationApi } from '../../api/vacationApi';
@@ -348,12 +349,7 @@ export function EmployeeVacationModal({
         </div>
 
         {/* Notificaciones y Avisos de Éxito */}
-        {successNotice && (
-          <div className="alert-banner alert-banner--success" role="status" style={{ margin: 'var(--space-3) var(--space-5) 0' }}>
-            <IconCheck size={16} />
-            <span>{successNotice}</span>
-          </div>
-        )}
+        <SuccessNotice message={successNotice} onDismiss={() => setSuccessNotice(null)} className="success-notice--modal-spaced" />
 
         {/* ── PESTAÑA 1: SALDO DE VACACIONES ───────────────────────────────── */}
         {activeTab === 'balance' && (

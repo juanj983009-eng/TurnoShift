@@ -1,0 +1,7 @@
+.success-notice { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #bfead6; border-radius: 12px; background: #ecf9f3; color: #17664e; font-size: 13px; font-weight: 600; line-height: 1.4; box-shadow: 0 3px 10px rgba(30,104,75,.05); }
+.success-notice__icon { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 9px; background: #d3f2e3; color: #16815d; }
+.success-notice__message { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.success-notice__close { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: #388368; cursor: pointer; }
+.success-notice__close:hover { background: #d8f2e5; }
+.success-notice__close:focus-visible { outline: 2px solid #16815d; outline-offset: 2px; }
+.success-notice--modal-spaced { margin: 12px 20px 0; }

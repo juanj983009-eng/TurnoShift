@@ -1,3 +1,4 @@
+import { SuccessNotice } from '../../components/common/SuccessNotice';
 /**
  * TurnoShift — Sites Management Section (Multisede Entrega 1.2)
  * Gestión administrativa de sedes, scopes de supervisores y autorizaciones territoriales.
@@ -556,12 +557,7 @@ export default function SitesManagementSection({ isAdmin, onSiteUpdated }: Sites
       </div>
 
       {/* ── Banners de Estado ── */}
-      {successMessage && (
-        <div className="sites-banner--success" role="status">
-          <IconCheck size={18} />
-          <span>{successMessage}</span>
-        </div>
-      )}
+      <SuccessNotice message={successMessage} onDismiss={() => setSuccessMessage(null)} />
 
       {/* ── Barra de Navegación y Acciones ── */}
       <div className="sites-navigation">

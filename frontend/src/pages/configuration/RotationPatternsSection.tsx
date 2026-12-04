@@ -1,3 +1,4 @@
+import { SuccessNotice } from '../../components/common/SuccessNotice';
 /**
  * TurnoShift — Rotation Patterns Management Section (Bloque 6 - Entrega 6.4)
  * Administración del catálogo organizacional de ciclos rotativos y editor visual.
@@ -23,7 +24,6 @@ import {
   IconPlus,
   IconEdit,
   IconClose,
-  IconCheck,
   IconAlertTriangle
 } from '../../components/common/Icons';
 import './RotationPatternsSection.css';
@@ -435,22 +435,7 @@ export default function RotationPatternsSection({ isAdmin }: RotationPatternsSec
         </div>
       )}
 
-      {successMessage && (
-        <div className="rotation-patterns-banner rotation-patterns-banner--success" role="status">
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-            <IconCheck size={18} />
-            {successMessage}
-          </span>
-          <button
-            type="button"
-            className="break-types-btn-action"
-            onClick={() => setSuccessMessage(null)}
-            aria-label="Cerrar mensaje de éxito"
-          >
-            <IconClose size={14} />
-          </button>
-        </div>
-      )}
+      <SuccessNotice message={successMessage} onDismiss={() => setSuccessMessage(null)} />
 
       {isLoading ? (
         <p className="rotation-patterns-empty-text">Cargando ciclos...</p>

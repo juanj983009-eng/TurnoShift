@@ -1,3 +1,4 @@
+import { SuccessNotice } from '../../components/common/SuccessNotice';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { absenceApi } from '../../api/absenceApi';
@@ -207,7 +208,9 @@ export default function AbsencesPage() {
       </header>
 
       {/* ── Banner de Feedback ──────────────────────────────────────────────── */}
-      {feedback && (
+      {feedback?.type === 'success' ? (
+        <SuccessNotice message={feedback.message} onDismiss={() => setFeedback(null)} />
+      ) : feedback && (
         <div
           className={`absences-feedback absences-feedback--${feedback.type}`}
           role="status"

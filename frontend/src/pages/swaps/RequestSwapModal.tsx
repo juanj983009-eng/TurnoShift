@@ -1,3 +1,4 @@
+import { SuccessNotice } from '../../components/common/SuccessNotice';
 import { ModalBackdrop, ModalHeaderIcon } from '../../components/common/ModalBackdrop';
 import { useState, useEffect, useRef } from 'react';
 import { swapApi } from '../../api/swapApi';
@@ -6,7 +7,7 @@ import type { SwapCandidateResponse } from '../../types/swap';
 import type { MyPublishedShiftItemResponse } from '../../types/schedule';
 import { generateIdempotencyKey } from '../../utils/idempotency';
 import { formatDateReadable, formatTimeRange, formatDurationMinutes } from '../../utils/dateUtils';
-import { IconClose, IconAlertTriangle, IconCheck, IconRefresh } from '../../components/common/Icons';
+import { IconClose, IconAlertTriangle, IconRefresh } from '../../components/common/Icons';
 import './Swaps.css';
 
 interface RequestSwapModalProps {
@@ -136,12 +137,7 @@ export function RequestSwapModal({
               </div>
             )}
 
-            {successMessage && (
-              <div className="planning-success-banner" role="status" style={{ marginTop: 'var(--space-3)' }}>
-                <IconCheck size={18} />
-                <span>{successMessage}</span>
-              </div>
-            )}
+            <SuccessNotice message={successMessage} onDismiss={() => setSuccessMessage(null)} />
 
             {/* Listado de compañeros candidatos */}
             <div style={{ marginTop: 'var(--space-4)' }}>

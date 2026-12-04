@@ -1,3 +1,4 @@
+import { SuccessNotice } from '../../components/common/SuccessNotice';
 /**
  * TurnoShift — Employee Certifications Modal
  * Consulta y gestión de acreditaciones personales de un colaborador (Documento 38 - Entrega 2.5).
@@ -23,7 +24,6 @@ import {
   IconClose,
   IconPlus,
   IconEdit,
-  IconCheck,
   IconAlertTriangle,
   IconRefresh,
   IconShieldAlert,
@@ -409,12 +409,7 @@ export function EmployeeCertificationsModal({
         {/* Cuerpo del Modal */}
         <div className="modal-body" style={{ maxHeight: 'calc(80vh - 120px)', overflowY: 'auto' }}>
           {/* Banners informativos */}
-          {successBanner && (
-            <div className="config-banner config-banner--success" role="status" style={{ marginBottom: '1rem' }}>
-              <IconCheck size={16} />
-              <span>{successBanner}</span>
-            </div>
-          )}
+          <SuccessNotice message={successBanner} onDismiss={() => setSuccessBanner(null)} />
 
           {conflictBanner && (
             <div className="config-banner config-banner--conflict" role="alert" style={{ marginBottom: '1rem' }}>

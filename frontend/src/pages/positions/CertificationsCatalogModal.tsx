@@ -1,3 +1,4 @@
+import { SuccessNotice } from '../../components/common/SuccessNotice';
 /**
  * TurnoShift — Certifications Catalog Modal
  * Gestión y consulta del catálogo corporativo de certificaciones (Documento 38 - Entrega 2.5).
@@ -17,7 +18,6 @@ import {
   IconClose,
   IconPlus,
   IconEdit,
-  IconCheck,
   IconAlertTriangle,
   IconRefresh,
   IconSearch,
@@ -343,12 +343,7 @@ export function CertificationsCatalogModal({
         {/* Cuerpo del Modal */}
         <div className="modal-body cert-catalog-body">
           {/* Mensajes de feedback */}
-          {successBanner && (
-            <div className="config-banner config-banner--success" role="status" style={{ marginBottom: '1rem' }}>
-              <IconCheck size={16} />
-              <span>{successBanner}</span>
-            </div>
-          )}
+          <SuccessNotice message={successBanner} onDismiss={() => setSuccessBanner(null)} />
 
           {conflictBanner && (
             <div className="config-banner config-banner--conflict" role="alert" style={{ marginBottom: '1rem' }}>

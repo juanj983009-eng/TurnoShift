@@ -1,3 +1,4 @@
+import { SuccessNotice } from '../../components/common/SuccessNotice';
 /**
  * TurnoShift — Operational Policy Section (HU-06 / I2.3)
  * Gestión de políticas operativas de descanso mínimo y carga semanal.
@@ -481,14 +482,7 @@ export default function OperationalPolicySection({ isAdmin }: OperationalPolicyS
       )}
 
       {/* ── Banner de Éxito ── */}
-      {successMessage && (
-        <div className="config-banner config-banner--success" role="status" aria-live="polite">
-          <div className="config-banner__left">
-            <IconCheck size={18} className="config-banner__icon" />
-            <span>{successMessage}</span>
-          </div>
-        </div>
-      )}
+      <SuccessNotice message={successMessage} onDismiss={() => setSuccessMessage(null)} />
 
       <div className="policy-workspace">
         {/* ── Visualización de Política Vigente ── */}

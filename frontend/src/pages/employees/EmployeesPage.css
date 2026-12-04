@@ -1448,10 +1448,3 @@
 .employee-certifications__catalog-notice a { color: #5145d6; font-weight: 600; text-decoration: none; }
 .employee-certifications__catalog-notice a:hover { text-decoration: underline; }
 .modal-card .positions-btn-primary:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
-
-.employees-banner--success { padding: 10px 12px; gap: 12px; border-radius: 12px; background: #ecf9f3; border: 1px solid #bfead6; color: #17664e; box-shadow: 0 3px 10px rgba(30, 104, 75, .05); font-weight: 600; }
-.employees-banner--success .employees-banner__left { min-width: 0; gap: 10px; }
-.employees-banner__success-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 9px; background: #d3f2e3; color: #16815d; }
-.employees-banner__dismiss { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 0; border-radius: 8px; background: transparent; color: #388368; cursor: pointer; }
-.employees-banner__dismiss:hover { background: #d8f2e5; }
-.employees-banner__dismiss:focus-visible { outline: 2px solid #16815d; outline-offset: 2px; }

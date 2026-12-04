@@ -1,3 +1,4 @@
+import { SuccessNotice } from '../../components/common/SuccessNotice';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { openShiftApi } from '../../api/openShiftApi';
@@ -35,7 +36,6 @@ import {
   IconRefresh,
   IconPlus,
   IconAlertTriangle,
-  IconCheck,
   IconUsers,
   IconClose,
   IconChevronDown
@@ -597,16 +597,14 @@ export default function OpenShiftsPage() {
       </header>
 
       {/* Banner de retroalimentación */}
-      {feedbackBanner && (
+      {feedbackBanner?.type === 'success' ? (
+        <SuccessNotice message={feedbackBanner.message} onDismiss={() => setFeedbackBanner(null)} />
+      ) : feedbackBanner && (
         <div
-          className={`open-shifts__banner ${
-            feedbackBanner.type === 'success'
-              ? 'open-shifts__banner--success'
-              : 'open-shifts__banner--error'
-          }`}
+          className="open-shifts__banner open-shifts__banner--error"
           role="alert"
         >
-          {feedbackBanner.type === 'success' ? <IconCheck size={18} /> : <IconAlertTriangle size={18} />}
+          <IconAlertTriangle size={18} />
           <span>{feedbackBanner.message}</span>
           <button
             type="button"

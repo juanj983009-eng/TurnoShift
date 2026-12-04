@@ -1,3 +1,4 @@
+import { SuccessNotice } from '../../components/common/SuccessNotice';
 import { createElement, useState, useEffect, useCallback, useMemo, useRef, type CSSProperties } from 'react';
 import planningHeaderArt from '../../assets/illustrations/headers-3d/planning.png';
 import { useAuth } from '../../context/AuthContext';
@@ -1529,12 +1530,13 @@ export default function PlanningPage() {
       </header>
 
       {/* Alerta de Estado / Feedback */}
-      {alert && (
+      {alert?.type === 'success' ? (
+        <SuccessNotice message={alert.title ? `${alert.title}: ${alert.text}` : alert.text} onDismiss={() => setAlert(null)} />
+      ) : alert && (
         <div className={`planning-alert planning-alert--${alert.type}`} role="alert">
           <div className="planning-alert__icon">
             {alert.type === 'error' && <IconAlertTriangle size={20} />}
             {alert.type === 'warning' && <IconAlertTriangle size={20} />}
-            {alert.type === 'success' && <IconCheck size={20} />}
             {alert.type === 'info' && <IconCalendar size={20} />}
           </div>
           <div className="planning-alert__content">

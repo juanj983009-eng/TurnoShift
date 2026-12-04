@@ -1,3 +1,4 @@
+import { SuccessNotice } from '../../components/common/SuccessNotice';
 /**
  * TurnoShift — Positions Page (HU-06)
  * Catálogo maestro de puestos de trabajo y mutaciones seguras con control de concurrencia.
@@ -21,7 +22,6 @@ import {
   IconPlus,
   IconEdit,
   IconSearch,
-  IconCheck,
   IconAlertTriangle,
   IconRefresh,
   IconBriefcase,
@@ -561,14 +561,7 @@ export default function PositionsPage() {
         </div>
       )}
 
-      {successMessage && (
-        <div className="config-banner config-banner--success" role="status" aria-live="polite">
-          <div className="config-banner__left">
-            <IconCheck size={18} className="config-banner__icon" />
-            <span>{successMessage}</span>
-          </div>
-        </div>
-      )}
+      <SuccessNotice message={successMessage} onDismiss={() => setSuccessMessage(null)} />
 
       {/* ── Barra de Herramientas: Filtros y Búsqueda ────────────────────── */}
       <div className="positions-workspace__columns">

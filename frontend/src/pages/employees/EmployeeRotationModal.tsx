@@ -1,3 +1,4 @@
+import { SuccessNotice } from '../../components/common/SuccessNotice';
 /**
  * TurnoShift — Employee Rotation Subscriptions Modal (Bloque 6 - Entrega 6.4)
  * Consulta, asignación y retiro de suscripciones a ciclos rotativos para un colaborador.
@@ -22,7 +23,6 @@ import {
   IconClose,
   IconRefresh,
   IconAlertTriangle,
-  IconCheck,
   IconPlus
 } from '../../components/common/Icons';
 import '../../styles/catalog-dialog.css';
@@ -232,14 +232,7 @@ export function EmployeeRotationModal({
             </div>
           )}
 
-          {successNotice && (
-            <div className="vacation-banner vacation-banner--success" style={{ marginBottom: '16px' }} role="status">
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                <IconCheck size={18} />
-                {successNotice}
-              </span>
-            </div>
-          )}
+          <SuccessNotice message={successNotice} onDismiss={() => setSuccessNotice(null)} />
 
           {/* Botón o Formulario de Asignación */}
           {!isFormOpen ? (
