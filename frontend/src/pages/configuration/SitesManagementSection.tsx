@@ -5,6 +5,7 @@ import { SuccessNotice } from '../../components/common/SuccessNotice';
  */
 
 import { ModalBackdrop, ModalHeaderIcon } from '../../components/common/ModalBackdrop';
+import { SearchableSelect } from '../../components/common/SearchableSelect';
 import { useState, useEffect, useMemo, useRef, useCallback, type FormEvent } from 'react';
 import { organizationApi } from '../../api/organizationApi';
 import { employeeApi } from '../../api/employeeApi';
@@ -22,9 +23,7 @@ import {
   IconPlus,
   IconEdit,
   IconRefresh,
-  IconClose,
-  IconSearch,
-  IconChevronDown
+  IconClose
 } from '../../components/common/Icons';
 import './SitesManagementSection.css';
 
@@ -100,7 +99,6 @@ export default function SitesManagementSection({ isAdmin, onSiteUpdated }: Sites
   const editSiteTriggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   // Estado para gestión de scopes de supervisores
-  const [supervisorQuery, setSupervisorQuery] = useState('');
   const [isSupervisorPickerOpen, setIsSupervisorPickerOpen] = useState(false);
   const [supervisorLoaded, setSupervisorLoaded] = useState(false);
   const [selectedSupervisorUserId, setSelectedSupervisorUserId] = useState<string>('');
@@ -110,10 +108,8 @@ export default function SitesManagementSection({ isAdmin, onSiteUpdated }: Sites
   const [isSavingScopes, setIsSavingScopes] = useState<boolean>(false);
   const [supervisorError, setSupervisorError] = useState<string | null>(null);
   const [supervisorSaveSuccess, setSupervisorSaveSuccess] = useState<string | null>(null);
-  const supervisorPickerRef = useRef<HTMLDivElement | null>(null);
 
   // Estado para gestión de autorizaciones de colaboradores
-  const [employeeQuery, setEmployeeQuery] = useState('');
   const [isEmployeePickerOpen, setIsEmployeePickerOpen] = useState(false);
   const [employeeLoaded, setEmployeeLoaded] = useState(false);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('');
@@ -124,7 +120,6 @@ export default function SitesManagementSection({ isAdmin, onSiteUpdated }: Sites
   const [isSavingAuths, setIsSavingAuths] = useState<boolean>(false);
   const [employeeError, setEmployeeError] = useState<string | null>(null);
   const [employeeSaveSuccess, setEmployeeSaveSuccess] = useState<string | null>(null);
-  const employeePickerRef = useRef<HTMLDivElement | null>(null);
 
   const loadSites = useCallback(async () => {
     if (!isAdmin) return;
@@ -199,8 +194,6 @@ export default function SitesManagementSection({ isAdmin, onSiteUpdated }: Sites
     const handleDialogKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (isSupervisorPickerOpen || isEmployeePickerOpen) {
-        setIsSupervisorPickerOpen(false);
-        setIsEmployeePickerOpen(false);
         return;
       }
       e.preventDefault();
@@ -211,58 +204,10 @@ export default function SitesManagementSection({ isAdmin, onSiteUpdated }: Sites
     return () => document.removeEventListener('keydown', handleDialogKey);
   }, [activeAuthDialog, isSupervisorPickerOpen, isEmployeePickerOpen, closeAuthDialog]);
 
-  useEffect(() => {
-    if (!isSupervisorPickerOpen && !isEmployeePickerOpen) return;
-
-    const handleOutside = (e: MouseEvent) => {
-      const target = e.target as Node | null;
-      if (isSupervisorPickerOpen && supervisorPickerRef.current && target && !supervisorPickerRef.current.contains(target)) {
-        setIsSupervisorPickerOpen(false);
-      }
-      if (isEmployeePickerOpen && employeePickerRef.current && target && !employeePickerRef.current.contains(target)) {
-        setIsEmployeePickerOpen(false);
-      }
-    };
-
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIsSupervisorPickerOpen(false);
-        setIsEmployeePickerOpen(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleOutside);
-    window.addEventListener('keydown', handleKey);
-    return () => {
-      document.removeEventListener('mousedown', handleOutside);
-      window.removeEventListener('keydown', handleKey);
-    };
-  }, [isSupervisorPickerOpen, isEmployeePickerOpen]);
-
-  const filteredSupervisors = useMemo(() => {
-    const q = supervisorQuery.trim().toLowerCase();
-    if (!q) return supervisors;
-    return supervisors.filter(
-      (sup) =>
-        sup.displayName.toLowerCase().includes(q) ||
-        sup.email.toLowerCase().includes(q)
-    );
-  }, [supervisors, supervisorQuery]);
-
   const selectedSupervisor = useMemo(
     () => supervisors.find((s) => s.userId === selectedSupervisorUserId) || null,
     [supervisors, selectedSupervisorUserId]
   );
-
-  const filteredEmployees = useMemo(() => {
-    const q = employeeQuery.trim().toLowerCase();
-    if (!q) return employees;
-    return employees.filter(
-      (emp) =>
-        emp.displayName.toLowerCase().includes(q) ||
-        emp.code.toLowerCase().includes(q)
-    );
-  }, [employees, employeeQuery]);
 
   const selectedEmployee = useMemo(
     () => employees.find((e) => e.id === selectedEmployeeId) || null,
@@ -761,75 +706,21 @@ export default function SitesManagementSection({ isAdmin, onSiteUpdated }: Sites
             </div>
           ) : (
             <>
-              <div className="sites-picker" ref={supervisorPickerRef}>
-                <span className="config-field__label">Supervisor</span>
-                <button
-                  type="button"
-                  className="sites-picker__trigger"
-                  aria-expanded={isSupervisorPickerOpen}
-                  aria-haspopup="listbox"
-                  disabled={isSavingScopes}
-                  onClick={() => setIsSupervisorPickerOpen((open) => !open)}
-                >
-              <span className="sites-picker__trigger-text">
-                {selectedSupervisor ? (
-                  <>
-                    <strong>{selectedSupervisor.displayName}</strong>
-                    <span className="sites-picker__trigger-sub">{selectedSupervisor.email}</span>
-                  </>
-                ) : (
-                  <span className="sites-picker__placeholder">Selecciona un supervisor</span>
-                )}
-              </span>
-              <IconChevronDown
-                size={15}
-                className={`sites-picker__chevron ${isSupervisorPickerOpen ? 'sites-picker__chevron--open' : ''}`}
+              <SearchableSelect
+                id="supervisor-auth-select"
+                label="Supervisor"
+                items={supervisors}
+                selectedId={selectedSupervisorUserId}
+                getId={(sup) => sup.userId}
+                getLabel={(sup) => sup.displayName}
+                getMeta={(sup) => sup.email}
+                placeholder="Buscar por nombre o correo..."
+                emptyCatalogText="No hay usuarios con rol supervisor en la organización."
+                listboxLabel="Supervisores de la organización"
+                disabled={isSavingScopes}
+                onOpenChange={setIsSupervisorPickerOpen}
+                onSelect={(userId) => void handleSelectSupervisor(userId)}
               />
-            </button>
-
-            {isSupervisorPickerOpen && (
-              <div className="sites-picker__dropdown">
-                <div className="sites-picker__search-box">
-                  <IconSearch size={14} className="sites-picker__search-icon" aria-hidden="true" />
-                  <input
-                    type="search"
-                    className="sites-picker__search-input"
-                    placeholder="Buscar por nombre o correo..."
-                    value={supervisorQuery}
-                    onChange={(e) => setSupervisorQuery(e.target.value)}
-                    autoFocus
-                  />
-                </div>
-                {filteredSupervisors.length === 0 ? (
-                  <div className="sites-picker__empty">
-                    {supervisors.length === 0
-                      ? 'No hay usuarios con rol supervisor en la organización.'
-                      : `Sin coincidencias para "${supervisorQuery.trim()}".`}
-                  </div>
-                ) : (
-                  <ul className="sites-picker__list" role="listbox" aria-label="Supervisores de la organización">
-                    {filteredSupervisors.map((sup) => {
-                      const isSelected = sup.userId === selectedSupervisorUserId;
-                      return (
-                        <li key={sup.userId}>
-                          <button
-                            type="button"
-                            role="option"
-                            aria-selected={isSelected}
-                            className={`sites-picker__option ${isSelected ? 'sites-picker__option--selected' : ''}`}
-                            onClick={() => void handleSelectSupervisor(sup.userId)}
-                          >
-                            <span className="sites-picker__option-name">{sup.displayName}</span>
-                            <span className="sites-picker__option-meta">{sup.email}</span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            )}
-          </div>
 
           {isLoadingScopes && (
             <p className="sites-state-note" aria-busy="true">
@@ -880,10 +771,19 @@ export default function SitesManagementSection({ isAdmin, onSiteUpdated }: Sites
             </div>
           )}
 
-          {!supervisorLoaded && supervisorError && (
-            <p className="config-field__error" role="alert">
-              {supervisorError}
-            </p>
+          {!supervisorLoaded && !isLoadingScopes && supervisorError && (
+            <div className="sites-banner--error" role="alert">
+              <span>{supervisorError}</span>
+              {selectedSupervisorUserId && (
+                <button
+                  type="button"
+                  className="sites-btn-action"
+                  onClick={() => void handleSelectSupervisor(selectedSupervisorUserId)}
+                >
+                  <IconRefresh size={14} /> Reintentar
+                </button>
+              )}
+            </div>
           )}
             </>
           )}
@@ -919,75 +819,21 @@ export default function SitesManagementSection({ isAdmin, onSiteUpdated }: Sites
             </div>
           ) : (
             <>
-              <div className="sites-picker" ref={employeePickerRef}>
-                <span className="config-field__label">Colaborador</span>
-                <button
-                  type="button"
-                  className="sites-picker__trigger"
-                  aria-expanded={isEmployeePickerOpen}
-                  aria-haspopup="listbox"
-                  disabled={isSavingAuths}
-                  onClick={() => setIsEmployeePickerOpen((open) => !open)}
-                >
-              <span className="sites-picker__trigger-text">
-                {selectedEmployee ? (
-                  <>
-                    <strong>{selectedEmployee.displayName}</strong>
-                    <span className="sites-picker__trigger-sub">{selectedEmployee.code}</span>
-                  </>
-                ) : (
-                  <span className="sites-picker__placeholder">Selecciona un colaborador</span>
-                )}
-              </span>
-              <IconChevronDown
-                size={15}
-                className={`sites-picker__chevron ${isEmployeePickerOpen ? 'sites-picker__chevron--open' : ''}`}
+              <SearchableSelect
+                id="employee-auth-select"
+                label="Colaborador"
+                items={employees}
+                selectedId={selectedEmployeeId}
+                getId={(emp) => emp.id}
+                getLabel={(emp) => emp.displayName}
+                getMeta={(emp) => emp.code}
+                placeholder="Buscar por nombre o código..."
+                emptyCatalogText="No hay colaboradores activos en la organización."
+                listboxLabel="Colaboradores de la organización"
+                disabled={isSavingAuths}
+                onOpenChange={setIsEmployeePickerOpen}
+                onSelect={(empId) => void handleSelectEmployee(empId)}
               />
-            </button>
-
-            {isEmployeePickerOpen && (
-              <div className="sites-picker__dropdown">
-                <div className="sites-picker__search-box">
-                  <IconSearch size={14} className="sites-picker__search-icon" aria-hidden="true" />
-                  <input
-                    type="search"
-                    className="sites-picker__search-input"
-                    placeholder="Buscar por nombre o código..."
-                    value={employeeQuery}
-                    onChange={(e) => setEmployeeQuery(e.target.value)}
-                    autoFocus
-                  />
-                </div>
-                {filteredEmployees.length === 0 ? (
-                  <div className="sites-picker__empty">
-                    {employees.length === 0
-                      ? 'No hay colaboradores activos en la organización.'
-                      : `Sin coincidencias para "${employeeQuery.trim()}".`}
-                  </div>
-                ) : (
-                  <ul className="sites-picker__list" role="listbox" aria-label="Colaboradores de la organización">
-                    {filteredEmployees.map((emp) => {
-                      const isSelected = emp.id === selectedEmployeeId;
-                      return (
-                        <li key={emp.id}>
-                          <button
-                            type="button"
-                            role="option"
-                            aria-selected={isSelected}
-                            className={`sites-picker__option ${isSelected ? 'sites-picker__option--selected' : ''}`}
-                            onClick={() => void handleSelectEmployee(emp.id)}
-                          >
-                            <span className="sites-picker__option-name">{emp.displayName}</span>
-                            <span className="sites-picker__option-meta">{emp.code}</span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            )}
-          </div>
 
           {isLoadingAuths && (
             <p className="sites-state-note" aria-busy="true">
@@ -1044,10 +890,19 @@ export default function SitesManagementSection({ isAdmin, onSiteUpdated }: Sites
             </div>
           )}
 
-          {!employeeLoaded && employeeError && (
-            <p className="config-field__error" role="alert">
-              {employeeError}
-            </p>
+          {!employeeLoaded && !isLoadingAuths && employeeError && (
+            <div className="sites-banner--error" role="alert">
+              <span>{employeeError}</span>
+              {selectedEmployeeId && (
+                <button
+                  type="button"
+                  className="sites-btn-action"
+                  onClick={() => void handleSelectEmployee(selectedEmployeeId)}
+                >
+                  <IconRefresh size={14} /> Reintentar
+                </button>
+              )}
+            </div>
           )}
             </>
           )}
