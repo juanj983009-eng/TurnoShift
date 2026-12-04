@@ -142,6 +142,59 @@ function hasRequirementDeficit(item: RequirementCoverageResponse): boolean {
   return item.segments.some((seg) => seg.status !== 'CUBIERTO' || seg.deficit > 0);
 }
 
+export type SegmentCoverageKind = 'ok' | 'surplus' | 'deficit';
+
+export function getSegmentCoveragePresentation(
+  seg: Pick<CoverageSegmentResponse, 'status' | 'deficit' | 'plannedCount' | 'requiredCount'>
+): { kind: SegmentCoverageKind; pillLabel: string; rowClass: string; pillClass: string } {
+  if (seg.status !== 'CUBIERTO' || seg.deficit > 0) {
+    const missing = seg.deficit > 0 ? seg.deficit : Math.max(0, seg.requiredCount - seg.plannedCount);
+    const pillLabel = missing === 1 ? 'Falta 1' : missing > 1 ? `Faltan ${missing}` : 'Déficit';
+    return {
+      kind: 'deficit',
+      pillLabel,
+      rowClass: 'coverage-segment-row--deficit',
+      pillClass: 'coverage-status-pill--deficit'
+    };
+  }
+  if (seg.plannedCount > seg.requiredCount) {
+    const extra = seg.plannedCount - seg.requiredCount;
+    return {
+      kind: 'surplus',
+      pillLabel: `Por encima (+${extra})`,
+      rowClass: 'coverage-segment-row--surplus',
+      pillClass: 'coverage-status-pill--surplus'
+    };
+  }
+  return {
+    kind: 'ok',
+    pillLabel: 'Cubierto',
+    rowClass: 'coverage-segment-row--ok',
+    pillClass: 'coverage-status-pill--ok'
+  };
+}
+
+export function formatDeficitHighlight(
+  seg: Pick<CoverageSegmentResponse, 'startsAt' | 'endsAt' | 'localStartTime' | 'localEndTime' | 'deficit' | 'requiredCount' | 'plannedCount'> & {
+    durationMinutes?: number | null;
+  },
+  timeZone: string,
+  totalDeficitSegments: number
+): string {
+  const range = formatSegmentRange(seg, timeZone);
+  const missing = seg.deficit > 0 ? seg.deficit : Math.max(0, seg.requiredCount - seg.plannedCount);
+  const missingText = missing === 1 ? 'Falta 1 persona' : missing > 1 ? `Faltan ${missing} personas` : 'Con déficit';
+  const durationSec = getSegmentDurationSeconds(seg);
+  const durationStr = durationSec !== null ? formatDurationReadable(durationSec) : null;
+  const parts = [
+    `${range.label}${range.isOvernight ? ' (+1 d)' : ''}`,
+    missingText,
+    ...(durationStr && durationStr !== '—' ? [durationStr] : [])
+  ];
+  const extraSegments = totalDeficitSegments > 1 ? ` (+${totalDeficitSegments - 1} tramos)` : '';
+  return `${parts.join(' · ')}${extraSegments}`;
+}
+
 export function StaffingCoverageModal({
   isOpen,
   siteId,
@@ -897,13 +950,15 @@ export function StaffingCoverageModal({
                         const itemKey = req.id || String(idx);
                         const isFull = !hasRequirementDeficit(item);
                         const isExpanded = expandedItems.has(itemKey);
-                        const deficitSegments = item.segments.filter((s) => s.status !== 'CUBIERTO');
+                        const deficitSegments = item.segments.filter((s) => s.status !== 'CUBIERTO' || s.deficit > 0);
                         const firstDeficit = deficitSegments[0];
-                        const firstDeficitRange = firstDeficit ? formatSegmentRange(firstDeficit, timeZone) : null;
                         const dayLabel = weekDays.find((d) => d.dateStr === req.requirementDate)?.label ?? req.requirementDate;
 
                         return (
-                          <article key={itemKey} className={`coverage-item-card ${isFull ? 'coverage-item-card--ok' : 'coverage-item-card--deficit'}`}>
+                          <article
+                            key={itemKey}
+                            className={`coverage-item-card ${isFull ? 'coverage-item-card--ok' : 'coverage-item-card--deficit'} ${isExpanded ? 'coverage-item-card--expanded' : ''}`}
+                          >
                             <button
                               type="button"
                               className="coverage-item-card__trigger"
@@ -927,16 +982,11 @@ export function StaffingCoverageModal({
                                     {req.startTime.slice(0, 5)}–{req.endTime.slice(0, 5)}
                                   </span>
                                   <span aria-hidden="true">·</span>
-                                  <span>Mín. {req.minEmployees}</span>
+                                  <span>Mín. {req.minEmployees} {req.minEmployees === 1 ? 'persona' : 'personas'}</span>
                                 </div>
-                                {!isFull && firstDeficit && firstDeficitRange && (
+                                {!isFull && firstDeficit && (
                                   <p className="coverage-item-card__highlight">
-                                    {firstDeficitRange.label}
-                                    {firstDeficitRange.isOvernight ? ' (+1 d)' : ''} ·{' '}
-                                    {firstDeficit.deficit === 1
-                                      ? 'Falta 1 persona'
-                                      : `Faltan ${firstDeficit.deficit} personas`}
-                                    {deficitSegments.length > 1 ? ` (+${deficitSegments.length - 1} tramos)` : ''}
+                                    {formatDeficitHighlight(firstDeficit, timeZone, deficitSegments.length)}
                                   </p>
                                 )}
                               </div>
@@ -956,26 +1006,27 @@ export function StaffingCoverageModal({
                               <div id={`coverage-segments-${itemKey}`} className="coverage-segments-panel">
                                 <div className="coverage-segments-list">
                                   {item.segments.map((seg, sIdx) => {
-                                    const segOk = seg.status === 'CUBIERTO';
+                                    const pres = getSegmentCoveragePresentation(seg);
                                     const range = formatSegmentRange(seg, timeZone);
                                     const durationSec = getSegmentDurationSeconds(seg);
+                                    const durationStr = formatDurationReadable(durationSec);
                                     return (
                                       <div
                                         key={sIdx}
-                                        className={`coverage-segment-row ${segOk ? 'coverage-segment-row--ok' : 'coverage-segment-row--deficit'}`}
+                                        className={`coverage-segment-row ${pres.rowClass}`}
                                       >
                                         <div className="coverage-segment-row__time">
                                           <strong className="coverage-tabular">
                                             {range.label}
                                             {range.isOvernight ? ' (+1 d)' : ''}
                                           </strong>
-                                          <span>{formatDurationReadable(durationSec)}</span>
+                                          <span>{durationStr}</span>
                                         </div>
                                         <div className="coverage-segment-row__counts">
-                                          <span className={`coverage-status-pill ${segOk ? 'coverage-status-pill--ok' : 'coverage-status-pill--deficit'}`}>
-                                            {segOk ? 'Cubierto' : `-${seg.deficit}`}
+                                          <span className={`coverage-status-pill ${pres.pillClass}`}>
+                                            {pres.pillLabel}
                                           </span>
-                                          <span>
+                                          <span className="coverage-segment-row__ratio coverage-tabular">
                                             Presentes <strong>{seg.plannedCount}</strong> / {seg.requiredCount}
                                           </span>
                                         </div>
