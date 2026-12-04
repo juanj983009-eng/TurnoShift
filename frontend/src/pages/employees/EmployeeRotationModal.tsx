@@ -261,22 +261,15 @@ export function EmployeeRotationModal({
               )}
             </div>
           ) : (
-            <div
-              style={{
-                backgroundColor: 'var(--bg-subtle, #f9fafb)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: '8px',
-                padding: '16px',
-                marginBottom: '20px'
-              }}
-            >
+            <div className="employee-rotation__form-panel">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                 <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600 }}>
-                  Nueva Suscripción a Ciclo Rotativo
+                  Asignar ciclo rotativo
                 </h4>
                 <button
                   type="button"
-                  className="break-types-btn-action"
+                  className="employee-rotation__form-close"
+                  aria-label="Cerrar formulario de asignación"
                   onClick={() => setIsFormOpen(false)}
                   disabled={isSubmitting}
                 >
@@ -291,7 +284,7 @@ export function EmployeeRotationModal({
                 </div>
               )}
 
-              <form onSubmit={handleAssign} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <form onSubmit={handleAssign} className="employee-rotation__form">
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
                     <label className="config-field__label">Patrón del ciclo *</label>
@@ -424,7 +417,7 @@ export function EmployeeRotationModal({
             <div style={{ textAlign: 'center', padding: '24px', color: 'var(--muted)' }}>
               Cargando historial de suscripciones rotativas...
             </div>
-          ) : subscriptions.length === 0 ? (
+          ) : subscriptions.length === 0 && isFormOpen ? null : subscriptions.length === 0 ? (
             <div className="employee-rotation__empty">
               <span className="employee-rotation__empty-icon" aria-hidden="true"><IconRefresh size={21} /></span>
               <strong>Sin ciclos asignados</strong>
