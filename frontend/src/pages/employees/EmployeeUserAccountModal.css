@@ -20,3 +20,5 @@
 .employee-account__invite label { overflow-wrap: anywhere; }
 .employee-account-dialog .modal-footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 12px 20px; border-top: 1px solid #e9eaf2; }
 @media (max-width: 480px) { .employee-account-dialog .modal-header, .employee-account-dialog .modal-body, .employee-account-dialog .modal-footer { padding-left: 15px; padding-right: 15px; } .employee-account-dialog .modal-footer button { flex: 1 1 auto; } }
+
+.employee-account__role-hint { margin: 1px 0 0; color: #6b7690; font-size: 11px; line-height: 1.45; }

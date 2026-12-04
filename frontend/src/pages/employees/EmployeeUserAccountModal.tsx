@@ -830,7 +830,7 @@ export function EmployeeUserAccountModal({
 
                   <div className="modal-field" style={{ marginBottom: '14px' }}>
                     <label htmlFor={roleSelectId} className="modal-label" style={{ fontWeight: 600 }}>
-                      Rol en la organización <span style={{ color: 'var(--rose-500)' }}>*</span>
+                      Rol de acceso <span style={{ color: 'var(--rose-500)' }}>*</span>
                     </label>
                     <select
                       id={roleSelectId}
@@ -847,9 +847,13 @@ export function EmployeeUserAccountModal({
                         backgroundColor: 'var(--surface)'
                       }}
                     >
-                      <option value="COLABORADOR">COLABORADOR (Consulta de turnos, marcaje, intercambios)</option>
-                      <option value="SUPERVISOR">SUPERVISOR (Gestión de turnos de equipo, aprobaciones)</option>
+                      <option value="COLABORADOR">Colaborador · Acceso personal</option>
+                      <option value="SUPERVISOR">Supervisor · Gestión del equipo</option>
                     </select>
+                    <p className="employee-account__role-hint">
+                      El rol define los permisos de acceso; el puesto de trabajo se mantiene por separado.
+                      {role === 'COLABORADOR' ? ' Puede consultar su horario y registrar asistencia.' : ' Puede gestionar al equipo según sus sedes autorizadas.'}
+                    </p>
                   </div>
 
                   <div className="employee-account__invite">
