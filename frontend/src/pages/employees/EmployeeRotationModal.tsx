@@ -6,7 +6,6 @@ import { SuccessNotice } from '../../components/common/SuccessNotice';
 
 import { DatePicker } from '../../components/common/DatePicker';
 import { useState, useEffect, type FormEvent } from 'react';
-import { createPortal } from 'react-dom';
 import { rotationApi } from '../../api/rotationApi';
 import { positionApi } from '../../api/positionApi';
 import { organizationApi } from '../../api/organizationApi';
@@ -193,8 +192,18 @@ export function EmployeeRotationModal({
     }
   };
 
-  return createPortal(
-    <ModalBackdrop tone="violet" onClose={isSubmitting ? undefined : onClose} className="catalog-dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="rot-modal-title">
+  return (
+    <ModalBackdrop
+      tone="violet"
+      onClose={isSubmitting ? undefined : onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isSubmitting) onClose();
+      }}
+      className="catalog-dialog-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="rot-modal-title"
+    >
       <div className="catalog-dialog-card employee-rotation-dialog">
         {/* Cabecera */}
         <div className="catalog-dialog-header employee-rotation__header">
@@ -206,7 +215,7 @@ export function EmployeeRotationModal({
               <h2 id="rot-modal-title" className="catalog-dialog-title" style={{ margin: 0 }}>
                 Ciclos rotativos
               </h2>
-              <p style={{ margin: '2px 0 0 0', fontSize: '13px', color: 'var(--muted)' }}>
+              <p className="employee-rotation__subtitle">
                 {employee.displayName} · {employee.code || 'Sin código'} · {positions.find((p) => p.id === employee.positionId)?.name || 'Sin puesto'}
               </p>
             </div>
@@ -216,6 +225,7 @@ export function EmployeeRotationModal({
             className="catalog-dialog-close-btn employee-rotation__close"
             onClick={onClose}
             aria-label="Cerrar modal"
+            disabled={isSubmitting}
           >
             <IconClose size={20} />
           </button>
@@ -422,8 +432,8 @@ export function EmployeeRotationModal({
               {patterns.length === 0 && (isAdmin || isSupervisor) && <small>Primero crea un ciclo rotativo en Configuración.</small>}
             </div>
           ) : (
-            <div className="rotation-patterns-table-wrapper">
-              <table className="rotation-patterns-table">
+            <div className="employee-rotation__table-wrap">
+              <table className="employee-rotation__table">
                 <thead>
                   <tr>
                     <th>Patrón / Ciclo</th>
@@ -435,15 +445,22 @@ export function EmployeeRotationModal({
                   </tr>
                 </thead>
                 <tbody>
-                  {subscriptions.map((sub) => (
+                  {subscriptions.map((sub) => {
+                    const matchedPattern = patterns.find((p) => p.id === sub.patternId);
+                    const matchedSite = sites.find((s) => s.id === sub.siteId);
+                    const patternName = sub.patternName || matchedPattern?.name || 'Ciclo rotativo';
+                    const cycleDays = sub.patternCycleLengthDays ?? matchedPattern?.cycleLengthDays;
+                    const siteName = sub.siteName || matchedSite?.name || 'Sede asignada';
+                    const isSubActive = (sub as { isActive?: boolean }).isActive ?? sub.active;
+                    return (
                     <tr key={sub.id}>
                       <td>
-                        <strong>{sub.patternName}</strong>
+                        <strong>{patternName}</strong>
                         <div style={{ fontSize: '11px', color: 'var(--muted)' }}>
-                          Ciclo de {sub.patternCycleLengthDays} días
+                          {cycleDays !== undefined ? `Ciclo de ${cycleDays} días` : 'Ciclo rotativo'}
                         </div>
                       </td>
-                      <td>{sub.siteName || 'Sede asignada'}</td>
+                      <td>{siteName}</td>
                       <td>
                         <div style={{ fontSize: '12px' }}>
                           Anclaje: <strong>{sub.anchorDate}</strong>
@@ -461,17 +478,16 @@ export function EmployeeRotationModal({
                         </div>
                       </td>
                       <td>
-                        <span className={`rotation-badge ${sub.active ? 'rotation-badge--active' : 'rotation-badge--inactive'}`}>
-                          {sub.active ? 'Activa' : 'Inactiva'}
+                        <span className={`employee-rotation__badge ${isSubActive ? 'employee-rotation__badge--active' : 'employee-rotation__badge--inactive'}`}>
+                          {isSubActive ? 'Activa' : 'Inactiva'}
                         </span>
                       </td>
                       {(isAdmin || isSupervisor) && (
                         <td style={{ textAlign: 'right' }}>
                           <button
                             type="button"
-                            className="break-types-btn-action"
-                            style={{ color: 'var(--danger-text, #991b1b)' }}
-                            onClick={() => handleDeleteSubscription(sub)}
+                            className="employee-rotation__retire-btn"
+                            onClick={() => handleDeleteSubscription({ ...sub, patternName })}
                             title="Retirar suscripción"
                           >
                             <IconClose size={12} />
@@ -480,7 +496,8 @@ export function EmployeeRotationModal({
                         </td>
                       )}
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -491,14 +508,14 @@ export function EmployeeRotationModal({
         <div className="catalog-dialog-footer employee-rotation__footer">
           <button
             type="button"
-            className="planning-btn planning-btn--secondary"
+            className="employee-rotation__button employee-rotation__button--secondary"
             onClick={onClose}
+            disabled={isSubmitting}
           >
             Cerrar
           </button>
         </div>
       </div>
-    </ModalBackdrop>,
-    document.body
+    </ModalBackdrop>
   );
 }
