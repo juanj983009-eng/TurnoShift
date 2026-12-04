@@ -22,7 +22,7 @@ const cssShim = {
 
 await esbuild.build({
   stdin: {
-    contents: `export { canApplyRotationProjection, formatShiftOriginLabel } from './src/pages/planning/RotationProjectionModal.tsx';`,
+    contents: `export { canApplyRotationProjection, formatShiftOriginLabel, formatBlockingErrorForDisplay } from './src/pages/planning/RotationProjectionModal.tsx';`,
     resolveDir: resolve(__dirname, '..'),
     loader: 'tsx'
   },
@@ -33,7 +33,9 @@ await esbuild.build({
   plugins: [cssShim]
 });
 
-const { canApplyRotationProjection, formatShiftOriginLabel } = await import('./.tmp_RotationProjectionModal.mjs');
+const { canApplyRotationProjection, formatShiftOriginLabel, formatBlockingErrorForDisplay } = await import(
+  './.tmp_RotationProjectionModal.mjs'
+);
 
 after(() => {
   for (const p of [tempOutputPath, tempBrowserEntryPath, tempBrowserHtmlPath]) {
@@ -70,6 +72,49 @@ test('formatShiftOriginLabel traduce orígenes de turnos a etiquetas legibles', 
   assert.equal(formatShiftOriginLabel('MANUAL').label, 'Manual');
   assert.equal(formatShiftOriginLabel('ROTATION').label, 'Rotación');
   assert.equal(formatShiftOriginLabel('ASSISTED').label, 'Asistido');
+});
+
+test('formatBlockingErrorForDisplay traduce SHIFT_OVERLAP y MINIMUM_REST_VIOLATION con horarios locales y guía', () => {
+  const overlap = formatBlockingErrorForDisplay(
+    {
+      employeeId: 'emp-1',
+      code: 'SHIFT_OVERLAP',
+      message: 'El colaborador tiene dos turnos que se solapan en el tiempo',
+      details: {
+        conflictStartsAt: '2026-12-07T12:00:00Z',
+        conflictEndsAt: '2026-12-07T17:00:00Z'
+      }
+    },
+    'Carlos Mendoza',
+    'America/Lima'
+  );
+  assert.equal(overlap.title, 'Solapamiento de turnos');
+  assert.equal(overlap.employeeLabel, 'Carlos Mendoza');
+  assert.match(overlap.scheduleDetails[0], /07:00/);
+  assert.match(overlap.scheduleDetails[0], /12:00/);
+
+  const rest = formatBlockingErrorForDisplay(
+    {
+      employeeId: 'emp-2',
+      code: 'MINIMUM_REST_VIOLATION',
+      message: 'El descanso entre turnos (540 min) no alcanza el mínimo continuo requerido (720 min)',
+      details: {
+        restMinutes: 540,
+        requiredRestMinutes: 720,
+        precedingShiftEnd: '2026-12-07T03:00:00Z',
+        followingShiftStart: '2026-12-07T12:00:00Z',
+        conflictingSiteName: 'Sede Surco'
+      }
+    },
+    'Mario Casas',
+    'America/Lima'
+  );
+  assert.equal(rest.title, 'Descanso mínimo entre turnos insuficiente');
+  assert.equal(rest.employeeLabel, 'Mario Casas');
+  assert.match(rest.scheduleDetails[0], /22:00/);
+  assert.match(rest.scheduleDetails[1], /07:00/);
+  assert.match(rest.scheduleDetails[2], /540 min/);
+  assert.match(rest.resolutionHint, /10:00/);
 });
 
 test('RotationProjectionModal renderiza estados con turnos, vacío, 409 y pestañas en navegador', async () => {

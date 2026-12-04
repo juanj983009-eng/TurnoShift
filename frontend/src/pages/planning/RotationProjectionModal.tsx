@@ -7,7 +7,7 @@ import { ModalBackdrop, ModalHeaderIcon } from '../../components/common/ModalBac
 import { useState, useEffect, type KeyboardEvent } from 'react';
 import { rotationApi } from '../../api/rotationApi';
 import type { PreviewRotationProjectionResponse } from '../../types/rotation';
-import type { ScheduleDraftDetailResponse } from '../../types/schedule';
+import type { ScheduleDraftDetailResponse, ValidationBlockingErrorResponse } from '../../types/schedule';
 import type { EmployeeResponse } from '../../types/employee';
 import type { PositionResponse } from '../../types/position';
 import { ApiProblemError } from '../../types/api';
@@ -49,6 +49,159 @@ export function formatShiftOriginLabel(origin: string): { label: string; classNa
       return { label: 'Asistido', className: 'rotation-proj-origin--assisted' };
     default:
       return { label: origin, className: 'rotation-proj-origin--manual' };
+  }
+}
+
+export interface FormattedBlockingConflict {
+  readonly title: string;
+  readonly employeeLabel: string | null;
+  readonly summary: string;
+  readonly scheduleDetails: string[];
+  readonly resolutionHint: string;
+}
+
+function formatLocalTimeOnly(iso: string, timeZone: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat('es-PE', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).format(date);
+}
+
+function formatMinutesLabel(minutes: number): string {
+  const hrs = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  if (hrs === 0) return `${mins} min`;
+  if (mins === 0) return `${hrs} h (${minutes} min)`;
+  return `${hrs} h ${mins} min (${minutes} min)`;
+}
+
+export function formatBlockingErrorForDisplay(
+  err: ValidationBlockingErrorResponse,
+  employeeName: string | null,
+  timeZone: string
+): FormattedBlockingConflict {
+  const details = err.details ?? {};
+
+  switch (err.code) {
+    case 'SHIFT_OVERLAP': {
+      const startIso = typeof details.conflictStartsAt === 'string' ? details.conflictStartsAt : null;
+      const endIso = typeof details.conflictEndsAt === 'string' ? details.conflictEndsAt : null;
+      const scheduleDetails: string[] = [];
+      if (startIso && endIso) {
+        scheduleDetails.push(
+          `Cruce detectado el ${formatDateReadable(startIso, timeZone)} · ${formatTimeRange(startIso, endIso, timeZone)}.`
+        );
+      }
+      return {
+        title: 'Solapamiento de turnos',
+        employeeLabel: employeeName,
+        summary: err.message || 'El colaborador tiene dos turnos que se superponen en el mismo horario.',
+        scheduleDetails,
+        resolutionHint:
+          'Edita o elimina uno de los turnos superpuestos en el borrador para que no coincidan en ese intervalo.'
+      };
+    }
+
+    case 'MINIMUM_REST_VIOLATION': {
+      const prevEndIso = typeof details.precedingShiftEnd === 'string' ? details.precedingShiftEnd : null;
+      const nextStartIso = typeof details.followingShiftStart === 'string' ? details.followingShiftStart : null;
+      const restMinutes = typeof details.restMinutes === 'number' ? details.restMinutes : null;
+      const requiredMinutes = typeof details.requiredRestMinutes === 'number' ? details.requiredRestMinutes : null;
+      const siteName = typeof details.conflictingSiteName === 'string' ? details.conflictingSiteName : null;
+
+      const scheduleDetails: string[] = [];
+      if (prevEndIso) {
+        scheduleDetails.push(
+          `Turno anterior finaliza: ${formatDateReadable(prevEndIso, timeZone)} a las ${formatLocalTimeOnly(prevEndIso, timeZone)}${siteName ? ` (${siteName})` : ''}.`
+        );
+      }
+      if (nextStartIso) {
+        scheduleDetails.push(
+          `Turno siguiente inicia: ${formatDateReadable(nextStartIso, timeZone)} a las ${formatLocalTimeOnly(nextStartIso, timeZone)}.`
+        );
+      }
+      if (restMinutes !== null && requiredMinutes !== null) {
+        scheduleDetails.push(
+          `Descanso disponible: ${formatMinutesLabel(restMinutes)} · Mínimo requerido: ${formatMinutesLabel(requiredMinutes)}.`
+        );
+      }
+
+      let resolutionHint =
+        'Ajusta el horario de inicio del turno siguiente o reasígnalo a otro colaborador para cumplir el descanso mínimo obligatorio.';
+      if (prevEndIso && requiredMinutes !== null) {
+        const earliestMs = Date.parse(prevEndIso) + requiredMinutes * 60_000;
+        if (Number.isFinite(earliestMs)) {
+          const earliestIso = new Date(earliestMs).toISOString();
+          resolutionHint = `Ajusta el turno siguiente para que inicie el ${formatDateReadable(earliestIso, timeZone)} desde las ${formatLocalTimeOnly(earliestIso, timeZone)} o más tarde, o reasigna ese turno.`;
+        }
+      }
+
+      return {
+        title: 'Descanso mínimo entre turnos insuficiente',
+        employeeLabel: employeeName,
+        summary: err.message || 'El tiempo de descanso entre dos turnos consecutivos no alcanza el mínimo requerido.',
+        scheduleDetails,
+        resolutionHint
+      };
+    }
+
+    case 'CERTIFICATION_MISSING':
+    case 'CERTIFICATION_EXPIRED':
+    case 'CERTIFICATION_NOT_YET_VALID':
+      return {
+        title:
+          err.code === 'CERTIFICATION_MISSING'
+            ? 'Certificación obligatoria faltante'
+            : err.code === 'CERTIFICATION_EXPIRED'
+              ? 'Certificación obligatoria vencida'
+              : 'Certificación aún no vigente',
+        employeeLabel: employeeName,
+        summary: err.message,
+        scheduleDetails: [],
+        resolutionHint:
+          'Registra o actualiza la acreditación vigente del colaborador en Equipo, o asigna el turno a un colaborador habilitado.'
+      };
+
+    case 'PAST_SHIFT_MODIFICATION':
+      return {
+        title: 'Turno en fecha u hora pasada',
+        employeeLabel: employeeName,
+        summary: err.message,
+        scheduleDetails: [],
+        resolutionHint: 'Elimina o reprograma los turnos cuya hora de inicio ya transcurrió.'
+      };
+
+    case 'EMPLOYEE_UNAVAILABLE':
+    case 'VACATION_APPROVED':
+      return {
+        title: err.code === 'VACATION_APPROVED' ? 'Vacaciones aprobadas' : 'Colaborador no disponible',
+        employeeLabel: employeeName,
+        summary: err.message,
+        scheduleDetails: [],
+        resolutionHint: 'Reasigna el turno a otro colaborador disponible en esa fecha y horario.'
+      };
+
+    case 'CROSS_SITE_SCHEDULE_CONFLICT':
+      return {
+        title: 'Conflicto con horario en otra sede',
+        employeeLabel: employeeName,
+        summary: err.message,
+        scheduleDetails: [],
+        resolutionHint: 'Ajusta el horario en este borrador o reasigna el turno a otro colaborador.'
+      };
+
+    default:
+      return {
+        title: 'Conflicto de validación operativa',
+        employeeLabel: employeeName,
+        summary: err.message,
+        scheduleDetails: [],
+        resolutionHint: 'Revisa el borrador y ajusta los turnos involucrados antes de aplicar la proyección.'
+      };
   }
 }
 
@@ -285,18 +438,38 @@ export function RotationProjectionModal({
                 <div className="rotation-proj-alert rotation-proj-alert--error" role="alert">
                   <div className="rotation-proj-alert__title">
                     <IconShieldAlert size={18} />
-                    <span>Errores bloqueantes de validación ({previewData.blockingErrors.length})</span>
+                    <span>Conflictos bloqueantes en el borrador ({previewData.blockingErrors.length})</span>
                   </div>
-                  <p style={{ margin: '0 0 6px 0' }}>
-                    La proyección no se puede aplicar al borrador debido a los siguientes impedimentos operativos:
+                  <p style={{ margin: '0 0 8px 0' }}>
+                    La proyección no se puede aplicar hasta resolver los siguientes conflictos en la semana seleccionada:
                   </p>
-                  <ul className="rotation-proj-alert__list">
-                    {previewData.blockingErrors.map((err, idx) => (
-                      <li key={idx}>
-                        <strong>{err.code}</strong>: {err.message}
-                        {err.employeeId && ` (${getEmployeeName(err.employeeId)})`}
-                      </li>
-                    ))}
+                  <ul className="rotation-proj-conflict-list">
+                    {previewData.blockingErrors.map((err, idx) => {
+                      const empName = err.employeeId ? getEmployeeName(err.employeeId) : null;
+                      const formatted = formatBlockingErrorForDisplay(err, empName, timeZone);
+                      return (
+                        <li key={idx} className="rotation-proj-conflict-card" title={`Código diagnóstico: ${err.code}`}>
+                          <div className="rotation-proj-conflict-card__head">
+                            <strong>{formatted.title}</strong>
+                            {formatted.employeeLabel && (
+                              <span className="rotation-proj-conflict-card__emp">{formatted.employeeLabel}</span>
+                            )}
+                          </div>
+                          {formatted.scheduleDetails.length > 0 ? (
+                            <ul className="rotation-proj-conflict-card__details">
+                              {formatted.scheduleDetails.map((line, dIdx) => (
+                                <li key={dIdx}>{line}</li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="rotation-proj-conflict-card__summary">{formatted.summary}</p>
+                          )}
+                          <p className="rotation-proj-conflict-card__hint">
+                            <strong>Cómo resolver:</strong> {formatted.resolutionHint}
+                          </p>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               )}
