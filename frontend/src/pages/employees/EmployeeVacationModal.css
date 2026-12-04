@@ -168,3 +168,17 @@
 .vacation-delta--neutral {
   color: #475569;
 }
+
+/* Acciones y pie del modal de vacaciones */
+.employee-vacation-dialog { display: flex; flex-direction: column; overflow: hidden; }
+.employee-vacation-dialog .employee-vacation__body { min-height: 0; flex: 1 1 auto; overscroll-behavior: contain; }
+.employee-vacation-dialog .catalog-dialog__footer { display: flex; justify-content: flex-end; flex: 0 0 auto; padding: 12px 20px; border-top: 1px solid #e5e7f0; background: #f9f9fd; }
+.employee-vacation-dialog .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 8px 14px; border: 1px solid transparent; border-radius: 9px; font: inherit; font-size: 12px; font-weight: 650; line-height: 1.2; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
+.employee-vacation-dialog .btn--primary { color: #fff; background: #5a55ee; border-color: #5a55ee; box-shadow: 0 3px 8px rgba(83, 77, 220, .18); }
+.employee-vacation-dialog .btn--primary:hover:not(:disabled) { background: #4944d7; }
+.employee-vacation-dialog .btn--secondary { color: #29334d; background: #fff; border-color: #dce1ed; }
+.employee-vacation-dialog .btn--secondary:hover:not(:disabled) { background: #f2f1ff; border-color: #c9c6ff; }
+.employee-vacation-dialog .btn:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
+.employee-vacation-dialog .btn:focus-visible { outline: 2px solid #635bff; outline-offset: 2px; }
+@media (max-width: 480px) { .employee-vacation-dialog .catalog-dialog__footer { padding: 10px 14px; } .employee-vacation__mutation-form > div[style*="justify-content: flex-end"] { flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) { .employee-vacation-dialog .btn { transition: none; } }
