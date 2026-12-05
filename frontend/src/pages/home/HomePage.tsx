@@ -8,6 +8,7 @@ import {
 import { coverageApi } from '../../api/coverageApi';
 import { employeeApi } from '../../api/employeeApi';
 import { organizationApi } from '../../api/organizationApi';
+import { positionApi } from '../../api/positionApi';
 import { scheduleApi } from '../../api/scheduleApi';
 import { swapApi } from '../../api/swapApi';
 import { unavailabilityApi } from '../../api/unavailabilityApi';
@@ -31,6 +32,7 @@ const modules = [
 
 type Indicators = { people: number | null; swaps: number | null; unavailable: number | null };
 type WeekData = {
+  positions: { id: string; name: string }[] | null;
   schedule: {
     activeDraft: WeeklyScheduleStateResponse['activeDraft'];
     currentPublication: Pick<NonNullable<WeeklyScheduleStateResponse['currentPublication']>, 'timezoneId'> | null;
@@ -196,14 +198,15 @@ function OperationsHome({ timeZone, name, isAdmin, hasPersonalSchedule, preview 
   const siteId = selectedSiteId || sites?.find((site) => site.isPrimary)?.id || sites?.[0]?.id || '';
   const weekKey = siteId + ':' + weekStart;
   const weekData: WeekData | null = preview ? {
+    positions: null,
     schedule: {
       activeDraft: null,
       currentPublication: { timezoneId: timeZone },
       publishedShifts: getWeekDays(weekStart).flatMap((day, index) => {
         const examplePositions = [
-          { id: 'pos-caf', name: 'Cafetero' },
-          { id: 'pos-mant', name: 'Mantenimiento' },
-          { id: 'pos-asist', name: 'Asistente Cafetero' },
+          { id: 'pos-caf', name: 'Barista' },
+          { id: 'pos-mant', name: 'Cocina' },
+          { id: 'pos-asist', name: 'Atención' },
           { id: 'pos-sup', name: 'Supervisor' }
         ];
         return Array.from({ length: [5, 7, 6, 8, 7, 4, 3][index] }, (_, shift) => {
@@ -257,11 +260,13 @@ function OperationsHome({ timeZone, name, isAdmin, hasPersonalSchedule, preview 
     let current = true;
     void Promise.allSettled([
       scheduleApi.getWeeklySchedule(weekStart, siteId),
-      coverageApi.getCoverage({ weekStart, siteId, source: 'PUBLISHED' })
-    ]).then(([schedule, coverage]) => {
+      coverageApi.getCoverage({ weekStart, siteId, source: 'PUBLISHED' }),
+      positionApi.getPositions()
+    ]).then(([schedule, coverage, positions]) => {
       if (current) setWeek({
         key: siteId + ':' + weekStart,
         data: {
+          positions: positions.status === 'fulfilled' ? positions.value : null,
           schedule: schedule.status === 'fulfilled' ? schedule.value : null,
           coverage: coverage.status === 'fulfilled' ? coverage.value : null
         }
@@ -279,6 +284,12 @@ function OperationsHome({ timeZone, name, isAdmin, hasPersonalSchedule, preview 
   const loadingWeek = !preview && ((!sites && !sitesError) || Boolean(siteId && !weekData));
   const weekUnavailable = sitesError || Boolean(weekData && !schedule);
   const shifts = published ? schedule?.publishedShifts ?? [] : [];
+  const currentPositionNames = new Map((weekData?.positions ?? []).map(position => [position.id.toLowerCase(), position.name]));
+  const chartShifts = shifts.map(shift => ({
+    ...shift,
+    positionNameSnapshot: currentPositionNames.get(shift.positionId?.toLowerCase() ?? '') || shift.positionNameSnapshot
+  }));
+  const usingSnapshotNames = !preview && shifts.some(shift => !currentPositionNames.has(shift.positionId?.toLowerCase() ?? ''));
   const shiftCounts = new Map<string, number>();
   const publicationZone = schedule?.currentPublication?.timezoneId ?? timeZone;
   const siteToday = getLocalDateString(now, publicationZone);
@@ -576,7 +587,7 @@ function OperationsHome({ timeZone, name, isAdmin, hasPersonalSchedule, preview 
           <div className="ops-home__panel-heading">
             <div>
               <h2 id="home-positions-title">Turnos por puesto</h2>
-              <p>Distribución de turnos publicados en la semana</p>
+              <p>{preview ? 'Datos de ejemplo · distribución por puesto' : usingSnapshotNames ? 'Turnos publicados · incluye nombres registrados al publicar' : 'Turnos publicados · nombres actuales de puestos'}</p>
             </div>
             {(siteId || preview) && (
               <Link className="ops-home__text-link" to={planningLink}>Ver planificación <IconArrowRight size={14} /></Link>
@@ -621,7 +632,7 @@ function OperationsHome({ timeZone, name, isAdmin, hasPersonalSchedule, preview 
             </div>
           ) : (
             <ShiftsByPositionChart
-              shifts={shifts}
+              shifts={chartShifts}
               chartKey={weekKey + ':' + (preview ? 'preview' : 'live') + ':' + shifts.length}
             />
           )}
