@@ -239,7 +239,7 @@ export default function PlanningTemplatesSection({ isAdmin }: PlanningTemplatesS
         <ModalBackdrop tone="violet" className="planning-template-modal-overlay" onClose={() => setListOpen(false)} onClick={(e) => { if (e.target === e.currentTarget) setListOpen(false); }}>
           <div className="planning-template-modal planning-template-list-modal" role="dialog" aria-modal="true" aria-labelledby="planning-template-list-title">
             <div className="planning-template-modal__header">
-              <div className="modal-header__heading"><ModalHeaderIcon><IconBookmark size={18} /></ModalHeaderIcon><div className="planning-template-modal__title-group"><h3 id="planning-template-list-title">Plantillas de planificación</h3><p className="planning-template-modal__subtitle">Consulta y administra las plantillas guardadas.</p></div></div>
+              <div className="modal-header__heading"><ModalHeaderIcon><IconBookmark size={18} /></ModalHeaderIcon><div className="planning-template-modal__title-group"><h3 id="planning-template-list-title">Plantillas de planificación</h3><p className="planning-template-modal__subtitle">Tus horarios guardados, listos para volver a usar.</p></div></div>
               <button type="button" className="break-types-btn-action planning-template-modal__close" onClick={() => setListOpen(false)} aria-label="Cerrar plantillas" autoFocus><IconClose size={16} /></button>
             </div>
             <div className="planning-template-modal__body">
@@ -290,7 +290,10 @@ export default function PlanningTemplatesSection({ isAdmin }: PlanningTemplatesS
         </div>
       ) : (
         <>
-        <label className="planning-templates-search"><span>Buscar plantilla</span><input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Nombre, sede o descripción" /></label>
+        <div className="planning-templates-toolbar">
+          <div><span className="planning-templates-eyebrow">BIBLIOTECA SEMANAL</span><p>{filtered.length} {filtered.length === 1 ? 'plantilla disponible' : 'plantillas disponibles'}</p></div>
+          <label className="planning-templates-search"><span className="planning-templates-search__label">Buscar plantilla</span><span className="planning-templates-search__field"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Buscar por nombre o sede" /></span></label>
+        </div>
         {filtered.length === 0 ? <p className="settings-catalog__empty">No hay plantillas que coincidan con la búsqueda.</p> : <>
         <div className="planning-templates-table-wrapper">
           <table className="planning-templates-table">
@@ -306,10 +309,10 @@ export default function PlanningTemplatesSection({ isAdmin }: PlanningTemplatesS
               {visibleTemplates.map((tpl) => (
                 <tr key={tpl.id}>
                   <th scope="row" className="settings-catalog__identity">
-                    <strong>{tpl.name}</strong>
+                    <div className="planning-template-identity"><span className="planning-template-identity__icon" aria-hidden="true"><IconBookmark size={17} /></span><div><strong>{tpl.name}</strong>
                     {tpl.description && (
                       <div className="planning-templates-desc">{tpl.description}</div>
-                    )}
+                    )}</div></div>
                   </th>
                   <td>
                     <span className="planning-template-badge--site">
@@ -328,7 +331,7 @@ export default function PlanningTemplatesSection({ isAdmin }: PlanningTemplatesS
                           detailTriggerRefs.current[tpl.id] = el;
                         }}
                         type="button"
-                        className="break-types-btn-action"
+                        className="break-types-btn-action planning-template-detail-btn"
                         onClick={() => void handleOpenDetail(tpl)}
                         aria-label={`Consultar plantilla ${tpl.name}`}
                       >
@@ -336,8 +339,7 @@ export default function PlanningTemplatesSection({ isAdmin }: PlanningTemplatesS
                       </button>
                       <button
                         type="button"
-                        className="break-types-btn-action"
-                        style={{ color: 'var(--danger-text, #991b1b)' }}
+                        className="break-types-btn-action planning-template-delete-btn"
                         disabled={deletingId === tpl.id}
                         onClick={() => void handleDelete(tpl)}
                         aria-label={`Eliminar plantilla ${tpl.name}`}
@@ -358,6 +360,7 @@ export default function PlanningTemplatesSection({ isAdmin }: PlanningTemplatesS
       )}
 
             </div>
+            <div className="planning-template-list-footer"><span>Las plantillas se crean desde Planificación.</span><button type="button" className="break-types-btn-action" onClick={() => setListOpen(false)}>Cerrar</button></div>
           </div>
         </ModalBackdrop>
       )}

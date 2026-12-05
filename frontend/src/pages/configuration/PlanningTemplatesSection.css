@@ -320,3 +320,43 @@
 .planning-templates-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 10px; color: var(--muted); font-size: 12px; }
 .planning-template-list-modal .planning-template-modal__header { background: linear-gradient(110deg, #ece9ff, #fff 80%); }
 .planning-templates-table tbody th { text-align: left; }
+
+/* Biblioteca de plantillas: lista compacta con acentos de planificación. */
+.planning-template-list-modal { width: min(100%, 820px); }
+.planning-template-list-modal .planning-template-modal__header { align-items: center; padding: 20px 22px; background: linear-gradient(110deg, #eae7ff 0%, #f9f8ff 72%, #fff 100%); }
+.planning-template-list-modal .planning-template-modal__body { padding: 18px 22px; gap: 14px; }
+.planning-templates-toolbar { display: flex; justify-content: space-between; align-items: end; gap: 16px; }
+.planning-templates-toolbar > div { min-width: 170px; }
+.planning-templates-eyebrow { color: #6558d9; font-size: 10px; font-weight: 800; letter-spacing: .08em; }
+.planning-templates-toolbar p { margin: 4px 0 0; color: #262b43; font-size: 13px; font-weight: 700; }
+.planning-templates-search { flex: 0 1 320px; }
+.planning-templates-search__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.planning-templates-search__field { display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid #dddff0; border-radius: 10px; background: #f9f9fd; color: #777f9b; }
+.planning-templates-search__field:focus-within { border-color: #8d83ff; box-shadow: 0 0 0 3px #eeeaff; }
+.planning-templates-search__field input { min-width: 0; padding: 10px 0; border: 0; background: transparent; font-weight: 400; }
+.planning-templates-search__field input:focus-visible { outline: none; }
+.planning-template-list-modal .planning-templates-table-wrapper { overflow-x: auto; border-color: #e7e8f1; }
+.planning-template-list-modal .planning-templates-table thead th { padding: 10px 14px; background: #f6f6fc; color: #777e95; text-transform: uppercase; font-size: 10px; letter-spacing: .04em; }
+.planning-template-list-modal .planning-templates-table tbody :is(th, td) { padding: 14px; }
+.planning-template-list-modal .planning-templates-table tbody th { text-align: left; }
+.planning-template-list-modal .planning-templates-table tbody tr:hover { background: #faf9ff; }
+.planning-template-identity { display: flex; align-items: flex-start; gap: 10px; text-align: left; }
+.planning-template-identity > div { min-width: 0; }
+.planning-template-identity__icon { display: grid; place-items: center; flex: 0 0 36px; height: 36px; color: #5d50e9; background: #eeebff; border-radius: 10px; }
+.planning-template-identity strong { display: block; color: #20263e; font-size: 13px; }
+.planning-template-list-modal .planning-templates-desc { max-width: 260px; line-height: 1.45; text-align: left; }
+.planning-template-list-modal .settings-catalog__actions { display: flex; flex-wrap: nowrap; justify-content: flex-end; gap: 6px; }
+.planning-template-detail-btn { color: #5145d8; background: #f0eefe; border-color: #d8d2ff; font-weight: 700; white-space: nowrap; }
+.planning-template-delete-btn { color: #b42318; border-color: #f5d5d5; white-space: nowrap; }
+.planning-template-list-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 22px; background: #f8f8fc; border-top: 1px solid #e8e9f2; color: #717890; font-size: 12px; }
+@media (max-width: 640px) {
+  .planning-templates-toolbar { align-items: stretch; flex-direction: column; gap: 10px; }
+  .planning-templates-search { flex: auto; }
+  .planning-template-list-modal .planning-templates-table thead { display: none; }
+  .planning-template-list-modal .planning-templates-table, .planning-template-list-modal .planning-templates-table tbody, .planning-template-list-modal .planning-templates-table tr { display: block; width: 100%; }
+  .planning-template-list-modal .planning-templates-table tr { padding: 13px; }
+  .planning-template-list-modal .planning-templates-table tr + tr { border-top: 1px solid #e7e8f1; }
+  .planning-template-list-modal .planning-templates-table tbody :is(th, td) { display: block; width: 100%; padding: 4px 0; border: 0; text-align: left !important; }
+  .planning-template-list-modal .settings-catalog__actions { justify-content: flex-start; }
+  .planning-template-list-footer { align-items: flex-start; }
+}
