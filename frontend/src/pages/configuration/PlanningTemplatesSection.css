@@ -311,3 +311,12 @@
     color: var(--muted);
   }
 }
+.planning-templates-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid #e1ddff; border-radius: 10px; background: #f7f6ff; color: #45416f; font-size: 13px; }
+.planning-templates-open { color: #5046db; font-weight: 700; background: #fff; white-space: nowrap; }
+.planning-template-list-modal { width: min(100%, 800px); }
+.planning-templates-search { display: flex; flex-direction: column; gap: 5px; color: var(--ink-secondary); font-size: 12px; font-weight: 600; }
+.planning-templates-search input { width: 100%; min-width: 0; padding: 9px 12px; border: 1px solid var(--border-subtle); border-radius: 9px; color: var(--ink); background: #fff; font: inherit; }
+.planning-templates-search input:focus-visible { outline: 2px solid #7165ff; outline-offset: 1px; }
+.planning-templates-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 10px; color: var(--muted); font-size: 12px; }
+.planning-template-list-modal .planning-template-modal__header { background: linear-gradient(110deg, #ece9ff, #fff 80%); }
+.planning-templates-table tbody th { text-align: left; }
