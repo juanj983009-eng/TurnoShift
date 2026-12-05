@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { attendanceApi } from '../../api/attendanceApi';
 import type {
+  AttendanceCorrectionTargetField,
   AttendanceRecord,
   AttendanceRecordWithEmployee,
   AttendanceRecordCorrectionLog
@@ -12,14 +13,29 @@ import {
   formatAttendanceDateTime
 } from '../../utils/attendanceUtils';
 import { IconClose, IconHistory, IconAlertTriangle } from '../../components/common/Icons';
-import '../../styles/catalog-dialog.css';
 import { ModalBackdrop } from '../../components/common/ModalBackdrop';
+import '../../styles/catalog-dialog.css';
+import './AttendanceHistoryModal.css';
 
 interface AttendanceHistoryModalProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly record: AttendanceRecord | AttendanceRecordWithEmployee | null;
   readonly timeZone: string;
+}
+
+const TARGET_FIELD_LABELS: Record<AttendanceCorrectionTargetField, string> = {
+  ENTRADA: 'Entrada',
+  SALIDA: 'Salida',
+  PAUSA_AGREGAR: 'Agregar pausa',
+  PAUSA_INICIO: 'Inicio de pausa',
+  PAUSA_FIN: 'Fin de pausa',
+  PAUSA_ANULAR: 'Anular pausa'
+};
+
+function formatDateTimeValue(value: string | null | undefined, timeZone: string, fallback: string): string {
+  if (!value) return fallback;
+  return `${formatAttendanceDate(value, timeZone)} ${formatAttendanceTime(value, timeZone)}`;
 }
 
 export function AttendanceHistoryModal({
@@ -66,127 +82,177 @@ export function AttendanceHistoryModal({
   const empCode = 'employeeCode' in record ? record.employeeCode : null;
 
   const modalContent = (
-    <ModalBackdrop tone="blue" className="catalog-dialog-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="history-title">
-      <div className="catalog-dialog" style={{ maxWidth: '720px' }} onClick={(e) => e.stopPropagation()}>
-        <header className="catalog-dialog-header">
-          <h2 id="history-title" className="catalog-dialog-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <IconHistory size={20} className="text-primary" />
-            Historial de correcciones de jornada
-          </h2>
+    <ModalBackdrop
+      tone="violet"
+      className="modal-backdrop"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+      role="presentation"
+    >
+      <div
+        className="modal-card catalog-dialog attendance-history-modal"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="history-title"
+      >
+        <header className="modal-header">
+          <div className="modal-header__heading">
+            <span className="modal-header__icon" aria-hidden="true">
+              <IconHistory size={18} />
+            </span>
+            <h2 id="history-title" className="modal-title">
+              Historial de correcciones de jornada
+            </h2>
+          </div>
           <button
             type="button"
-            className="catalog-dialog-close"
+            className="modal-close"
             onClick={onClose}
             aria-label="Cerrar modal"
           >
-            <IconClose size={20} />
+            <IconClose size={18} />
           </button>
         </header>
 
-        <div className="catalog-dialog-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div className="modal-body attendance-history-modal__body">
           {/* Resumen de la jornada */}
-          <div style={{ background: 'var(--color-bg-secondary, #f8fafc)', padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--color-border, #e2e8f0)', fontSize: '13px' }}>
+          <section className="attendance-history-summary" aria-label="Resumen de jornada">
             {empName && (
-              <div style={{ marginBottom: '6px' }}>
-                <span style={{ color: 'var(--color-text-secondary, #64748b)', fontWeight: 500 }}>Colaborador:</span>{' '}
-                <strong>{empName}</strong> {empCode ? `(${empCode})` : ''}
-              </div>
-            )}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-              <div>
-                <span style={{ color: 'var(--color-text-secondary, #64748b)', fontWeight: 500 }}>Entrada efectiva:</span>{' '}
-                <strong>{formatAttendanceDate(record.clockInAt, timeZone)} {formatAttendanceTime(record.clockInAt, timeZone)}</strong>
-                {record.originalClockInAt && (
-                  <div style={{ fontSize: '11px', color: '#64748b' }}>
-                    Original: {formatAttendanceTime(record.originalClockInAt, timeZone)}
-                  </div>
+              <div className="attendance-history-summary__employee">
+                <div>
+                  <span className="attendance-history-summary__eyebrow">Colaborador</span>
+                  <span className="attendance-history-summary__name">{empName}</span>
+                </div>
+                {empCode && (
+                  <span className="attendance-history-summary__code">{empCode}</span>
                 )}
               </div>
-              <div>
-                <span style={{ color: 'var(--color-text-secondary, #64748b)', fontWeight: 500 }}>Salida efectiva:</span>{' '}
-                <strong>
-                  {record.clockOutAt ? `${formatAttendanceDate(record.clockOutAt, timeZone)} ${formatAttendanceTime(record.clockOutAt, timeZone)}` : 'En curso (Abierta)'}
-                </strong>
+            )}
+
+            <div className="attendance-history-summary__grid">
+              <div className="attendance-history-summary__slot">
+                <span className="attendance-history-summary__eyebrow">Entrada efectiva</span>
+                <span className="attendance-history-summary__value">
+                  {formatDateTimeValue(record.clockInAt, timeZone, '—')}
+                </span>
+                {record.originalClockInAt && (
+                  <span className="attendance-history-summary__original">
+                    <span className="attendance-history-summary__original-tag">Original:</span>
+                    <span>{formatDateTimeValue(record.originalClockInAt, timeZone, '—')}</span>
+                  </span>
+                )}
+              </div>
+
+              <div className="attendance-history-summary__slot">
+                <span className="attendance-history-summary__eyebrow">Salida efectiva</span>
+                <span className="attendance-history-summary__value">
+                  {record.clockOutAt
+                    ? formatDateTimeValue(record.clockOutAt, timeZone, '—')
+                    : 'En curso (Abierta)'}
+                </span>
                 {record.originalClockOutAt && (
-                  <div style={{ fontSize: '11px', color: '#64748b' }}>
-                    Original: {formatAttendanceTime(record.originalClockOutAt, timeZone)}
-                  </div>
+                  <span className="attendance-history-summary__original">
+                    <span className="attendance-history-summary__original-tag">Original:</span>
+                    <span>{formatDateTimeValue(record.originalClockOutAt, timeZone, '—')}</span>
+                  </span>
                 )}
               </div>
             </div>
-          </div>
+          </section>
 
           {/* Estado de carga o error */}
           {isLoading && (
-            <div style={{ textAlign: 'center', padding: '24px', color: 'var(--color-text-secondary, #64748b)' }}>
+            <div className="attendance-history-state">
               Cargando historial de auditoría...
             </div>
           )}
 
           {errorMsg && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-danger, #b91c1c)', background: '#fef2f2', border: '1px solid #fecaca', padding: '10px 14px', borderRadius: '6px', fontSize: '13px' }}>
-              <IconAlertTriangle size={18} />
-              <span>{errorMsg}</span>
+            <div className="attendance-alert attendance-alert--error" role="alert">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <IconAlertTriangle size={18} />
+                <span>{errorMsg}</span>
+              </div>
             </div>
           )}
 
-          {/* Tabla de registros de auditoría */}
+          {/* Historial vacío */}
           {!isLoading && !errorMsg && logs.length === 0 && (
-            <div style={{ textAlign: 'center', padding: '24px', color: 'var(--color-text-secondary, #64748b)', fontStyle: 'italic' }}>
+            <div className="attendance-history-state">
               No se han aplicado correcciones a esta jornada.
             </div>
           )}
 
+          {/* Lista de registros de auditoría */}
           {!isLoading && !errorMsg && logs.length > 0 && (
-            <div style={{ maxHeight: '340px', overflowY: 'auto' }}>
-              <table className="table" style={{ width: '100%', fontSize: '12px', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr style={{ background: 'var(--color-bg-secondary, #f1f5f9)', textAlign: 'left', borderBottom: '2px solid var(--color-border, #cbd5e1)' }}>
-                    <th style={{ padding: '8px 10px' }}>Fecha / Hora</th>
-                    <th style={{ padding: '8px 10px' }}>Campo</th>
-                    <th style={{ padding: '8px 10px' }}>Valor Anterior</th>
-                    <th style={{ padding: '8px 10px' }}>Valor Nuevo</th>
-                    <th style={{ padding: '8px 10px' }}>Aplicado Por</th>
-                    <th style={{ padding: '8px 10px' }}>Motivo</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {logs.map((log) => (
-                    <tr key={log.id} style={{ borderBottom: '1px solid var(--color-border, #e2e8f0)' }}>
-                      <td style={{ padding: '8px 10px', whiteSpace: 'nowrap' }}>
-                        {formatAttendanceDateTime(log.appliedAt, timeZone)}
-                      </td>
-                      <td style={{ padding: '8px 10px' }}>
-                        <span className={`attendance-badge ${log.targetField === 'ENTRADA' ? 'badge-in' : 'badge-out'}`} style={{ fontWeight: 600 }}>
-                          {log.targetField}
+            <>
+              <div className="attendance-history-section-header">
+                <h3 className="attendance-history-section-title">Registro de auditoría</h3>
+                <span className="attendance-history-section-count">
+                  {logs.length} {logs.length === 1 ? 'corrección' : 'correcciones'}
+                </span>
+              </div>
+
+              <div className="attendance-history-list">
+                {logs.map((log) => {
+                  const fieldLabel = TARGET_FIELD_LABELS[log.targetField] ?? log.targetField;
+                  const oldVal = log.previousValue
+                    ? formatDateTimeValue(log.previousValue, timeZone, '—')
+                    : '— (Sin registro previo)';
+                  const newVal = formatDateTimeValue(log.newValue, timeZone, '—');
+
+                  return (
+                    <article key={log.id} className="attendance-history-entry">
+                      <div className="attendance-history-entry__meta">
+                        <div className="attendance-history-entry__meta-left">
+                          <span
+                            className={`attendance-badge ${log.targetField === 'ENTRADA' ? 'badge-in' : 'badge-out'}`}
+                            style={{ fontWeight: 600 }}
+                          >
+                            {fieldLabel}
+                          </span>
+                          <span className="attendance-history-entry__date">
+                            {formatAttendanceDateTime(log.appliedAt, timeZone)}
+                          </span>
+                        </div>
+                        <span className="attendance-history-entry__actor">
+                          Aplicado por{' '}
+                          <strong>{log.appliedByDisplayName || log.appliedByUserId.slice(0, 8)}</strong>
                         </span>
-                      </td>
-                      <td style={{ padding: '8px 10px', whiteSpace: 'nowrap', color: '#64748b' }}>
-                        {log.previousValue
-                          ? `${formatAttendanceDate(log.previousValue, timeZone)} ${formatAttendanceTime(log.previousValue, timeZone)}`
-                          : '— (Abierta)'}
-                      </td>
-                      <td style={{ padding: '8px 10px', whiteSpace: 'nowrap', fontWeight: 600 }}>
-                        {formatAttendanceDate(log.newValue, timeZone)} {formatAttendanceTime(log.newValue, timeZone)}
-                      </td>
-                      <td style={{ padding: '8px 10px', whiteSpace: 'nowrap' }}>
-                        {log.appliedByDisplayName || log.appliedByUserId.slice(0, 8)}
-                      </td>
-                      <td style={{ padding: '8px 10px', maxWidth: '200px' }}>
-                        <span title={log.reason}>{log.reason}</span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                      </div>
+
+                      <div className="attendance-history-entry__diff">
+                        <div className="attendance-history-entry__diff-col">
+                          <span className="attendance-history-entry__diff-label">Valor anterior</span>
+                          <span className="attendance-history-entry__diff-old">{oldVal}</span>
+                        </div>
+                        <span className="attendance-history-entry__diff-arrow" aria-hidden="true">→</span>
+                        <div className="attendance-history-entry__diff-col">
+                          <span className="attendance-history-entry__diff-label">Valor nuevo</span>
+                          <span className="attendance-history-entry__diff-new">{newVal}</span>
+                        </div>
+                      </div>
+
+                      <div className="attendance-history-entry__reason">
+                        <span className="attendance-history-entry__reason-label">Motivo:</span>
+                        <span>{log.reason}</span>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </>
           )}
         </div>
 
-        <footer className="catalog-dialog-footer" style={{ marginTop: '16px', display: 'flex', justifyContent: 'flex-end' }}>
+        <footer className="modal-footer attendance-history-modal__footer">
           <button
             type="button"
-            className="btn btn-secondary"
+            className="attendance-filters__btn attendance-filters__btn--secondary"
             onClick={onClose}
           >
             Cerrar
