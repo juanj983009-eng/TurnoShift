@@ -646,7 +646,7 @@
 .position-modal-body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
 }
 
 .position-modal__row {
@@ -730,7 +730,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 12px;
+  padding: 11px 12px;
   cursor: pointer;
   transition: background-color var(--ease-fast);
 }

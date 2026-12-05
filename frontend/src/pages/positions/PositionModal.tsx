@@ -7,7 +7,7 @@ import { useState, useEffect, useCallback, type FormEvent } from 'react';
 import type { PositionResponse } from '../../types/position';
 import type { CertificationResponse } from '../../types/certification';
 import { certificationApi } from '../../api/certificationApi';
-import { IconClose, IconLock, IconAward } from '../../components/common/Icons';
+import { IconClose, IconAward } from '../../components/common/Icons';
 import positionArt from '../../assets/illustrations/headers-3d/positions.png';
 import { ModalBackdrop } from '../../components/common/ModalBackdrop';
 
@@ -223,12 +223,6 @@ export function PositionModal({
                   <label htmlFor="position-code-input" className="config-field__label">
                     Código del puesto
                   </label>
-                  {isEdit && (
-                    <span className="config-badge config-badge--lock">
-                      <IconLock size={12} />
-                      <span>Inmutable</span>
-                    </span>
-                  )}
                 </div>
 
                 {isEdit ? (
@@ -261,7 +255,7 @@ export function PositionModal({
 
                 <p id="code-helper" className="config-field__helper" style={{ margin: 0 }}>
                   {isEdit
-                    ? 'Código inmutable tras la creación.'
+                    ? 'El código no se puede cambiar después de crear el puesto.'
                     : '2–32 caracteres: mayúsculas, números y guiones'}
                 </p>
 
