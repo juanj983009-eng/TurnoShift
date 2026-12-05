@@ -543,3 +543,5 @@
     padding-inline: 4px;
   }
 }
+.notif-dropdown__more { display:block; width:calc(100% - 24px); margin:10px 12px; padding:9px; border:1px solid #d8d3ff; border-radius:9px; color:#5042d0; background:#f6f4ff; font-size:12px; font-weight:700; cursor:pointer; }
+.notif-dropdown__more:disabled { opacity:.55; cursor:wait; }

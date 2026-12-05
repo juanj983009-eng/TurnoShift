@@ -22,6 +22,7 @@ function normalizeForComparison(value: string): string {
  * puesto o fecha). Si esos datos faltan y el texto solo repite el título, retorna null.
  */
 export function getNotificationSummary(notif: NotificationItem): string | null {
+  if (notif.type === 'SOLICITUD_AUSENCIA_CREADA' && notif.absenceSummary) return notif.absenceSummary;
   if (notif.type === 'POSTULACION_TURNO_ABIERTO_CREADA') {
     const parts = [
       notif.employeeName?.trim(),
@@ -58,7 +59,7 @@ export function getNotificationRoute(notif: NotificationItem): string {
     case 'INTERCAMBIO_ACEPTADO_COMPANERO':
       return '/app/intercambios';
     case 'SOLICITUD_AUSENCIA_CREADA':
-      return '/app/ausencias';
+      return notif.referenceId?.trim() ? `/app/ausencias?requestId=${encodeURIComponent(notif.referenceId.trim())}` : '/app/ausencias';
     case 'POSTULACION_TURNO_ABIERTO_CREADA': {
       const offerTargetId =
         notif.offerId?.trim() || notif.openShiftId?.trim() || notif.referenceId?.trim();

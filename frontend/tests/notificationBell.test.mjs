@@ -84,3 +84,10 @@ test('sincroniza contadores al marcar una o todas como leídas y filtra sin leer
   assert.equal(afterAll.unreadCount, 0);
   assert.equal(filterNotifications(afterAll.items, 'unread').length, 0);
 });
+
+test('las ausencias abren la solicitud concreta y muestran un resumen distinguible', () => {
+  const item = { ...baseNotif, type: 'SOLICITUD_AUSENCIA_CREADA', referenceId: 'req 123', absenceSummary: 'Carlos Mendoza · 4 dic 2026' };
+  assert.equal(getNotificationRoute(item), '/app/ausencias?requestId=req%20123');
+  assert.equal(getNotificationRoute({ ...item, referenceId: null }), '/app/ausencias');
+  assert.equal(getNotificationSummary(item), 'Carlos Mendoza · 4 dic 2026');
+});

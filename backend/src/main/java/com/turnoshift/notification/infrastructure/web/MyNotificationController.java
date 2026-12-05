@@ -60,6 +60,7 @@ public class MyNotificationController {
     @GetMapping("/api/v1/my/notifications")
     public ResponseEntity<?> getMyNotifications(
             @RequestParam(name = "unreadOnly", defaultValue = "false") boolean unreadOnly,
+            @RequestParam(name = "page", required = false) Integer page,
             HttpServletRequest httpRequest
     ) {
         Optional<AuthenticatedIdentity> identityOpt = getAuthenticatedIdentity();
@@ -67,6 +68,13 @@ public class MyNotificationController {
             return sessionRequiredResponse(httpRequest);
         }
         AuthenticatedIdentity identity = identityOpt.get();
+
+        if (page != null) {
+            if (page < 0 || page > 10000) return ResponseEntity.badRequest().build();
+            var result = getMyNotificationsUseCase.executePage(identity.organizationId(), identity.userId(), identity.employeeId(), unreadOnly, page, 20);
+            return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store")
+                    .body(new NotificationListResponse(result.items().stream().map(NotificationItemResponse::fromDomain).toList(), result.unreadCount(), result.hasMore()));
+        }
 
         GetMyNotificationsUseCase.Result result = getMyNotificationsUseCase.execute(
                 identity.organizationId(),

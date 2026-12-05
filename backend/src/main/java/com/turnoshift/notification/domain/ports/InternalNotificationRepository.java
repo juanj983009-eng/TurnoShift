@@ -18,6 +18,12 @@ public interface InternalNotificationRepository {
         return findByRecipient(organizationId, employeeId, unreadOnly);
     }
 
+    default List<InternalNotification> findPageByRecipient(UUID organizationId, UUID userId, UUID employeeId, boolean unreadOnly, int offset, int limit) {
+        List<InternalNotification> all = findByRecipient(organizationId, userId, employeeId, unreadOnly);
+        int from = Math.min(offset, all.size());
+        return all.subList(from, Math.min(from + limit, all.size()));
+    }
+
     default int countUnread(UUID organizationId, UUID userId, UUID employeeId) {
         return countUnread(organizationId, employeeId);
     }

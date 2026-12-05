@@ -253,6 +253,26 @@ public class JdbcInternalNotificationRepository implements InternalNotificationR
     }
 
     @Override
+    public List<InternalNotification> findPageByRecipient(UUID organizationId, UUID userId, UUID employeeId, boolean unreadOnly, int offset, int limit) {
+        RecipientPredicate pred = buildRecipientPredicate(userId, employeeId);
+        String sql = "SELECT id, organization_id, recipient_employee_id, recipient_user_id, title, message, type, "
+                + "schedule_id, week_start, publication_id, publication_number, reference_id, is_read, read_at, created_at "
+                + "FROM internal_notifications WHERE organization_id = ? AND " + pred.sql
+                + (unreadOnly ? " AND is_read = 0" : "")
+                + " ORDER BY created_at DESC, id DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
+        List<Object> args = new ArrayList<>();
+        args.add(organizationId);
+        args.addAll(pred.params);
+        args.add(offset);
+        args.add(limit);
+        try {
+            return jdbcTemplate.query(sql, ROW_MAPPER, args.toArray());
+        } catch (DataAccessException e) {
+            throw new NotificationDataAccessException("Error al consultar notificaciones internas del destinatario", e);
+        }
+    }
+
+    @Override
     public int countUnread(UUID organizationId, UUID userId, UUID employeeId) {
         RecipientPredicate pred = buildRecipientPredicate(userId, employeeId);
         String sql = "SELECT COUNT(*) FROM internal_notifications WHERE organization_id = ? AND " + pred.sql + " AND is_read = 0;";

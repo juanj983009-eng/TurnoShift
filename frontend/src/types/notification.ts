@@ -31,6 +31,7 @@ export interface NotificationItem {
   offerId?: string | null;
   openShiftId?: string | null;
   employeeName?: string | null;
+  absenceSummary?: string | null;
   positionName?: string | null;
   shiftDate?: string | null;
   shiftStartsAt?: string | null;
@@ -42,6 +43,7 @@ export interface NotificationItem {
 export interface NotificationListResponse {
   items: NotificationItem[];
   unreadCount: number;
+  hasMore: boolean;
 }
 
 export interface MarkAllNotificationsResponse {

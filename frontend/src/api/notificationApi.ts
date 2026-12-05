@@ -9,8 +9,8 @@ import type {
   MarkAllNotificationsResponse,
 } from '../types/notification';
 
-export async function getMyNotifications(unreadOnly = false): Promise<NotificationListResponse> {
-  const query = unreadOnly ? '?unreadOnly=true' : '';
+export async function getMyNotifications(unreadOnly = false, page = 0): Promise<NotificationListResponse> {
+  const query = `?unreadOnly=${unreadOnly}&page=${page}`;
   return apiClient<NotificationListResponse>(`/my/notifications${query}`);
 }
 

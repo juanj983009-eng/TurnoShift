@@ -1003,3 +1003,5 @@
     flex: 1;
   }
 }
+.absence-notification-target { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:12px 0; padding:10px 14px; border:1px solid #cfc8ff; border-radius:10px; color:#4036a2; background:#f2f0ff; font-size:13px; }
+.absence-card--notification-target { outline:2px solid #695af4; outline-offset:2px; box-shadow:0 0 0 5px rgba(105,90,244,.10); }

@@ -1,5 +1,8 @@
 import { useState, useEffect, useRef, useCallback, useId, useMemo, type ReactNode } from 'react';
 import { useRouter } from '../routing/Router';
+import { useAuth } from '../../context/AuthContext';
+import { absenceApi } from '../../api/absenceApi';
+import { formatAbsencePeriod } from '../../utils/absenceUtils';
 import {
   IconBell,
   IconCheck,
@@ -88,41 +91,58 @@ function getEventIconAndTone(type: NotificationType): {
 
 export function NotificationBell({ employeeId }: NotificationBellProps) {
   const { navigate } = useRouter();
+  const { session } = useAuth();
+  const timeZone = session?.organization?.timeZone || 'UTC';
   const [isOpen, setIsOpen] = useState(false);
   const [filter, setFilter] = useState<NotificationFilter>('all');
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const requestGeneration = useRef(0);
   const [hasError, setHasError] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const bellButtonRef = useRef<HTMLButtonElement>(null);
   const headingId = useId();
   const panelId = useId();
 
-  const fetchNotifications = useCallback(async () => {
+  const fetchNotifications = useCallback(async (nextPage = 0) => {
+    const generation = ++requestGeneration.current;
     try {
-      setLoading(true);
+      if (nextPage === 0) setLoading(true); else setLoadingMore(true);
       setHasError(false);
-      const res = await getMyNotifications();
-      setNotifications(res.items);
+      const res = await getMyNotifications(filter === 'unread', nextPage);
+      const enriched = await Promise.all(res.items.map(async (item) => {
+        if (!isOpen || item.type !== 'SOLICITUD_AUSENCIA_CREADA' || !item.referenceId) return item;
+        try {
+          const absence = await absenceApi.getAbsenceRequestById(item.referenceId);
+          return { ...item, absenceSummary: [absence.employeeDisplayName || absence.employeeCode || 'Colaborador', formatAbsencePeriod(absence, timeZone)].join(' · ') };
+        } catch { return item; }
+      }));
+      if (generation !== requestGeneration.current) return;
+      setNotifications(previous => nextPage === 0 ? enriched : [...previous, ...enriched.filter(item => !previous.some(existing => existing.id === item.id))]);
+      setPage(nextPage);
+      setHasMore(res.hasMore);
       setUnreadCount(res.unreadCount);
     } catch {
-      setHasError(true);
+      if (generation === requestGeneration.current) setHasError(true);
     } finally {
-      setLoading(false);
+      if (generation === requestGeneration.current) { setLoading(false); setLoadingMore(false); }
     }
-  }, []);
+  }, [filter, timeZone, isOpen]);
 
   // Carga inicial y sondeo periódico ligero (cada 45s)
   useEffect(() => {
     fetchNotifications();
 
     const interval = window.setInterval(() => {
-      fetchNotifications();
+      if (!isOpen) void fetchNotifications();
     }, 45000);
 
     return () => window.clearInterval(interval);
-  }, [fetchNotifications, employeeId]);
+  }, [fetchNotifications, employeeId, isOpen]);
 
   const closePanel = useCallback((restoreFocus = false) => {
     setIsOpen(false);
@@ -174,6 +194,9 @@ export function NotificationBell({ employeeId }: NotificationBellProps) {
   };
 
   const handleNotificationClick = async (notif: NotificationItem) => {
+    ++requestGeneration.current;
+    setLoading(false);
+    setLoadingMore(false);
     if (!notif.isRead) {
       try {
         await markNotificationAsRead(notif.id);
@@ -190,11 +213,15 @@ export function NotificationBell({ employeeId }: NotificationBellProps) {
 
   const handleMarkAllAsRead = async (e: React.MouseEvent) => {
     e.stopPropagation();
+    ++requestGeneration.current;
+    setLoading(false);
+    setLoadingMore(false);
     try {
       await markAllNotificationsAsRead();
       const next = markAllNotificationsReadState(notifications);
       setNotifications(next.items);
       setUnreadCount(next.unreadCount);
+      if (filter === 'unread') setHasMore(false);
     } catch {
       // Fallo no fatal
     }
@@ -257,7 +284,7 @@ export function NotificationBell({ employeeId }: NotificationBellProps) {
                   role="tab"
                   aria-selected={filter === 'all'}
                   className={`notif-filter-tab ${filter === 'all' ? 'notif-filter-tab--active' : ''}`}
-                  onClick={() => setFilter('all')}
+                  onClick={() => { if (filter !== 'all') { setNotifications([]); setHasMore(false); setFilter('all'); } }}
                 >
                   Todas
                 </button>
@@ -266,7 +293,7 @@ export function NotificationBell({ employeeId }: NotificationBellProps) {
                   role="tab"
                   aria-selected={filter === 'unread'}
                   className={`notif-filter-tab ${filter === 'unread' ? 'notif-filter-tab--active' : ''}`}
-                  onClick={() => setFilter('unread')}
+                  onClick={() => { if (filter !== 'unread') { setNotifications([]); setHasMore(false); setFilter('unread'); } }}
                 >
                   <span>Sin leer</span>
                   {unreadCount > 0 && (
@@ -304,11 +331,13 @@ export function NotificationBell({ employeeId }: NotificationBellProps) {
                   <button
                     type="button"
                     className="notif-dropdown__retry-btn"
-                    onClick={fetchNotifications}
+                    onClick={() => void fetchNotifications()}
                   >
                     Reintentar
                   </button>
                 </div>
+              ) : loading && notifications.length === 0 ? (
+                <div className="notif-dropdown__empty" role="status"><p>Consultando notificaciones…</p></div>
               ) : notifications.length === 0 ? (
                 <div className="notif-dropdown__empty">
                   <IconBell size={26} className="notif-dropdown__empty-icon" />
@@ -375,6 +404,7 @@ export function NotificationBell({ employeeId }: NotificationBellProps) {
                   );
                 })
               )}
+              {!hasError && hasMore && <button type="button" className="notif-dropdown__more" disabled={loadingMore || loading} onClick={() => void fetchNotifications(page + 1)}>{loadingMore ? 'Cargando…' : 'Ver más notificaciones'}</button>}
             </div>
           </div>
         </>

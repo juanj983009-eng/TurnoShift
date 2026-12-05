@@ -28,6 +28,17 @@ public class GetMyNotificationsUseCase {
         return new Result(items, unreadCount);
     }
 
+    public PageResult executePage(UUID organizationId, UUID userId, UUID employeeId, boolean unreadOnly, int page, int size) {
+        Objects.requireNonNull(organizationId, "organizationId no puede ser nulo");
+        if (userId == null && employeeId == null) throw new IllegalArgumentException("Debe proporcionarse userId o employeeId");
+        if (page < 0 || page > 10000 || size < 1 || size > 100) throw new IllegalArgumentException("Paginación inválida");
+        List<InternalNotification> items = repository.findPageByRecipient(organizationId, userId, employeeId, unreadOnly, page * size, size + 1);
+        boolean hasMore = items.size() > size;
+        return new PageResult(hasMore ? items.subList(0, size) : items, repository.countUnread(organizationId, userId, employeeId), hasMore);
+    }
+
+    public record PageResult(List<InternalNotification> items, int unreadCount, boolean hasMore) {}
+
     public Result execute(UUID organizationId, UUID employeeId, boolean unreadOnly) {
         return execute(organizationId, null, employeeId, unreadOnly);
     }

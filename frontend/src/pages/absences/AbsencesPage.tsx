@@ -1,6 +1,7 @@
 import { SuccessNotice } from '../../components/common/SuccessNotice';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useRouter } from '../../components/routing/Router';
 import { absenceApi } from '../../api/absenceApi';
 import { ApiProblemError } from '../../types/api';
 import type {
@@ -31,6 +32,8 @@ import './Absences.css';
 
 export default function AbsencesPage() {
   const { session } = useAuth();
+  const { currentPath, navigate } = useRouter();
+  const requestId = new URLSearchParams(currentPath.split('?')[1] || '').get('requestId');
   const role = session?.user?.role;
   const timeZone = session?.organization?.timeZone || 'UTC';
 
@@ -88,6 +91,16 @@ export default function AbsencesPage() {
   useEffect(() => {
     fetchRequests();
   }, [fetchRequests]);
+
+  useEffect(() => {
+    if (!requestId || isLoading || errorMsg) return;
+    const timer = window.setTimeout(() => document.getElementById('absence-request-' + requestId)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
+    return () => window.clearTimeout(timer);
+  }, [requestId, isLoading, errorMsg, requests]);
+
+  useEffect(() => {
+    if (requestId) { setStatusFilter('ALL'); setSearchEmployee(''); }
+  }, [requestId]);
 
   // Contadores por estado
   const counts = useMemo(() => {
@@ -232,6 +245,13 @@ export default function AbsencesPage() {
         <div className="alert-banner alert-banner--error" role="alert">
           <IconAlertTriangle size={18} />
           <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {requestId && !isLoading && !errorMsg && (
+        <div className="absence-notification-target" role="status">
+          <span>{requests.some(request => request.id.toLowerCase() === requestId.toLowerCase()) ? 'Solicitud de la notificación resaltada.' : 'No se encontró la solicitud; puede que ya no esté disponible para tu cuenta.'}</span>
+          <button type="button" className="absences-btn absences-btn--secondary" onClick={() => navigate('/app/ausencias', { replace: true })}>Ver todas</button>
         </div>
       )}
 
@@ -387,7 +407,7 @@ export default function AbsencesPage() {
               : req.employeeDisplayName || session?.user?.displayName || reasonLabel;
 
             return (
-              <article key={req.id} className="absence-card">
+              <article key={req.id} id={requestId && req.id.toLowerCase() === requestId.toLowerCase() ? 'absence-request-' + requestId : undefined} className={requestId && req.id.toLowerCase() === requestId.toLowerCase() ? 'absence-card absence-card--notification-target' : 'absence-card'}>
                 <div className="absence-card__header">
                   <div className="absence-card__user-info">
                     <span className="absence-card__user-name">{primaryName}</span>
