@@ -27,6 +27,7 @@ export interface SwapShiftItem {
   employeeName: string;
   positionId: string;
   positionName: string;
+  siteName?: string | null;
   startsAt: string;
   endsAt: string;
 }
