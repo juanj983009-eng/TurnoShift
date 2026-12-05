@@ -316,6 +316,7 @@ export default function LoginPage() {
           Plataforma operativa de gestión de turnos y personal
         </p>
 
+        {!recoveryOpen && <>
         {/* ── Aviso amigable de sesión expirada ───────────────────── */}
         {sessionExpired && (
           <div className="login-notice" role="status">
@@ -467,10 +468,26 @@ export default function LoginPage() {
           </button>
         </form>
 
+        </>}
+
         {recoveryOpen && (
           <form className="login-recovery" onSubmit={handleRecoverySubmit}>
-            <div className="login-recovery__heading">Recuperar acceso</div>
-            <p>Ingresa el código de organización y el correo asociado a tu cuenta.</p>
+            <h1 className="login-recovery__heading">Recuperar acceso</h1>
+            <p>Ingresa los datos de tu cuenta para solicitar un enlace de recuperación.</p>
+            <div className="login-field">
+              <label className="login-field__label" htmlFor="recovery-org">Código de organización</label>
+              <div className="login-field__input-wrapper">
+                <span className="login-field__lead-icon" aria-hidden="true"><BuildingIcon /></span>
+                <input id="recovery-org" className="login-field__input login-field__input--with-icon" type="text" value={orgCode} onChange={(e) => handleOrgChange(e.target.value)} placeholder="Ej. CAFE-2026" autoComplete="organization" autoCapitalize="characters" spellCheck={false} disabled={recoveryLoading} autoFocus />
+              </div>
+            </div>
+            <div className="login-field">
+              <label className="login-field__label" htmlFor="recovery-email">Correo corporativo</label>
+              <div className="login-field__input-wrapper">
+                <span className="login-field__lead-icon" aria-hidden="true"><MailIcon /></span>
+                <input id="recovery-email" className="login-field__input login-field__input--with-icon" type="email" value={email} onChange={(e) => handleEmailChange(e.target.value)} placeholder="nombre@empresa.com" autoComplete="email" disabled={recoveryLoading} />
+              </div>
+            </div>
             {recoveryError && <div className="login-error" role="alert">{recoveryError}</div>}
             {recoveryMessage ? (
               <div className="login-recovery__result" role="status">
@@ -481,9 +498,10 @@ export default function LoginPage() {
               </div>
             ) : (
               <button className="login-recovery__submit" type="submit" disabled={recoveryLoading || !orgCode.trim() || !email.trim()}>
-                {recoveryLoading ? 'Preparando enlace…' : 'Continuar'}
+                {recoveryLoading ? 'Preparando enlace…' : 'Solicitar recuperación'}
               </button>
             )}
+            <button type="button" className="login-recovery-trigger login-recovery__back" onClick={() => { setRecoveryOpen(false); setRecoveryMessage(null); setRecoveryError(null); setRecoveryLink(null); }} disabled={recoveryLoading}>← Volver a iniciar sesión</button>
           </form>
         )}
       </div>

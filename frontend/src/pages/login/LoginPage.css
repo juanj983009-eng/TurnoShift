@@ -430,3 +430,9 @@
   color: var(--violet-700);
   font-weight: 700;
 }
+.login-recovery { margin-top: 24px; padding: 0; border: 0; background: transparent; display: flex; flex-direction: column; gap: 16px; }
+.login-recovery__heading { margin: 0; color: var(--ink); font-size: 20px; line-height: 1.25; }
+.login-recovery > p { margin: -8px 0 0; }
+.login-recovery__submit { width: 100%; min-height: 44px; }
+.login-recovery__back { margin: 0 auto; }
+.login-recovery__result { padding: 12px; border: 1px solid #c8bfff; border-radius: 10px; background: #f6f4ff; }
