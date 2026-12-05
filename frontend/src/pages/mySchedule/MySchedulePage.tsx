@@ -10,8 +10,9 @@ import { swapApi } from '../../api/swapApi';
 import { shiftDropApi } from '../../api/shiftDropApi';
 import { ApiProblemError } from '../../types/api';
 import type { MyWeeklyScheduleResponse, MyPublishedShiftItemResponse } from '../../types/schedule';
-import type { SwapDetailResponse, SwapStatus } from '../../types/swap';
+import type { SwapDetailResponse } from '../../types/swap';
 import type { ShiftDropResponse } from '../../types/shiftDrop';
+import { MySwapsSection, type SwapFilterTab, type SwapDirectionFilter } from './MySwapsSection';
 import { generateIdempotencyKey } from '../../utils/idempotency';
 import {
   getMonday,
@@ -40,8 +41,17 @@ import {
   IconAlertTriangle,
   IconShieldAlert,
   IconCheck,
-  IconAward
+  IconAward,
+  IconDownload,
+  IconBuilding,
+  IconHistory
 } from '../../components/common/Icons';
+import {
+  calculateShiftBreakSummary,
+  calculateWeeklyHoursSummary,
+  resolveShiftPositionDisplay,
+  capitalizeFirst
+} from '../../utils/myScheduleUtils';
 import './MySchedulePage.css';
 import '../swaps/Swaps.css';
 
@@ -58,7 +68,7 @@ const AVAILABILITY_DAYS = [
 export default function MySchedulePage() {
   const { session } = useAuth();
   const { currentPath, navigate } = useRouter();
-  const timeZone = session?.organization?.timeZone || 'UTC';
+  const orgTimeZone = session?.organization?.timeZone || 'UTC';
 
   // Helper para extraer weekStart de la URL
   const getWeekFromUrl = useCallback((): string | null => {
@@ -113,6 +123,7 @@ export default function MySchedulePage() {
   }, [session?.organization?.timeZone, getWeekFromUrl]);
 
   const [scheduleData, setScheduleData] = useState<MyWeeklyScheduleResponse | null>(null);
+  const timeZone = scheduleData?.timezoneId || orgTimeZone;
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [errorProblem, setErrorProblem] = useState<ApiProblemError | null>(null);
   const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[] | null>(null);
@@ -136,14 +147,25 @@ export default function MySchedulePage() {
     return () => { active = false; };
   }, [currentWeekStart, session?.user.id]);
 
-  // Intercambios personales
+  // Intercambios personales (paginación y filtros en servidor)
+  const SWAP_PAGE_SIZE = 6;
   const [mySwaps, setMySwaps] = useState<SwapDetailResponse[]>([]);
   const [isLoadingSwaps, setIsLoadingSwaps] = useState<boolean>(false);
+  const [swapsError, setSwapsError] = useState<string | null>(null);
+  const [swapFilterTab, setSwapFilterTab] = useState<SwapFilterTab>('ALL');
+  const [swapDirectionFilter, setSwapDirectionFilter] = useState<SwapDirectionFilter>('ALL');
+  const [swapSearchQuery, setSwapSearchQuery] = useState<string>('');
+  const [swapPage, setSwapPage] = useState<number>(0);
+  const [swapTotalItems, setSwapTotalItems] = useState<number>(0);
+  const [swapTotalPages, setSwapTotalPages] = useState<number>(0);
+  const [swapCounts, setSwapCounts] = useState<Record<string, number>>({ ALL: 0, PENDING: 0, COMPLETED: 0 });
+  const [activeSwapAssignmentIds, setActiveSwapAssignmentIds] = useState<string[]>([]);
   const [selectedShiftForSwap, setSelectedShiftForSwap] = useState<MyPublishedShiftItemResponse | null>(null);
 
   // Cesiones de turno (Bloque 5 / V41)
   const [myDrops, setMyDrops] = useState<ShiftDropResponse[]>([]);
   const [isLoadingDrops, setIsLoadingDrops] = useState<boolean>(false);
+  const [dropsError, setDropsError] = useState<string | null>(null);
   const [selectedShiftForDrop, setSelectedShiftForDrop] = useState<MyPublishedShiftItemResponse | null>(null);
   const [withdrawingDropId, setWithdrawingDropId] = useState<string | null>(null);
   const withdrawPendingRef = useRef<{ dropId: string; key: string } | null>(null);
@@ -251,26 +273,48 @@ export default function MySchedulePage() {
     }
   }, []);
 
+  const swapRequestIdRef = useRef<number>(0);
+
   const fetchMySwaps = useCallback(async () => {
+    const reqId = ++swapRequestIdRef.current;
     setIsLoadingSwaps(true);
+    setSwapsError(null);
     try {
-      const data = await swapApi.getMySwaps();
-      setMySwaps(data);
+      const res = await swapApi.getMySwapsPage({
+        filter: swapFilterTab,
+        direction: swapDirectionFilter,
+        q: swapSearchQuery,
+        page: swapPage,
+        size: SWAP_PAGE_SIZE
+      });
+      if (reqId !== swapRequestIdRef.current) return;
+      setMySwaps(res.items ?? []);
+      setSwapTotalItems(res.totalItems ?? 0);
+      setSwapTotalPages(res.totalPages ?? 0);
+      setSwapCounts(res.counts ?? { ALL: 0, PENDING: 0, COMPLETED: 0 });
+      setActiveSwapAssignmentIds(res.activeSourceAssignmentIds ?? []);
     } catch {
-      // Si falla la consulta de intercambios, no bloquea el horario
+      if (reqId !== swapRequestIdRef.current) return;
       setMySwaps([]);
+      setSwapTotalItems(0);
+      setSwapTotalPages(0);
+      setSwapsError('No fue posible consultar tus solicitudes de intercambio.');
     } finally {
-      setIsLoadingSwaps(false);
+      if (reqId === swapRequestIdRef.current) {
+        setIsLoadingSwaps(false);
+      }
     }
-  }, []);
+  }, [swapFilterTab, swapDirectionFilter, swapSearchQuery, swapPage]);
 
   const fetchMyDrops = useCallback(async () => {
     setIsLoadingDrops(true);
+    setDropsError(null);
     try {
       const data = await shiftDropApi.getMyDrops();
       setMyDrops(data);
     } catch {
       setMyDrops([]);
+      setDropsError('No fue posible consultar tus cesiones en bolsa de cobertura.');
     } finally {
       setIsLoadingDrops(false);
     }
@@ -385,27 +429,6 @@ export default function MySchedulePage() {
     }
   };
 
-  const getStatusBadge = (status: SwapStatus) => {
-    switch (status) {
-      case 'PENDIENTE_COMPANERO':
-        return <span className="swap-badge swap-badge--pending-peer">Pendiente Compañero</span>;
-      case 'PENDIENTE_SUPERVISOR':
-        return <span className="swap-badge swap-badge--pending-supervisor">Pendiente Supervisor</span>;
-      case 'APROBADA':
-        return <span className="swap-badge swap-badge--approved">Aprobada</span>;
-      case 'RECHAZADA':
-        return <span className="swap-badge swap-badge--rejected">Rechazada</span>;
-      case 'CANCELADA':
-        return <span className="swap-badge swap-badge--cancelled">Cancelada</span>;
-      case 'VENCIDA':
-        return <span className="swap-badge swap-badge--expired">Vencida</span>;
-      case 'INVALIDADA':
-        return <span className="swap-badge swap-badge--invalidated">Invalidada</span>;
-      default:
-        return <span className="swap-badge">{status}</span>;
-    }
-  };
-
   // ── Renderizado de Estado de Error o Sin Vínculo ─────────────────────────
 
   const renderErrorContent = () => {
@@ -452,10 +475,19 @@ export default function MySchedulePage() {
   const renderScheduleContent = () => {
     if (isLoading) {
       return (
-        <div className="my-schedule__state-card" aria-busy="true">
-          <span className="app-loading-spinner" aria-hidden="true" />
-          <h2 className="my-schedule__state-title">Cargando horario...</h2>
-          <p className="my-schedule__state-desc">Consultando turnos vigentes en {timeZone}...</p>
+        <div className="my-schedule__loading" aria-busy="true" aria-live="polite">
+          <div className="my-schedule__state-card my-schedule__state-card--loading">
+            <span className="app-loading-spinner" aria-hidden="true" />
+            <div>
+              <h2 className="my-schedule__state-title">Cargando horario...</h2>
+              <p className="my-schedule__state-desc">Consultando turnos vigentes en {timeZone}.</p>
+            </div>
+          </div>
+          <div className="my-schedule__skeleton-grid" aria-hidden="true">
+            <div className="my-schedule__skeleton-card" />
+            <div className="my-schedule__skeleton-card" />
+            <div className="my-schedule__skeleton-card" />
+          </div>
         </div>
       );
     }
@@ -473,11 +505,14 @@ export default function MySchedulePage() {
       return (
         <div className="my-schedule__state-card my-schedule__state-card--unpublished">
           <div className="my-schedule__state-icon my-schedule__state-icon--warning">
-            <IconCalendar size={28} />
+            <IconCalendar size={24} />
           </div>
-          <div>
+          <div className="my-schedule__state-body">
+            <span className="my-schedule__badge my-schedule__badge--unpublished">Sin publicación</span>
             <h2 className="my-schedule__state-title">Horario no publicado</h2>
-            <p className="my-schedule__state-desc">Tus turnos aparecerán aquí cuando se publique el horario de la semana.</p>
+            <p className="my-schedule__state-desc">
+              Tus turnos de esta semana aparecerán aquí cuando supervisión publique el cuadrante oficial.
+            </p>
           </div>
         </div>
       );
@@ -491,7 +526,7 @@ export default function MySchedulePage() {
       return (
         <div className="my-schedule__state-card">
           <div className="my-schedule__state-icon">
-            <IconCheck size={28} />
+            <IconCheck size={24} />
           </div>
           <span className="my-schedule__badge my-schedule__badge--published">
             {scheduleData.publicationNumber != null ? `Publicación v${scheduleData.publicationNumber}` : 'Publicado'}
@@ -509,83 +544,102 @@ export default function MySchedulePage() {
     const sortedShifts = [...scheduleData.shifts].sort(
       (a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime()
     );
-
+    const hoursSummary = calculateWeeklyHoursSummary(sortedShifts, scheduleData.totalPlannedMinutes);
+    const uniqueSites = new Set(sortedShifts.map((s) => s.siteName).filter(Boolean));
+    const todayStr = getLocalDateString(new Date(), timeZone);
     const now = Date.now();
 
     return (
-      <div className="my-schedule-page">
-        {/* Resumen de horas y versión */}
-        <div className="my-schedule__summary-grid">
+      <div className="my-schedule__published-stack">
+        {/* Resumen compacto de horas planificadas y publicación vigente */}
+        <div className="my-schedule__summary-grid" role="region" aria-label="Resumen semanal">
           <div className="my-schedule__summary-card">
-            <span className="my-schedule__summary-label">Total Planificado</span>
-            <span className="my-schedule__summary-value">
-              {formatDurationMinutes(scheduleData.totalPlannedMinutes)}
-            </span>
-            <span className="my-schedule__summary-meta">
-              {scheduleData.shifts.length} {scheduleData.shifts.length === 1 ? 'turno' : 'turnos'} en la semana
-            </span>
+            <div className="my-schedule__summary-icon my-schedule__summary-icon--hours" aria-hidden="true">
+              <IconClock size={18} />
+            </div>
+            <div className="my-schedule__summary-body">
+              <span className="my-schedule__summary-label">Total Planificado</span>
+              <div className="my-schedule__summary-value-row">
+                <span className="my-schedule__summary-value">
+                  {formatDurationMinutes(hoursSummary.netMinutes)}
+                </span>
+                {hoursSummary.nonComputableBreakMinutes > 0 && (
+                  <span className="my-schedule__summary-chip" title="Horas netas descontando pausas no computables">
+                    Netas
+                  </span>
+                )}
+              </div>
+              <span className="my-schedule__summary-meta">
+                {sortedShifts.length} {sortedShifts.length === 1 ? 'turno' : 'turnos'} en la semana
+                {uniqueSites.size > 1 ? ` · ${uniqueSites.size} sedes` : ''}
+                {hoursSummary.nonComputableBreakMinutes > 0
+                  ? ` · ${formatDurationMinutes(hoursSummary.grossMinutes)} brutos (−${formatDurationMinutes(hoursSummary.nonComputableBreakMinutes)} pausas no comp.)`
+                  : hoursSummary.computableBreakMinutes > 0
+                  ? ` · incl. ${formatDurationMinutes(hoursSummary.computableBreakMinutes)} pausas comp.`
+                  : ''}
+              </span>
+            </div>
           </div>
 
           <div className="my-schedule__summary-card">
-            <span className="my-schedule__summary-label">Publicación Vigente</span>
-            <span className="my-schedule__summary-value">
-              {scheduleData.publicationNumber != null ? `Versión ${scheduleData.publicationNumber}` : 'Publicado'}
-            </span>
-            <span className="my-schedule__summary-meta">
-              {scheduleData.publishedAt
-                ? `Publicado el ${formatDateReadable(scheduleData.publishedAt, timeZone)}`
-                : 'Aprobado oficialmente'}
-            </span>
+            <div className="my-schedule__summary-icon my-schedule__summary-icon--pub" aria-hidden="true">
+              <IconCheck size={18} />
+            </div>
+            <div className="my-schedule__summary-body">
+              <span className="my-schedule__summary-label">Publicación Vigente</span>
+              <div className="my-schedule__summary-value-row">
+                <span className="my-schedule__summary-value">
+                  {scheduleData.publicationNumber != null ? `Versión ${scheduleData.publicationNumber}` : 'Publicado'}
+                </span>
+                <span className="my-schedule__badge my-schedule__badge--published">Vigente</span>
+              </div>
+              <span className="my-schedule__summary-meta">
+                {scheduleData.publishedAt
+                  ? `Publicado el ${formatDateReadable(scheduleData.publishedAt, timeZone)}`
+                  : 'Aprobado oficialmente'}
+              </span>
+            </div>
           </div>
         </div>
 
         {/* Listado de turnos */}
         <section className="my-schedule__shifts-section" aria-label="Turnos programados de la semana">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-3)', marginBottom: 'var(--space-4)' }}>
-            <h2 className="my-schedule__section-title" style={{ margin: 0 }}>Turnos Asignados</h2>
+          <div className="my-schedule__shifts-toolbar">
+            <div className="my-schedule__shifts-heading">
+              <h2 className="my-schedule__section-title">Turnos Asignados</h2>
+              <span className="my-schedule__count-pill">{sortedShifts.length}</span>
+              {hoursSummary.hasPositionRenames && (
+                <span
+                  className="my-schedule__rename-note"
+                  title="Los puestos renombrados en el catálogo muestran su nombre actual junto al nombre histórico guardado en la publicación"
+                >
+                  <IconHistory size={13} aria-hidden="true" />
+                  Nombre actual del catálogo con historial de publicación
+                </span>
+              )}
+            </div>
             <button
               type="button"
-              className="swap-btn swap-btn--outline"
+              className="my-schedule__ics-btn"
               onClick={handleDownloadIcs}
               disabled={isDownloadingIcs}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-xs)' }}
+              aria-busy={isDownloadingIcs}
               title="Descargar tus turnos publicados en formato iCalendar (.ics)"
             >
-              <IconCalendar size={14} aria-hidden="true" />
-              {isDownloadingIcs ? 'Descargando...' : 'Descargar calendario (.ics)'}
+              <IconDownload size={15} aria-hidden="true" />
+              <span>{isDownloadingIcs ? 'Descargando .ics...' : 'Descargar calendario (.ics)'}</span>
             </button>
           </div>
 
           {icsDownloadError && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 'var(--space-2)',
-                padding: 'var(--space-3)',
-                background: '#fef2f2',
-                border: '1px solid #fecaca',
-                borderRadius: 'var(--radius-md)',
-                color: '#991b1b',
-                fontSize: 'var(--text-xs)',
-                marginBottom: 'var(--space-3)'
-              }}
-              role="alert"
-            >
+            <div className="my-schedule__inline-alert my-schedule__inline-alert--error" role="alert">
               <IconAlertTriangle size={16} aria-hidden="true" />
-              <span style={{ flex: 1 }}>{icsDownloadError}</span>
+              <span className="my-schedule__inline-alert-text">{icsDownloadError}</span>
               <button
                 type="button"
+                className="my-schedule__inline-alert-close"
                 onClick={() => setIcsDownloadError(null)}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  cursor: 'pointer',
-                  color: '#991b1b',
-                  fontWeight: 'bold',
-                  padding: '0 4px'
-                }}
-                aria-label="Cerrar mensaje"
+                aria-label="Cerrar mensaje de error"
               >
                 ✕
               </button>
@@ -594,57 +648,127 @@ export default function MySchedulePage() {
 
           <div className="my-schedule__shifts-grid">
             {sortedShifts.map((shift) => {
-              const isFuture = new Date(shift.startsAt).getTime() > now;
+              const startsMs = Date.parse(shift.startsAt);
+              const endsMs = Date.parse(shift.endsAt);
+              const isFuture = startsMs > now;
+              const isOngoing = startsMs <= now && endsMs > now;
+              const isPast = endsMs <= now;
+              const isTodayShift = getLocalDateString(new Date(shift.startsAt), timeZone) === todayStr;
+
               const activeDrop = myDrops.find(
                 (d) => d.assignmentId === shift.assignmentId && d.status === 'DISPONIBLE_EN_BOLSA'
               );
-              const hasActiveSwap = mySwaps.some(
-                (s) =>
-                  (s.sourceShift?.assignmentId === shift.assignmentId || (s as any).sourceAssignmentId === shift.assignmentId) &&
-                  (s.status === 'PENDIENTE_COMPANERO' || s.status === 'PENDIENTE_SUPERVISOR')
-              );
+              const hasActiveSwap =
+                activeSwapAssignmentIds.includes(shift.assignmentId) ||
+                mySwaps.some(
+                  (s) =>
+                    (s.sourceShift?.assignmentId === shift.assignmentId || (s as any).sourceAssignmentId === shift.assignmentId) &&
+                    (s.status === 'PENDIENTE_COMPANERO' || s.status === 'PENDIENTE_SUPERVISOR')
+                );
+
+              const breakSummary = calculateShiftBreakSummary(shift);
+              const positionDisplay = resolveShiftPositionDisplay(shift);
+
+              const cardStateClass = activeDrop
+                ? 'my-schedule__shift-card--drop-active'
+                : hasActiveSwap
+                ? 'my-schedule__shift-card--swap-active'
+                : isPast
+                ? 'my-schedule__shift-card--past'
+                : isOngoing
+                ? 'my-schedule__shift-card--ongoing'
+                : '';
 
               return (
                 <article
                   key={shift.assignmentId}
-                  className={`my-schedule__shift-card ${activeDrop ? 'my-schedule__shift-card--drop-active' : ''}`}
+                  className={`my-schedule__shift-card ${cardStateClass}`}
                 >
-                  <div className="my-schedule__shift-day">
-                    <span className="my-schedule__shift-day-name">
-                      {formatDateReadable(shift.startsAt, timeZone)}
-                    </span>
-                    <span className="my-schedule__shift-duration">
-                      {formatDurationMinutes(shift.durationMinutes)}
-                    </span>
-                  </div>
-
-                  {activeDrop && (
-                    <div style={{ marginTop: '2px', marginBottom: '4px' }}>
-                      <span className="shift-drop-badge shift-drop-badge--active">
-                        🤝 Cesión Solicitada ({activeDrop.claimsCount} {activeDrop.claimsCount === 1 ? 'postulante' : 'postulantes'})
+                  <div className="my-schedule__shift-header">
+                    <div className="my-schedule__shift-date-wrap">
+                      <span className="my-schedule__shift-day-name">
+                        {capitalizeFirst(formatDateReadable(shift.startsAt, timeZone))}
+                      </span>
+                      {isTodayShift && (
+                        <span className="my-schedule__today-pill">Hoy</span>
+                      )}
+                    </div>
+                    <div className="my-schedule__shift-badges">
+                      {activeDrop ? (
+                        <span className="shift-drop-badge shift-drop-badge--active">
+                          Cesión solicitada · {activeDrop.claimsCount} {activeDrop.claimsCount === 1 ? 'postulante' : 'postulantes'}
+                        </span>
+                      ) : hasActiveSwap ? (
+                        <span className="my-schedule__status-pill my-schedule__status-pill--swap">
+                          Intercambio en curso
+                        </span>
+                      ) : isOngoing ? (
+                        <span className="my-schedule__status-pill my-schedule__status-pill--ongoing">
+                          En curso
+                        </span>
+                      ) : isPast ? (
+                        <span className="my-schedule__status-pill my-schedule__status-pill--past">
+                          Finalizado
+                        </span>
+                      ) : (
+                        <span className="my-schedule__status-pill my-schedule__status-pill--confirmed">
+                          Confirmado
+                        </span>
+                      )}
+                      <span
+                        className="my-schedule__shift-duration"
+                        title={
+                          breakSummary.nonComputableBreakMinutes > 0
+                            ? `${formatDurationMinutes(breakSummary.grossMinutes)} brutos − ${formatDurationMinutes(breakSummary.nonComputableBreakMinutes)} pausa no computable`
+                            : undefined
+                        }
+                      >
+                        {formatDurationMinutes(breakSummary.netMinutes)}
                       </span>
                     </div>
-                  )}
-
-                  <div className="my-schedule__shift-hours">
-                    <IconClock size={18} aria-hidden="true" />
-                    <span>{formatTimeRange(shift.startsAt, shift.endsAt, timeZone)}</span>
                   </div>
 
-                  <div className="my-schedule__shift-position">
-                    <IconBriefcase size={14} aria-hidden="true" />
-                    <span>{shift.positionName}</span>
+                  <div className="my-schedule__shift-time-row">
+                    <div className="my-schedule__shift-hours">
+                      <IconClock size={16} aria-hidden="true" />
+                      <span>{formatTimeRange(shift.startsAt, shift.endsAt, timeZone)}</span>
+                    </div>
+                    {breakSummary.nonComputableBreakMinutes > 0 && (
+                      <span className="my-schedule__shift-gross-note">
+                        ({formatDurationMinutes(breakSummary.grossMinutes)} brutos)
+                      </span>
+                    )}
                   </div>
 
-                  {shift.siteName && (
-                    <div className="my-schedule__shift-position" style={{ marginTop: 'var(--space-1)', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
-                      <span>📍 Sede: {shift.siteName}</span>
+                  <div className="my-schedule__shift-meta">
+                    <span className="my-schedule__shift-meta-item">
+                      <IconBriefcase size={14} aria-hidden="true" />
+                      <strong className="my-schedule__shift-position-name">{positionDisplay.displayName}</strong>
+                    </span>
+                    {shift.siteName && (
+                      <span className="my-schedule__shift-meta-item my-schedule__shift-meta-item--site">
+                        <IconBuilding size={14} aria-hidden="true" />
+                        <span>{shift.siteName}</span>
+                      </span>
+                    )}
+                  </div>
+
+                  {positionDisplay.isRenamed && positionDisplay.historicalSnapshotName && (
+                    <div
+                      className="my-schedule__position-history"
+                      title="El nombre del puesto cambió en el catálogo después de publicarse este horario; se conserva el registro original de la publicación."
+                    >
+                      <IconHistory size={12} aria-hidden="true" />
+                      <span>Publicado como: {positionDisplay.historicalSnapshotName}</span>
                     </div>
                   )}
 
                   {activeDrop && (
-                    <div className="shift-drop-responsibility-notice">
-                      ⚠️ <strong>Responsabilidad activa:</strong> Has solicitado ceder este turno. Permanece bajo tu responsabilidad física hasta que un compañero se postule y la supervisión apruebe la cobertura.
+                    <div className="shift-drop-responsibility-notice" role="note">
+                      <IconAlertTriangle size={14} className="shift-drop-responsibility-icon" aria-hidden="true" />
+                      <span>
+                        <strong>Responsabilidad activa:</strong> Sigues siendo responsable de este turno hasta que un compañero se postule y la supervisión apruebe la cobertura.
+                      </span>
                     </div>
                   )}
 
@@ -655,8 +779,14 @@ export default function MySchedulePage() {
                     >
                       <summary className="my-schedule__planned-breaks-summary">
                         <span className="my-schedule__planned-breaks-summary-title">
-                          <span aria-hidden="true">☕</span>
-                          <span>Pausas previstas ({shift.plannedBreaks.length})</span>
+                          <span>
+                            Pausas previstas ({shift.plannedBreaks.length})
+                            {breakSummary.nonComputableBreakMinutes > 0
+                              ? ` · ${formatDurationMinutes(breakSummary.nonComputableBreakMinutes)} no comp.`
+                              : breakSummary.computableBreakMinutes > 0
+                              ? ` · ${formatDurationMinutes(breakSummary.computableBreakMinutes)} comp.`
+                              : ''}
+                          </span>
                         </span>
                         <span className="my-schedule__planned-breaks-toggle-hint">Ver detalle</span>
                       </summary>
@@ -697,40 +827,37 @@ export default function MySchedulePage() {
                   )}
 
                   {isFuture && (
-                    <div style={{ marginTop: 'var(--space-2)', paddingTop: 'var(--space-2)', borderTop: '1px solid var(--border)' }}>
+                    <div className="my-schedule__shift-actions">
                       {activeDrop ? (
                         <button
                           type="button"
-                          className="swap-btn swap-btn--outline"
-                          style={{ width: '100%', justifyContent: 'center', color: '#92400e', borderColor: '#fde68a' }}
+                          className="my-schedule__action-btn my-schedule__action-btn--withdraw"
                           onClick={() => handleWithdrawDrop(activeDrop.id)}
                           disabled={withdrawingDropId === activeDrop.id}
                         >
-                          {withdrawingDropId === activeDrop.id ? 'Retirando...' : 'Retirar Solicitud de Cesión'}
+                          {withdrawingDropId === activeDrop.id ? 'Retirando...' : 'Retirar solicitud de cesión'}
                         </button>
                       ) : hasActiveSwap ? (
-                        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', display: 'block', textAlign: 'center' }}>
-                          ⇄ Solicitud de intercambio en curso
-                        </span>
+                        <div className="my-schedule__action-status">
+                          Solicitud de intercambio en curso
+                        </div>
                       ) : (
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-2)' }}>
+                        <div className="my-schedule__action-pair">
                           <button
                             type="button"
-                            className="swap-btn swap-btn--outline"
-                            style={{ justifyContent: 'center' }}
+                            className="my-schedule__action-btn"
                             onClick={() => setSelectedShiftForSwap(shift)}
                             title="Proponer un intercambio con un compañero"
                           >
-                            ⇄ Intercambio
+                            Intercambio
                           </button>
                           <button
                             type="button"
-                            className="swap-btn swap-btn--outline"
-                            style={{ justifyContent: 'center', color: 'var(--color-primary, #0284c7)' }}
+                            className="my-schedule__action-btn my-schedule__action-btn--primary"
                             onClick={() => setSelectedShiftForDrop(shift)}
                             title="Poner este turno en la bolsa de cobertura"
                           >
-                            🤝 Ceder Turno
+                            Ceder turno
                           </button>
                         </div>
                       )}
@@ -743,115 +870,43 @@ export default function MySchedulePage() {
         </section>
 
         {/* Sección de Mis Solicitudes de Intercambio */}
-        <section style={{ marginTop: 'var(--space-6)' }} aria-label="Mis Solicitudes de Intercambio">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
-            <h2 className="my-schedule__section-title" style={{ margin: 0 }}>Mis Intercambios de Turnos</h2>
-            <button
-              type="button"
-              className="swap-btn swap-btn--outline"
-              onClick={fetchMySwaps}
-              disabled={isLoadingSwaps}
-            >
-              <IconRefresh size={14} />
-              Actualizar
-            </button>
-          </div>
-
-          {isLoadingSwaps ? (
-            <p className="my-schedule__state-desc">Cargando tus solicitudes de intercambio...</p>
-          ) : mySwaps.length === 0 ? (
-            <p className="my-schedule__state-desc">
-              No tienes solicitudes de intercambio activas ni recientes. Puedes solicitar un intercambio desde cualquiera de tus turnos futuros arriba.
-            </p>
-          ) : (
-            <div className="swaps__grid">
-              {mySwaps.map((s) => {
-                const isRequester = s.requesterUserId === session?.user?.id;
-                const canAccept = s.availableActions.includes('ACCEPT');
-                const canReject = s.availableActions.includes('REJECT');
-                const canCancel = s.availableActions.includes('CANCEL');
-
-                return (
-                  <article key={s.id} className="swap-card">
-                    <div className="swap-card__header">
-                      <span className="swap-card__id">{isRequester ? '📤 Enviada por ti' : '📥 Recibida'}</span>
-                      {getStatusBadge(s.status)}
-                    </div>
-
-                    <div className="swap-comparison">
-                      <div className="swap-comparison__side">
-                        <span className="swap-comparison__label">
-                          {isRequester ? 'Tu Turno a Ceder:' : `Turno de ${s.requesterName}:`}
-                        </span>
-                        {s.sourceShift && (
-                          <span className="swap-comparison__shift">
-                            📅 {formatDateReadable(s.sourceShift.startsAt, timeZone)} (
-                            {formatTimeRange(s.sourceShift.startsAt, s.sourceShift.endsAt, timeZone)})
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="swap-comparison__arrow">⇄</div>
-
-                      <div className="swap-comparison__side">
-                        <span className="swap-comparison__label">
-                          {isRequester ? `Turno de ${s.recipientName}:` : 'Tu Turno a Ceder:'}
-                        </span>
-                        {s.targetShift && (
-                          <span className="swap-comparison__shift">
-                            📅 {formatDateReadable(s.targetShift.startsAt, timeZone)} (
-                            {formatTimeRange(s.targetShift.startsAt, s.targetShift.endsAt, timeZone)})
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {s.resolutionNote && (
-                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)', fontStyle: 'italic' }}>
-                        Nota: "{s.resolutionNote}"
-                      </div>
-                    )}
-
-                    <div className="swap-card__actions">
-                      {canAccept && (
-                        <button
-                          type="button"
-                          className="swap-btn swap-btn--success"
-                          onClick={() => handleAcceptSwap(s)}
-                        >
-                          Aceptar
-                        </button>
-                      )}
-                      {canReject && (
-                        <button
-                          type="button"
-                          className="swap-btn swap-btn--danger"
-                          onClick={() => handleRejectSwap(s)}
-                        >
-                          Rechazar
-                        </button>
-                      )}
-                      {canCancel && (
-                        <button
-                          type="button"
-                          className="swap-btn swap-btn--outline"
-                          onClick={() => handleCancelSwap(s)}
-                        >
-                          Cancelar solicitud
-                        </button>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </section>
+        <MySwapsSection
+          swaps={mySwaps}
+          isLoading={isLoadingSwaps}
+          error={swapsError}
+          currentUserId={session?.user?.id}
+          timeZone={timeZone}
+          filterTab={swapFilterTab}
+          directionFilter={swapDirectionFilter}
+          searchQuery={swapSearchQuery}
+          page={swapPage}
+          size={SWAP_PAGE_SIZE}
+          totalItems={swapTotalItems}
+          totalPages={swapTotalPages}
+          counts={swapCounts}
+          onFilterTabChange={(tab) => {
+            setSwapFilterTab(tab);
+            setSwapPage(0);
+          }}
+          onDirectionChange={(dir) => {
+            setSwapDirectionFilter(dir);
+            setSwapPage(0);
+          }}
+          onSearchChange={(q) => {
+            setSwapSearchQuery(q);
+            setSwapPage(0);
+          }}
+          onPageChange={(nextPage) => setSwapPage(nextPage)}
+          onRefresh={fetchMySwaps}
+          onAccept={handleAcceptSwap}
+          onReject={handleRejectSwap}
+          onCancel={handleCancelSwap}
+        />
 
         {/* Sección de Mis Solicitudes de Cesión (Bolsa de Cobertura) */}
-        <section style={{ marginTop: 'var(--space-6)' }} aria-label="Mis Cesiones en Bolsa de Cobertura">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
-            <h2 className="my-schedule__section-title" style={{ margin: 0 }}>Mis Cesiones en Bolsa de Cobertura</h2>
+        <section className="my-schedule__requests-section" aria-label="Mis Cesiones en Bolsa de Cobertura">
+          <div className="my-schedule__requests-header">
+            <h2 className="my-schedule__section-title">Mis Cesiones en Bolsa de Cobertura</h2>
             <button
               type="button"
               className="swap-btn swap-btn--outline"
@@ -865,6 +920,14 @@ export default function MySchedulePage() {
 
           {isLoadingDrops ? (
             <p className="my-schedule__state-desc">Cargando tus solicitudes de cesión...</p>
+          ) : dropsError ? (
+            <div className="my-schedule__inline-alert my-schedule__inline-alert--error" role="alert">
+              <IconAlertTriangle size={16} aria-hidden="true" />
+              <span className="my-schedule__inline-alert-text">{dropsError}</span>
+              <button type="button" className="swap-btn swap-btn--outline" onClick={fetchMyDrops}>
+                Reintentar
+              </button>
+            </div>
           ) : myDrops.length === 0 ? (
             <p className="my-schedule__state-desc">
               No tienes solicitudes de cesión activas ni recientes. Puedes ceder un turno futuro desde tu calendario semanal arriba para que un compañero lo cubra.
@@ -876,7 +939,7 @@ export default function MySchedulePage() {
                 return (
                   <article key={d.id} className={`swap-card ${isActive ? 'my-schedule__shift-card--drop-active' : ''}`}>
                     <div className="swap-card__header">
-                      <span className="swap-card__id">🤝 Cesión #{d.id.substring(0, 8)}</span>
+                      <span className="swap-card__id">Cesión #{d.id.substring(0, 8)}</span>
                       <span className={`shift-drop-badge ${
                         isActive
                           ? 'shift-drop-badge--active'
@@ -896,30 +959,31 @@ export default function MySchedulePage() {
                       </span>
                     </div>
 
-                    <div style={{ fontSize: 'var(--text-sm)', display: 'flex', flexDirection: 'column', gap: '4px', margin: 'var(--space-2) 0' }}>
-                      <div style={{ fontWeight: 600 }}>{formatDateReadable(d.startsAt, timeZone)}</div>
-                      <div style={{ color: 'var(--text-muted)' }}>
-                        🕒 {formatTimeRange(d.startsAt, d.endsAt, timeZone)}
+                    <div className="my-schedule__drop-summary">
+                      <div className="my-schedule__drop-date">{capitalizeFirst(formatDateReadable(d.startsAt, timeZone))}</div>
+                      <div className="my-schedule__drop-meta">
+                        <IconClock size={13} aria-hidden="true" />
+                        <span>{formatTimeRange(d.startsAt, d.endsAt, timeZone)}</span>
                       </div>
-                      <div style={{ color: 'var(--text-muted)' }}>
-                        💼 {d.positionName || 'Puesto asignado'}
+                      <div className="my-schedule__drop-meta">
+                        <IconBriefcase size={13} aria-hidden="true" />
+                        <span>{d.positionName || 'Puesto asignado'}</span>
                       </div>
                       {d.reasonNote && (
-                        <div style={{ fontStyle: 'italic', fontSize: 'var(--text-xs)', marginTop: '4px' }}>
+                        <div className="my-schedule__drop-note">
                           «{d.reasonNote}»
                         </div>
                       )}
                     </div>
 
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-2)', paddingTop: 'var(--space-2)', borderTop: '1px solid var(--border)' }}>
-                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+                    <div className="my-schedule__drop-footer">
+                      <span className="my-schedule__drop-claims">
                         {d.claimsCount} {d.claimsCount === 1 ? 'postulación' : 'postulaciones'}
                       </span>
                       {isActive && (
                         <button
                           type="button"
-                          className="swap-btn swap-btn--outline"
-                          style={{ fontSize: 'var(--text-xs)', color: '#92400e', borderColor: '#fde68a' }}
+                          className="my-schedule__action-btn my-schedule__action-btn--withdraw"
                           onClick={() => handleWithdrawDrop(d.id)}
                           disabled={withdrawingDropId === d.id}
                         >
@@ -951,19 +1015,6 @@ export default function MySchedulePage() {
             </p>
           </div>
           <div className="my-schedule__header-actions">
-            {scheduleData && scheduleData.shifts && scheduleData.shifts.length > 0 && (
-              <button
-                type="button"
-                className="swap-btn swap-btn--outline"
-                onClick={handleDownloadIcs}
-                disabled={isDownloadingIcs}
-                style={{ padding: 'var(--space-2) var(--space-4)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                title="Descargar calendario (.ics) de la semana seleccionada"
-              >
-                <IconCalendar size={16} aria-hidden="true" />
-                {isDownloadingIcs ? 'Descargando .ics...' : 'Descargar .ics'}
-              </button>
-            )}
             <Link
               to="/app/turnos-abiertos"
               className="swap-btn swap-btn--outline"

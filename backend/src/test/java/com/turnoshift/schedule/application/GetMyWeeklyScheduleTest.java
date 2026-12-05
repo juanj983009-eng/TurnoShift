@@ -242,4 +242,51 @@ class GetMyWeeklyScheduleTest {
         assertThat(b2.breakStart()).isEqualTo(Instant.parse("2026-09-21T19:00:00Z"));
         assertThat(b2.breakEnd()).isEqualTo(Instant.parse("2026-09-21T19:15:00Z"));
     }
+
+    @Test
+    @DisplayName("Conserva snapshot histórico de puesto y expone nombre actual del catálogo")
+    void conservaSnapshotHistoricoYExponeNombreActualDelCatalogo() {
+        mockSiteAndOrg();
+
+        com.turnoshift.team.domain.PositionRepository positionRepository =
+                org.mockito.Mockito.mock(com.turnoshift.team.domain.PositionRepository.class);
+        GetMyWeeklyScheduleUseCase useCaseWithCatalog = new GetMyWeeklyScheduleUseCase(
+                scheduleRepository,
+                publicationRepository,
+                organizationConfigurationRepository,
+                null,
+                positionRepository
+        );
+
+        UUID pubId = UUID.randomUUID();
+        Schedule schedule = new Schedule(scheduleId, orgId, siteId, weekStart, pubId, 1L, now, now);
+        when(scheduleRepository.findBySiteAndWeek(orgId, siteId, weekStart)).thenReturn(Optional.of(schedule));
+
+        SchedulePublication pub = new SchedulePublication(
+                pubId, orgId, scheduleId, 1, null, UUID.randomUUID(),
+                ZoneId.of("America/Bogota"), com.turnoshift.schedule.domain.PublicationOrigin.INICIAL,
+                UUID.randomUUID(), now, List.of()
+        );
+        when(publicationRepository.findCurrentPublication(orgId, scheduleId)).thenReturn(Optional.of(pub));
+
+        when(positionRepository.findAll(orgId, null)).thenReturn(List.of(
+                new com.turnoshift.team.domain.Position(
+                        positionId, orgId, "COCINA", "Cocina", true, 1L, now, now
+                )
+        ));
+
+        PublishedShiftRecord myShift = new PublishedShiftRecord(
+                UUID.randomUUID(), UUID.randomUUID(), myEmployeeId, positionId,
+                Instant.parse("2026-09-21T13:00:00Z"), Instant.parse("2026-09-21T21:00:00Z"),
+                "Mi Nombre", "Mantenimiento", scheduleId, weekStart
+        );
+        when(publicationRepository.findPublishedShiftsByPublicationId(orgId, pubId))
+                .thenReturn(List.of(myShift));
+
+        MyWeeklyScheduleView result = useCaseWithCatalog.execute(orgId, actorUserId, myEmployeeId, weekStart);
+
+        assertThat(result.shifts()).hasSize(1);
+        assertThat(result.shifts().get(0).positionName()).isEqualTo("Mantenimiento");
+        assertThat(result.shifts().get(0).currentPositionName()).isEqualTo("Cocina");
+    }
 }

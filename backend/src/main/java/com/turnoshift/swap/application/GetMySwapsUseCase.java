@@ -4,6 +4,7 @@ import com.turnoshift.schedule.domain.PublishedShiftRecord;
 import com.turnoshift.schedule.domain.ports.SchedulePublicationRepository;
 import com.turnoshift.swap.domain.SwapAction;
 import com.turnoshift.swap.domain.SwapRequest;
+import com.turnoshift.swap.domain.SwapStatus;
 import com.turnoshift.swap.domain.ports.SwapRequestRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -50,6 +51,16 @@ public class GetMySwapsUseCase {
         this.clock = Objects.requireNonNull(clock, "clock no puede ser nulo");
     }
 
+    public record PagedMySwapsResult(
+            List<SwapDetailView> items,
+            int page,
+            int size,
+            long totalItems,
+            int totalPages,
+            Map<String, Long> counts,
+            List<UUID> activeSourceAssignmentIds
+    ) {}
+
     @Transactional
     public List<SwapDetailView> execute(UUID organizationId, UUID currentUserId, String currentUserRole) {
         Objects.requireNonNull(organizationId, "organizationId no puede ser nulo");
@@ -58,6 +69,87 @@ public class GetMySwapsUseCase {
         Instant now = Instant.now(clock);
         swapRequestRepository.expireOverduePendingSwaps(organizationId, now);
         List<SwapRequest> swaps = swapRequestRepository.findByUser(organizationId, currentUserId);
+        return hydrateViews(organizationId, currentUserId, currentUserRole, swaps, now);
+    }
+
+    @Transactional
+    public PagedMySwapsResult executePaged(
+            UUID organizationId,
+            UUID currentUserId,
+            String currentUserRole,
+            String filterGroup,
+            SwapStatus exactStatus,
+            String directionFilter,
+            String searchQuery,
+            int page,
+            int size
+    ) {
+        Objects.requireNonNull(organizationId, "organizationId no puede ser nulo");
+        Objects.requireNonNull(currentUserId, "currentUserId no puede ser nulo");
+
+        Instant now = Instant.now(clock);
+        swapRequestRepository.expireOverduePendingSwaps(organizationId, now);
+
+        Set<SwapStatus> statusFilters;
+        if (exactStatus != null) {
+            statusFilters = Set.of(exactStatus);
+        } else if ("PENDING".equalsIgnoreCase(filterGroup)) {
+            statusFilters = Set.of(SwapStatus.PENDIENTE_COMPANERO, SwapStatus.PENDIENTE_SUPERVISOR);
+        } else if ("COMPLETED".equalsIgnoreCase(filterGroup)) {
+            statusFilters = Set.of(
+                    SwapStatus.APROBADA,
+                    SwapStatus.RECHAZADA,
+                    SwapStatus.CANCELADA,
+                    SwapStatus.VENCIDA,
+                    SwapStatus.INVALIDADA
+            );
+        } else {
+            statusFilters = Set.of();
+        }
+
+        SwapRequestRepository.PagedSwapRequests result = swapRequestRepository.findPageByUser(
+                organizationId, currentUserId, statusFilters, directionFilter, searchQuery, page, size
+        );
+
+        Map<SwapStatus, Long> rawCounts = result.statusCounts();
+        long allCount = rawCounts.values().stream().mapToLong(Long::longValue).sum();
+        long pendingCount = rawCounts.getOrDefault(SwapStatus.PENDIENTE_COMPANERO, 0L)
+                + rawCounts.getOrDefault(SwapStatus.PENDIENTE_SUPERVISOR, 0L);
+        long completedCount = Math.max(0L, allCount - pendingCount);
+
+        Map<String, Long> counts = new java.util.LinkedHashMap<>();
+        counts.put("ALL", allCount);
+        counts.put("PENDING", pendingCount);
+        counts.put("COMPLETED", completedCount);
+        for (SwapStatus st : SwapStatus.values()) {
+            counts.put(st.name(), rawCounts.getOrDefault(st, 0L));
+        }
+
+        long totalItems;
+        if (exactStatus != null) {
+            totalItems = rawCounts.getOrDefault(exactStatus, 0L);
+        } else if ("PENDING".equalsIgnoreCase(filterGroup)) {
+            totalItems = pendingCount;
+        } else if ("COMPLETED".equalsIgnoreCase(filterGroup)) {
+            totalItems = completedCount;
+        } else {
+            totalItems = allCount;
+        }
+
+        int totalPages = totalItems == 0 ? 0 : (int) Math.ceil((double) totalItems / size);
+        List<SwapDetailView> views = hydrateViews(organizationId, currentUserId, currentUserRole, result.items(), now);
+        List<UUID> activeSourceAssignmentIds = swapRequestRepository.findActiveSourceAssignmentIdsByUser(organizationId, currentUserId);
+
+        return new PagedMySwapsResult(views, page, size, totalItems, totalPages, counts, activeSourceAssignmentIds);
+    }
+
+    private List<SwapDetailView> hydrateViews(
+            UUID organizationId,
+            UUID currentUserId,
+            String currentUserRole,
+            List<SwapRequest> swaps,
+            Instant now
+    ) {
         if (swaps.isEmpty()) {
             return List.of();
         }

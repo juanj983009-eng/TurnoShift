@@ -21,6 +21,22 @@ public interface SwapRequestRepository {
 
     List<SwapRequest> findByUser(UUID organizationId, UUID userId);
 
+    default PagedSwapRequests findPageByUser(
+            UUID organizationId,
+            UUID userId,
+            Set<SwapStatus> statusFilters,
+            String directionFilter,
+            String searchQuery,
+            int page,
+            int size
+    ) {
+        return new PagedSwapRequests(List.of(), Map.of());
+    }
+
+    default List<UUID> findActiveSourceAssignmentIdsByUser(UUID organizationId, UUID userId) {
+        return List.of();
+    }
+
     List<SwapRequest> findAllByOrganization(UUID organizationId, SwapStatus statusFilter);
 
     PagedSwapRequests findPageByOrganization(

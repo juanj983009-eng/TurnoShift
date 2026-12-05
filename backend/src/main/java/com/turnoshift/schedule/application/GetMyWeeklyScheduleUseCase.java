@@ -14,6 +14,8 @@ import com.turnoshift.schedule.domain.ports.EmployeeLinkRequiredException;
 import com.turnoshift.schedule.domain.ports.InvalidScheduleWeekStartException;
 import com.turnoshift.schedule.domain.ports.SchedulePublicationRepository;
 import com.turnoshift.schedule.domain.ports.ScheduleRepository;
+import com.turnoshift.team.domain.Position;
+import com.turnoshift.team.domain.PositionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,7 +25,9 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -40,18 +44,30 @@ public class GetMyWeeklyScheduleUseCase {
     private final SchedulePublicationRepository publicationRepository;
     private final OrganizationConfigurationRepository organizationConfigurationRepository;
     private final SiteManagementRepository siteManagementRepository;
+    private final PositionRepository positionRepository;
 
     @org.springframework.beans.factory.annotation.Autowired
     public GetMyWeeklyScheduleUseCase(
             ScheduleRepository scheduleRepository,
             SchedulePublicationRepository publicationRepository,
             OrganizationConfigurationRepository organizationConfigurationRepository,
-            SiteManagementRepository siteManagementRepository
+            SiteManagementRepository siteManagementRepository,
+            PositionRepository positionRepository
     ) {
         this.scheduleRepository = Objects.requireNonNull(scheduleRepository, "scheduleRepository no puede ser nulo");
         this.publicationRepository = Objects.requireNonNull(publicationRepository, "publicationRepository no puede ser nulo");
         this.organizationConfigurationRepository = Objects.requireNonNull(organizationConfigurationRepository, "organizationConfigurationRepository no puede ser nulo");
         this.siteManagementRepository = siteManagementRepository;
+        this.positionRepository = positionRepository;
+    }
+
+    public GetMyWeeklyScheduleUseCase(
+            ScheduleRepository scheduleRepository,
+            SchedulePublicationRepository publicationRepository,
+            OrganizationConfigurationRepository organizationConfigurationRepository,
+            SiteManagementRepository siteManagementRepository
+    ) {
+        this(scheduleRepository, publicationRepository, organizationConfigurationRepository, siteManagementRepository, null);
     }
 
     public GetMyWeeklyScheduleUseCase(
@@ -59,7 +75,7 @@ public class GetMyWeeklyScheduleUseCase {
             SchedulePublicationRepository publicationRepository,
             OrganizationConfigurationRepository organizationConfigurationRepository
     ) {
-        this(scheduleRepository, publicationRepository, organizationConfigurationRepository, null);
+        this(scheduleRepository, publicationRepository, organizationConfigurationRepository, null, null);
     }
 
     @Transactional(readOnly = true)
@@ -117,6 +133,13 @@ public class GetMyWeeklyScheduleUseCase {
             employeeSites.add(new SiteRef(defaultSite.id(), defaultSite.name()));
         }
 
+        Map<UUID, String> currentPositionNames = new HashMap<>();
+        if (positionRepository != null) {
+            for (Position p : positionRepository.findAll(organizationId, null)) {
+                currentPositionNames.put(p.id(), p.name());
+            }
+        }
+
         boolean anySitePublished = false;
         List<MyPublishedShiftItem> allMyShifts = new ArrayList<>();
         Integer latestPublicationNumber = null;
@@ -152,6 +175,7 @@ public class GetMyWeeklyScheduleUseCase {
                                 s.endsAt(),
                                 s.durationMinutes(),
                                 s.positionNameSnapshot(),
+                                currentPositionNames.get(s.positionId()),
                                 targetSite.id(),
                                 targetSite.name(),
                                 s.plannedBreaks()

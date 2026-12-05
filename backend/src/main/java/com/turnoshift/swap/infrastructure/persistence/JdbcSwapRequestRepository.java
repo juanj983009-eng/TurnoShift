@@ -130,6 +130,116 @@ public class JdbcSwapRequestRepository implements SwapRequestRepository {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public PagedSwapRequests findPageByUser(
+            UUID organizationId,
+            UUID userId,
+            java.util.Set<SwapStatus> statusFilters,
+            String directionFilter,
+            String searchQuery,
+            int page,
+            int size
+    ) {
+        Objects.requireNonNull(organizationId, "organizationId no puede ser nulo");
+        Objects.requireNonNull(userId, "userId no puede ser nulo");
+
+        StringBuilder fromJoin = new StringBuilder("""
+                 FROM swap_requests sr
+                 LEFT JOIN app_users req_u ON req_u.id = sr.requester_user_id AND req_u.organization_id = sr.organization_id
+                 LEFT JOIN app_users rec_u ON rec_u.id = sr.recipient_user_id AND rec_u.organization_id = sr.organization_id
+                """);
+        StringBuilder where = new StringBuilder(" WHERE sr.organization_id = ? ");
+        List<Object> baseParams = new ArrayList<>();
+        baseParams.add(organizationId);
+
+        if ("SENT".equalsIgnoreCase(directionFilter)) {
+            where.append(" AND sr.requester_user_id = ? ");
+            baseParams.add(userId);
+        } else if ("RECEIVED".equalsIgnoreCase(directionFilter)) {
+            where.append(" AND sr.recipient_user_id = ? ");
+            baseParams.add(userId);
+        } else {
+            where.append(" AND (sr.requester_user_id = ? OR sr.recipient_user_id = ?) ");
+            baseParams.add(userId);
+            baseParams.add(userId);
+        }
+
+        if (searchQuery != null && !searchQuery.isBlank()) {
+            String likePattern = "%" + searchQuery.trim().toLowerCase(java.util.Locale.ROOT) + "%";
+            where.append(" AND (LOWER(COALESCE(req_u.display_name, '')) LIKE ? OR LOWER(COALESCE(rec_u.display_name, '')) LIKE ? OR LOWER(COALESCE(sr.resolution_note, '')) LIKE ?) ");
+            baseParams.add(likePattern);
+            baseParams.add(likePattern);
+            baseParams.add(likePattern);
+        }
+
+        String countSql = "SELECT sr.status, COUNT(*) AS cnt " + fromJoin + where + " GROUP BY sr.status";
+
+        StringBuilder pageSql = new StringBuilder("""
+                SELECT sr.id, sr.organization_id, sr.requester_user_id, sr.recipient_user_id,
+                       sr.source_schedule_id, sr.source_publication_id, sr.source_assignment_id, sr.source_revision_id,
+                       sr.target_schedule_id, sr.target_publication_id, sr.target_assignment_id, sr.target_revision_id,
+                       sr.status, sr.expires_at, sr.resolved_at, sr.resolution_code, sr.resolution_note,
+                       sr.applied_change_set_id, sr.lock_version, sr.created_at, sr.updated_at
+                """);
+        pageSql.append(fromJoin).append(where);
+
+        List<Object> pageParams = new ArrayList<>(baseParams);
+        if (statusFilters != null && !statusFilters.isEmpty()) {
+            String placeholders = String.join(", ", java.util.Collections.nCopies(statusFilters.size(), "?"));
+            pageSql.append(" AND sr.status IN (").append(placeholders).append(") ");
+            for (SwapStatus st : statusFilters) {
+                pageParams.add(st.name());
+            }
+        }
+        pageSql.append(" ORDER BY sr.created_at DESC, sr.id DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY ");
+        pageParams.add(page * size);
+        pageParams.add(size);
+
+        try {
+            java.util.Map<SwapStatus, Long> counts = new java.util.EnumMap<>(SwapStatus.class);
+            jdbcTemplate.query(countSql, rs -> {
+                String st = rs.getString("status");
+                long cnt = rs.getLong("cnt");
+                try {
+                    counts.put(SwapStatus.valueOf(st), cnt);
+                } catch (IllegalArgumentException ignored) {
+                }
+            }, baseParams.toArray());
+
+            List<SwapRequest> items = jdbcTemplate.query(pageSql.toString(), SWAP_REQUEST_ROW_MAPPER, pageParams.toArray());
+            return new PagedSwapRequests(items, counts);
+        } catch (DataAccessException e) {
+            throw new SwapDomainException("Error al consultar página de solicitudes del usuario", e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> findActiveSourceAssignmentIdsByUser(UUID organizationId, UUID userId) {
+        Objects.requireNonNull(organizationId, "organizationId no puede ser nulo");
+        Objects.requireNonNull(userId, "userId no puede ser nulo");
+
+        String sql = """
+                SELECT DISTINCT source_assignment_id
+                FROM swap_requests
+                WHERE organization_id = ?
+                  AND (requester_user_id = ? OR recipient_user_id = ?)
+                  AND status IN ('PENDIENTE_COMPANERO', 'PENDIENTE_SUPERVISOR')
+                """;
+        try {
+            return jdbcTemplate.query(
+                    sql,
+                    (rs, rowNum) -> UUID.fromString(rs.getString("source_assignment_id")),
+                    organizationId,
+                    userId,
+                    userId
+            );
+        } catch (DataAccessException e) {
+            throw new SwapDomainException("Error al consultar turnos con intercambio activo", e);
+        }
+    }
+
+    @Override
     public List<SwapRequest> findAllByOrganization(UUID organizationId, SwapStatus statusFilter) {
         Objects.requireNonNull(organizationId, "organizationId no puede ser nulo");
 

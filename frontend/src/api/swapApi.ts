@@ -64,6 +64,39 @@ export const swapApi = {
   },
 
   /**
+   * Consulta paginada y filtrada en servidor de las solicitudes de intercambio del colaborador.
+   * GET /api/v1/me/swaps?filter=...&status=...&direction=...&q=...&page=...&size=...
+   */
+  async getMySwapsPage(options: {
+    filter?: 'ALL' | 'PENDING' | 'COMPLETED';
+    status?: SwapStatus;
+    direction?: 'ALL' | 'SENT' | 'RECEIVED';
+    q?: string;
+    page?: number;
+    size?: number;
+  } = {}): Promise<{
+    items: SwapDetailResponse[];
+    page: number;
+    size: number;
+    totalItems: number;
+    totalPages: number;
+    counts: Record<string, number>;
+    activeSourceAssignmentIds?: string[];
+  }> {
+    const params = new URLSearchParams({
+      page: String(options.page ?? 0),
+      size: String(options.size ?? 6)
+    });
+    if (options.filter && options.filter !== 'ALL') params.set('filter', options.filter);
+    if (options.status) params.set('status', options.status);
+    if (options.direction && options.direction !== 'ALL') params.set('direction', options.direction);
+    if (options.q && options.q.trim()) params.set('q', options.q.trim());
+    return apiClient(`/me/swaps?${params.toString()}`, {
+      method: 'GET'
+    });
+  },
+
+  /**
    * Consulta las solicitudes de intercambio de la organización (Supervisor/Admin).
    * GET /api/v1/swaps?status=...
    */

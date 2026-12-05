@@ -368,9 +368,25 @@ public class SwapController {
         }
     }
 
+    public record PagedMySwapsResponse(
+            List<SwapDetailResponse> items,
+            int page,
+            int size,
+            long totalItems,
+            int totalPages,
+            java.util.Map<String, Long> counts,
+            List<UUID> activeSourceAssignmentIds
+    ) {}
+
     // ── 3. GET /api/v1/me/swaps ──────────────────────────────────────────────
     @GetMapping("/api/v1/me/swaps")
     public ResponseEntity<?> getMySwaps(
+            @RequestParam(value = "filter", required = false) String filterParam,
+            @RequestParam(value = "status", required = false) String statusStr,
+            @RequestParam(value = "direction", required = false) String directionParam,
+            @RequestParam(value = "q", required = false) String searchQuery,
+            @RequestParam(value = "page", required = false) Integer pageParam,
+            @RequestParam(value = "size", required = false) Integer sizeParam,
             HttpServletRequest request
     ) {
         Optional<AuthenticatedIdentity> identityOpt = getAuthenticatedIdentity();
@@ -379,6 +395,49 @@ public class SwapController {
                     "Sesión requerida", "Para acceder a este recurso debe iniciar sesión.", "SESSION_REQUIRED", request.getRequestURI());
         }
         AuthenticatedIdentity identity = identityOpt.get();
+
+        SwapStatus statusFilter = null;
+        if (statusStr != null && !statusStr.isBlank()) {
+            try {
+                statusFilter = SwapStatus.valueOf(statusStr.trim());
+            } catch (IllegalArgumentException e) {
+                return buildProblem(HttpStatus.BAD_REQUEST, "/problems/invalid-status",
+                        "Estado de intercambio inválido", "El estado especificado no existe", "INVALID_STATUS", request.getRequestURI());
+            }
+        }
+
+        boolean isPagedRequest = pageParam != null
+                || sizeParam != null
+                || (filterParam != null && !filterParam.isBlank())
+                || statusFilter != null
+                || (directionParam != null && !directionParam.isBlank())
+                || (searchQuery != null && !searchQuery.isBlank());
+
+        if (isPagedRequest) {
+            int page = pageParam != null ? Math.max(0, pageParam) : 0;
+            int size = sizeParam != null ? Math.min(50, Math.max(1, sizeParam)) : 6;
+            GetMySwapsUseCase.PagedMySwapsResult paged = getMySwapsUseCase.executePaged(
+                    identity.organizationId(),
+                    identity.userId(),
+                    identity.role(),
+                    filterParam,
+                    statusFilter,
+                    directionParam,
+                    searchQuery,
+                    page,
+                    size
+            );
+            List<SwapDetailResponse> items = paged.items().stream().map(this::toDetailResponse).toList();
+            return ResponseEntity.ok(new PagedMySwapsResponse(
+                    items,
+                    paged.page(),
+                    paged.size(),
+                    paged.totalItems(),
+                    paged.totalPages(),
+                    paged.counts(),
+                    paged.activeSourceAssignmentIds()
+            ));
+        }
 
         List<SwapDetailView> views = getMySwapsUseCase.execute(identity.organizationId(), identity.userId(), identity.role());
         List<SwapDetailResponse> responses = views.stream().map(this::toDetailResponse).toList();

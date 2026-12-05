@@ -192,6 +192,7 @@ export interface MyPublishedShiftItemResponse {
   readonly endsAt: string;
   readonly durationMinutes: number;
   readonly positionName: string;
+  readonly currentPositionName?: string | null;
   readonly siteId?: string;
   readonly siteName?: string;
   readonly plannedBreaks?: PlannedBreakDto[];
@@ -200,6 +201,8 @@ export interface MyPublishedShiftItemResponse {
 export interface MyWeeklyScheduleResponse {
   readonly weekStart: string;
   readonly weekEnd: string;
+  readonly siteName?: string;
+  readonly timezoneId?: string;
   readonly scheduleStatus: MyScheduleStatus;
   readonly publicationNumber: number | null;
   readonly publishedAt: string | null;

@@ -16,6 +16,7 @@ public record MyPublishedShiftItem(
         Instant endsAt,
         int durationMinutes,
         String positionName,
+        String currentPositionName,
         UUID siteId,
         String siteName,
         List<PlannedBreak> plannedBreaks
@@ -27,7 +28,7 @@ public record MyPublishedShiftItem(
             int durationMinutes,
             String positionName
     ) {
-        this(assignmentId, startsAt, endsAt, durationMinutes, positionName, null, null, List.of());
+        this(assignmentId, startsAt, endsAt, durationMinutes, positionName, null, null, null, List.of());
     }
 
     public MyPublishedShiftItem(
@@ -39,7 +40,20 @@ public record MyPublishedShiftItem(
             UUID siteId,
             String siteName
     ) {
-        this(assignmentId, startsAt, endsAt, durationMinutes, positionName, siteId, siteName, List.of());
+        this(assignmentId, startsAt, endsAt, durationMinutes, positionName, null, siteId, siteName, List.of());
+    }
+
+    public MyPublishedShiftItem(
+            UUID assignmentId,
+            Instant startsAt,
+            Instant endsAt,
+            int durationMinutes,
+            String positionName,
+            UUID siteId,
+            String siteName,
+            List<PlannedBreak> plannedBreaks
+    ) {
+        this(assignmentId, startsAt, endsAt, durationMinutes, positionName, null, siteId, siteName, plannedBreaks);
     }
 
     public MyPublishedShiftItem {

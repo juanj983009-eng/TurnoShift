@@ -366,4 +366,38 @@ class SwapControllerTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(swapAuth.toString()));
     }
+
+    @Test
+    @DisplayName("GET /api/v1/me/swaps soporta paginación y filtros de servidor para colaborador")
+    void getMySwapsSoportaPaginacionYFiltrosDeServidor() throws Exception {
+        authenticate(userColabA, empColabA, "COLABORADOR");
+
+        UUID swapId = UUID.randomUUID();
+        UUID assignId = UUID.randomUUID();
+        var now = java.time.Instant.now();
+        var view = new com.turnoshift.swap.application.SwapDetailView(
+                swapId, SwapStatus.PENDIENTE_COMPANERO, 1L, now.plusSeconds(3600), null, null, null,
+                userColabA, "Juan", userColabB, "Ana",
+                null, null, List.of(com.turnoshift.swap.domain.SwapAction.CANCEL), List.of()
+        );
+
+        when(getMySwapsUseCase.executePaged(orgId, userColabA, "COLABORADOR", "PENDING", null, "SENT", "Ana", 0, 6))
+                .thenReturn(new com.turnoshift.swap.application.GetMySwapsUseCase.PagedMySwapsResult(
+                        List.of(view), 0, 6, 1L, 1,
+                        java.util.Map.of("ALL", 3L, "PENDING", 1L, "COMPLETED", 2L),
+                        List.of(assignId)
+                ));
+
+        mockMvc.perform(get("/api/v1/me/swaps")
+                        .param("filter", "PENDING")
+                        .param("direction", "SENT")
+                        .param("q", "Ana")
+                        .param("page", "0")
+                        .param("size", "6"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.counts.PENDING").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(swapId.toString()))
+                .andExpect(jsonPath("$.activeSourceAssignmentIds[0]").value(assignId.toString()));
+    }
 }

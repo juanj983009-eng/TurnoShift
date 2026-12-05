@@ -154,6 +154,26 @@ export function formatDateReadable(isoUtcOrDate: string, timeZone: string): stri
 }
 
 /**
+ * Formatea una fecha completa incluyendo el año (ej: "lunes, 30 de noviembre de 2026").
+ */
+export function formatDateWithYearReadable(isoUtcOrDate: string, timeZone: string): string {
+  try {
+    const d = isoUtcOrDate.includes('T')
+      ? new Date(isoUtcOrDate)
+      : new Date(`${isoUtcOrDate}T12:00:00Z`);
+    return new Intl.DateTimeFormat('es-ES', {
+      timeZone,
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    }).format(d);
+  } catch {
+    return isoUtcOrDate.slice(0, 10);
+  }
+}
+
+/**
  * Formatea una duración en minutos a formato legible (ej: 480 -> "8 h", 450 -> "7 h 30 m").
  */
 export function formatDurationMinutes(minutes: number): string {
