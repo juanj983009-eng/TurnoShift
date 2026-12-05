@@ -3,9 +3,11 @@ import { useAuth } from '../../context/AuthContext';
 import { Link, useRouter } from '../../components/routing/Router';
 import {
   IconAlertTriangle, IconArrowRight, IconBriefcase,
-  IconCalendar, IconCheck, IconClock, IconRefresh, IconSettings, IconUsers
+  IconCalendar, IconCheck, IconRefresh, IconSettings, IconUsers
 } from '../../components/common/Icons';
 import { coverageApi } from '../../api/coverageApi';
+import { absenceApi } from '../../api/absenceApi';
+import { openShiftApi } from '../../api/openShiftApi';
 import { employeeApi } from '../../api/employeeApi';
 import { organizationApi } from '../../api/organizationApi';
 import { positionApi } from '../../api/positionApi';
@@ -31,6 +33,19 @@ const modules = [
 ];
 
 type Indicators = { people: number | null; swaps: number | null; unavailable: number | null };
+type Attention = { swaps: number | null; claims: number | null; absences: number | null };
+
+async function countPendingClaims(now: number): Promise<number> {
+  const offers = (await openShiftApi.getOpenShifts(undefined, 'DISPONIBLE'))
+    .filter(offer => Number.isFinite(Date.parse(offer.startsAt)) && Date.parse(offer.startsAt) > now);
+  let count = 0;
+  // Limit concurrent requests without silently dropping any offer from the count.
+  for (let index = 0; index < offers.length; index += 10) {
+    const claims = await Promise.all(offers.slice(index, index + 10).map(offer => openShiftApi.getOpenShiftClaims(offer.id)));
+    count += claims.flat().filter(claim => claim.status === 'PENDIENTE').length;
+  }
+  return count;
+}
 type WeekData = {
   positions: { id: string; name: string }[] | null;
   schedule: {
@@ -191,6 +206,7 @@ function OperationsHome({ timeZone, name, isAdmin, hasPersonalSchedule, preview 
   const greeting = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches';
 
   const [indicators, setIndicators] = useState<Indicators | null>(preview ? { people: 40, swaps: 5, unavailable: 2 } : null);
+  const [attention, setAttention] = useState<Attention | null>(preview ? { swaps: 2, claims: 1, absences: 0 } : null);
   const [sites, setSites] = useState<AccessibleSiteDto[] | null>(null);
   const [sitesError, setSitesError] = useState(false);
   const [selectedSiteId, setSelectedSiteId] = useState('');
@@ -244,13 +260,23 @@ function OperationsHome({ timeZone, name, isAdmin, hasPersonalSchedule, preview 
     void Promise.allSettled([
       employeeApi.getEmployees(true),
       swapApi.getAdminSwaps('PENDIENTE_SUPERVISOR'),
-      unavailabilityApi.getOrganizationUnavailabilities(from.toISOString(), to.toISOString(), false)
-    ]).then(([people, swaps, unavailable]) => {
-      if (current) setIndicators({
-        people: people.status === 'fulfilled' ? people.value.length : null,
-        swaps: swaps.status === 'fulfilled' ? swaps.value.length : null,
-        unavailable: unavailable.status === 'fulfilled' ? unavailable.value.items.length : null
-      });
+      unavailabilityApi.getOrganizationUnavailabilities(from.toISOString(), to.toISOString(), false),
+      absenceApi.getOrganizationAbsenceRequests('PENDIENTE'),
+      countPendingClaims(from.getTime())
+    ]).then(([people, swaps, unavailable, absences, claims]) => {
+      if (current) {
+        const validSwaps = swaps.status === 'fulfilled' ? swaps.value.filter(swap => Date.parse(swap.expiresAt) > from.getTime() && (swap.availableActions.includes('APPROVE_PREVIEW') || swap.availableActions.includes('APPROVE'))).length : null;
+        setIndicators({
+          people: people.status === 'fulfilled' ? people.value.length : null,
+          swaps: validSwaps,
+          unavailable: unavailable.status === 'fulfilled' ? unavailable.value.items.length : null
+        });
+        setAttention({
+          swaps: validSwaps,
+          claims: claims.status === 'fulfilled' ? claims.value : null,
+          absences: absences.status === 'fulfilled' ? absences.value.filter(absence => Date.parse(absence.endsAt) > from.getTime()).length : null
+        });
+      }
     });
     return () => { current = false; };
   }, [preview, today]);
@@ -650,90 +676,27 @@ function OperationsHome({ timeZone, name, isAdmin, hasPersonalSchedule, preview 
           ) : <p className="ops-home__empty">{weekMessage}</p>}
         </section>
 
-        <section
-          key={'weekly:' + weekKey + ':' + (published ? 'pub' : 'unpub')}
-          className="ops-home__panel ops-home__weekly"
-          aria-labelledby="home-weekly-title"
-          aria-live="polite"
-        >
-          <div className="ops-home__panel-heading">
-            <div className="ops-home__weekly-heading">
-              <span className="ops-home__weekly-icon"><IconCalendar size={20} /></span>
-              <div><h2 id="home-weekly-title">Resumen semanal</h2><p>{weekRange}</p></div>
-            </div>
-            {(siteId || preview) && (
-              <Link className="ops-home__weekly-link" to={planningLink}>Ver planificación <IconArrowRight size={14} /></Link>
-            )}
+        <section className="ops-home__panel ops-home__attention" aria-labelledby="home-attention-title" aria-live="polite">
+          <div className="ops-home__attention-head">
+            <span className="ops-home__attention-icon"><IconAlertTriangle size={20} /></span>
+            <div><h2 id="home-attention-title">Pendientes de atención</h2><p>{preview ? 'Datos de ejemplo' : 'Solicitudes de toda la organización'}</p></div>
           </div>
-          {(() => {
-            const totalShifts = published ? shifts.length : null;
-            const activeDaysCount = published ? days.filter(day => day.count > 0).length : null;
-            const assignedPeople = published ? new Set(shifts.map(shift => shift.employeeId)).size : null;
-            const coverageValue = !missingRequirements && percentage !== null ? percentFormat.format(percentage) + '%' : null;
-
-            return (
-              <div className="ops-home__weekly-body">
-                <div className="ops-home__weekly-hero-band">
-                  <div className="ops-home__weekly-primary">
-                    <span className="ops-home__weekly-kicker">Turnos publicados</span>
-                    <div className="ops-home__weekly-figure" aria-label={totalShifts === null ? 'Sin datos' : `${totalShifts} ${totalShifts === 1 ? 'turno' : 'turnos'}`}>
-                      {totalShifts === null ? (
-                        <>
-                          <strong className="is-empty">—</strong>
-                          <span className="ops-home__weekly-unit">Sin datos</span>
-                        </>
-                      ) : (
-                        <>
-                          <strong>{totalShifts}</strong>
-                          <span className="ops-home__weekly-unit">{totalShifts === 1 ? 'turno' : 'turnos'}</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="ops-home__weekly-days">
-                    <div className="ops-home__weekly-days-head">
-                      <span><IconClock size={12} />Días con turnos</span>
-                      <strong>{activeDaysCount !== null ? `${activeDaysCount} de 7` : 'Sin datos'}</strong>
-                    </div>
-                    <ol className="ops-home__weekly-strip" aria-label="Días de la semana con turnos publicados">
-                      {days.map((day, index) => {
-                        const isActive = published && day.count > 0;
-                        const dayLabel = `${day.dayName} ${day.dayNumber}: ${published ? (day.count === 1 ? '1 turno' : `${day.count} turnos`) : 'sin publicación'}`;
-                        return (
-                          <li
-                            key={day.date}
-                            className={isActive ? 'ops-home__weekly-seg is-active' : 'ops-home__weekly-seg'}
-                            style={{ '--seg-index': index } as CSSProperties}
-                            title={dayLabel}
-                            aria-label={dayLabel}
-                          >
-                            <span>{day.dayShort.slice(0, 2)}</span>
-                          </li>
-                        );
-                      })}
-                    </ol>
-                  </div>
-                </div>
-
-                <dl className="ops-home__weekly-secondary">
-                  <div className="ops-home__weekly-sec-item">
-                    <dt><IconUsers size={13} />Personas asignadas</dt>
-                    <dd className={assignedPeople === null ? 'is-empty' : undefined}>
-                      {assignedPeople !== null ? assignedPeople : 'Sin datos'}
-                    </dd>
-                  </div>
-                  <div className="ops-home__weekly-sec-item">
-                    <dt><IconCheck size={13} />Cobertura</dt>
-                    <dd className={coverageValue === null ? 'is-empty' : undefined}>
-                      {coverageValue !== null ? coverageValue : 'Sin datos'}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-            );
-          })()}
-          {!published && <p className="ops-home__weekly-status">{weekMessage}</p>}
+          <div className="ops-home__attention-list">
+            {([
+              { key: 'swaps', title: 'Intercambios', description: 'Solicitudes por revisar', to: '/app/intercambios', Icon: IconRefresh },
+              { key: 'claims', title: 'Turnos abiertos', description: 'Postulaciones pendientes', to: '/app/turnos-abiertos', Icon: IconBriefcase },
+              { key: 'absences', title: 'Ausencias', description: 'Solicitudes por decidir', to: '/app/ausencias', Icon: IconCalendar }
+            ] as const).map(({ key, title, description, to, Icon }) => {
+              const value = attention?.[key];
+              return <Link key={key} to={to} className={'ops-home__attention-row ops-home__attention-row--' + key}>
+                <span className="ops-home__attention-row-icon"><Icon size={17} /></span>
+                <span className="ops-home__attention-copy"><strong>{title}</strong><span>{description}</span></span>
+                <span className={value === 0 ? 'ops-home__attention-count is-clear' : 'ops-home__attention-count'}>{attention === null ? '…' : value === null ? '—' : value}</span>
+                <IconArrowRight size={15} />
+              </Link>;
+            })}
+          </div>
+          <p className="ops-home__attention-note">{attention && Object.values(attention).some(value => value === null) ? '— Consulta no disponible en este momento.' : 'Incluye solicitudes vigentes pendientes de revisión.'}</p>
         </section>
       </div>
     </div>
